@@ -1,0 +1,12 @@
+# Node.js
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Environnement
+.env
+.env.local
+.env.development
+.env.production

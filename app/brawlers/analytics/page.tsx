@@ -1,0 +1,562 @@
+"use client";
+
+import { useState, useEffect, useCallback, ReactNode } from "react";
+import {
+  Users,
+  Trophy,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  X as CloseIcon,
+  Activity,
+  ZoomIn,
+  Shield,
+  Swords,
+  Layers,
+  BarChart3,
+} from "lucide-react";
+
+import {
+  calculateBrawlerStats,
+  getAvailableMaps,
+  BrawlerStats,
+} from "@/lib/analytics/calculations";
+import {
+  getBrawlerGames,
+} from "@/lib/analytics/brawlerDeepDive";
+import { TeamGameRow } from "@/lib/analytics/teamDeepDive";
+
+import MapSelector from "@/components/analytics/MapSelector";
+import RankedStatsTable from "@/components/analytics/RankedStatsTable";
+import FullSetsTable from "@/components/analytics/FullSetsTable";
+import TimeRangeControl, {
+  TimeRangeValue,
+} from "@/components/analytics/TimeRangeControl";
+import ZoomModal from "@/components/analytics/ZoomModal";
+import BrawlerSelector from "@/components/analytics/BrawlerSelector";
+import { getAllBrawlers, SimpleBrawler } from "@/lib/brawlers";
+import type { Map as MapType } from "@/types/brawlers";
+
+const REGIONS = ["ALL", "EMEA", "NA", "SA", "APAC"];
+
+function getWinRateColor(rate: number) {
+  if (rate >= 60) return "text-green-400";
+  if (rate >= 50) return "text-yellow-400";
+  if (rate >= 40) return "text-orange-400";
+  return "text-red-400";
+}
+
+const DEFAULT_TIME_RANGE: TimeRangeValue = {
+  mode: "days",
+  days: "30",
+  startDate: "",
+  endDate: "",
+};
+
+function daysFromRange(range: TimeRangeValue): number | undefined {
+  if (range.mode !== "days") return undefined;
+  const n = parseInt(range.days, 10);
+  return n > 0 ? n : undefined;
+}
+
+export default function BrawlersDashboard() {
+  const [brawlers, setBrawlers] = useState<SimpleBrawler[]>([]);
+  const [regionFilter, setRegionFilter] = useState<string>("ALL");
+  const [selectedBrawler, setSelectedBrawler] = useState<SimpleBrawler | null>(null);
+
+  const [maps, setMaps] = useState<MapType[]>([]);
+  const [selectedMap, setSelectedMap] = useState<MapType | null>(null);
+
+  const [timeRange, setTimeRange] = useState<TimeRangeValue>(DEFAULT_TIME_RANGE);
+  const [gameMode, setGameMode] = useState<"game" | "set">("game");
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isMapMaximized, setIsMapMaximized] = useState(false);
+
+  const [isInitializing, setIsInitializing] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [brawlerStats, setBrawlerStats] = useState<BrawlerStats | null>(null);
+
+  const [sets, setSets] = useState<TeamGameRow[]>([]);
+  const [setsLoading, setSetsLoading] = useState(false);
+
+  const [zoomPanel, setZoomPanel] = useState<string | null>(null);
+
+  // Initialization with persistence
+  useEffect(() => {
+    async function init() {
+      setIsInitializing(true);
+      const allBrawlers = getAllBrawlers();
+      const availableMaps = await getAvailableMaps();
+      setBrawlers(allBrawlers);
+      setMaps(availableMaps);
+
+      const cachedBrawlerId = localStorage.getItem("brawlers_selectedBrawlerId");
+      const cachedMapId = localStorage.getItem("brawlers_selectedMapId");
+      const cachedTimeRange = localStorage.getItem("brawlers_timeRange");
+      const cachedGameMode = localStorage.getItem("brawlers_gameMode");
+      const cachedRegion = localStorage.getItem("brawlers_regionFilter");
+
+      if (cachedRegion) setRegionFilter(cachedRegion);
+
+      if (cachedBrawlerId) {
+        const b = allBrawlers.find(t => t.id === parseInt(cachedBrawlerId, 10));
+        if (b) setSelectedBrawler(b);
+        else if (allBrawlers.length > 0) setSelectedBrawler(allBrawlers[0]);
+      } else if (allBrawlers.length > 0) {
+        setSelectedBrawler(allBrawlers[0]);
+      }
+
+      if (cachedMapId) {
+        const map = availableMaps.find(m => String(m.id) === cachedMapId || m.name === cachedMapId);
+        if (map) setSelectedMap(map);
+        else if (availableMaps.length > 0) setSelectedMap(availableMaps[0]);
+      } else if (availableMaps.length > 0) {
+        setSelectedMap(availableMaps[0]);
+      }
+
+      if (cachedTimeRange) {
+        try {
+          setTimeRange(JSON.parse(cachedTimeRange));
+        } catch (e) {
+          setTimeRange(DEFAULT_TIME_RANGE);
+        }
+      }
+
+      if (cachedGameMode === "game" || cachedGameMode === "set") {
+        setGameMode(cachedGameMode);
+      }
+
+      setIsInitializing(false);
+    }
+    init();
+  }, []);
+
+  // Save selections to localStorage
+  useEffect(() => {
+    if (selectedBrawler) {
+      localStorage.setItem("brawlers_selectedBrawlerId", selectedBrawler.id.toString());
+    }
+  }, [selectedBrawler]);
+
+  useEffect(() => {
+    if (selectedMap) {
+      localStorage.setItem("brawlers_selectedMapId", String(selectedMap.id));
+    }
+  }, [selectedMap]);
+
+  useEffect(() => {
+    localStorage.setItem("brawlers_timeRange", JSON.stringify(timeRange));
+  }, [timeRange]);
+
+  useEffect(() => {
+    localStorage.setItem("brawlers_gameMode", gameMode);
+  }, [gameMode]);
+
+  useEffect(() => {
+    localStorage.setItem("brawlers_regionFilter", regionFilter);
+  }, [regionFilter]);
+
+  const runAnalysis = useCallback(async () => {
+    if (!selectedBrawler) return;
+
+    const commonParams = {
+      brawlerId: selectedBrawler.id,
+      mapName: selectedMap?.name || "all",
+      days: daysFromRange(timeRange),
+      startDate: timeRange.mode === "custom" ? timeRange.startDate : undefined,
+      endDate:
+        timeRange.mode === "custom"
+          ? timeRange.endDate || undefined
+          : undefined,
+      region: regionFilter,
+      decisiveOnly: gameMode === "set",
+    };
+
+    setIsLoading(true);
+    setSetsLoading(true);
+
+    try {
+      const [stats, games] = await Promise.all([
+        calculateBrawlerStats({
+          brawlerIds: [selectedBrawler.id],
+          brawlerNames: [selectedBrawler.name],
+          mapName: commonParams.mapName,
+          days: commonParams.days,
+          startDate: commonParams.startDate,
+          endDate: commonParams.endDate,
+          region: commonParams.region,
+          decisiveOnly: commonParams.decisiveOnly,
+        }),
+        getBrawlerGames({
+          ...commonParams,
+          decisiveOnly: true, // Always sets for the Full Sets table
+        }),
+      ]);
+
+      setBrawlerStats(stats);
+      setSets(games);
+    } catch (error) {
+      console.error("Brawler analysis error:", error);
+      setBrawlerStats(null);
+      setSets([]);
+    } finally {
+      setIsLoading(false);
+      setSetsLoading(false);
+    }
+  }, [selectedBrawler, selectedMap, timeRange, gameMode, regionFilter]);
+
+  useEffect(() => {
+    if (!isInitializing && selectedBrawler) runAnalysis();
+  }, [isInitializing, runAnalysis]);
+
+  const withTop30 = (brawlerStats?.with || []).slice(0, 30);
+  const againstTop30 = (brawlerStats?.against || []).slice(0, 30);
+
+  if (isInitializing) {
+    return (
+      <div className="flex items-center justify-center h-[500px]">
+        <div className="text-gray-400">Loading Brawlers...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen p-4 flex flex-col">
+      {/* Header aligned like Teams Dashboard */}
+      <div className="mt-0 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold mb-2">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary uppercase">
+              Brawler
+            </span>{" "}
+            <span className="text-white uppercase">Data</span>
+          </h1>
+          <p className="text-gray-400 text-sm">
+            Deep dive analytics for individual brawlers
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-col xl:flex-row gap-4 w-full flex-1 min-h-0">
+        {/* ============ SIDEBAR (Filters -> Region -> Brawler) ============ */}
+        <div
+          className={`flex-shrink-0 transition-all duration-300 flex flex-col gap-4 ${
+            sidebarCollapsed ? "xl:w-14 w-full" : "xl:w-64 w-full"
+          }`}
+        >
+          <div className="border border-primary/20 rounded-[2rem] bg-primary/5 backdrop-blur-xl flex flex-col w-full h-full max-h-[85vh]">
+            <div className="flex items-center justify-between p-4 border-b border-primary/10">
+              {!sidebarCollapsed && (
+                <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">
+                  Filters
+                </span>
+              )}
+              <button
+                onClick={() => setSidebarCollapsed((v) => !v)}
+                className="p-1.5 rounded-lg hover:bg-primary/10 text-gray-500 hover:text-primary transition-colors hidden xl:flex"
+              >
+                {sidebarCollapsed ? (
+                  <ChevronRight className="w-4 h-4" />
+                ) : (
+                  <ChevronLeft className="w-4 h-4" />
+                )}
+              </button>
+            </div>
+
+            {!sidebarCollapsed && (
+              <div className="p-4 space-y-5 overflow-y-auto">
+                {/* DATE & MODE — combined */}
+                <div>
+                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">
+                    Date Range &amp; Mode
+                  </label>
+                  <TimeRangeControl value={timeRange} onChange={setTimeRange} />
+                  <div className="flex rounded-xl p-1 border border-primary/20 shadow-inner mt-2 w-fit">
+                    {(["game", "set"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        onClick={() => setGameMode(mode)}
+                        className={`px-3 py-1 text-[10px] font-black rounded-lg transition-all ${
+                          gameMode === mode
+                            ? "bg-[var(--filter-active-bg,rgba(255,255,255,0.1))] text-[var(--filter-active-text,white)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border,rgba(255,255,255,0.2))]"
+                            : "text-gray-500 hover:text-white"
+                        }`}
+                      >
+                        {mode === "game" ? "GAME" : "SET ★"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* MAP SELECTOR + PREVIEW */}
+                <div>
+                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">
+                    Select A Map
+                  </label>
+                  <MapSelector
+                    maps={maps}
+                    selectedMap={selectedMap}
+                    onSelectMap={setSelectedMap}
+                    variant="compact"
+                  />
+
+                  <div className="mt-3 relative aspect-[3/4] w-full rounded-[1.5rem] overflow-hidden border border-primary/20 bg-black/40 shadow-inner group">
+                    {selectedMap ? (
+                      <>
+                        <img
+                          src={selectedMap.imageUrl || `/maps/${selectedMap.id}.png`}
+                          alt={selectedMap.name}
+                          className="h-full w-full object-contain p-2"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = "/maps/default.jpg";
+                          }}
+                        />
+                        <button
+                          className="absolute top-3 right-3 z-30 p-2 backdrop-blur-md border border-white/20 rounded-xl text-white opacity-0 group-hover:opacity-100 transition-all hover:border-primary shadow-xl"
+                          onClick={() => setIsMapMaximized(true)}
+                          title="Expand map"
+                        >
+                          <Maximize2 className="w-4 h-4" />
+                        </button>
+                        <div className="absolute bottom-3 left-3 right-3 backdrop-blur-md border border-primary/20 p-3 rounded-xl flex items-center justify-between">
+                          <div>
+                            <div className="text-[9px] text-primary font-black uppercase tracking-widest">
+                              {selectedMap.mode}
+                            </div>
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="h-full w-full flex items-center justify-center text-gray-600 text-xs">
+                        Select a map
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* REGION */}
+                <div>
+                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">
+                    Select Region
+                  </label>
+                  <div className="flex rounded-xl p-1 border border-primary/20 shadow-inner flex-nowrap justify-between gap-0.5">
+                    {REGIONS.map((r) => (
+                      <button
+                        key={r}
+                        onClick={() => setRegionFilter(r)}
+                        className={`px-1.5 py-1 text-[9px] font-black rounded-lg transition-all flex-1 ${
+                          regionFilter === r
+                            ? "bg-[var(--filter-active-bg,rgba(255,255,255,0.1))] text-[var(--filter-active-text,white)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border,rgba(255,255,255,0.2))]"
+                            : "text-gray-500 hover:text-white"
+                        }`}
+                      >
+                        {r}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* BRAWLER SELECTOR */}
+                <div>
+                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">
+                    Select Brawler
+                  </label>
+                  <BrawlerSelector
+                    brawlers={brawlers}
+                    selectedBrawlers={selectedBrawler ? [selectedBrawler] : []}
+                    onSelectBrawlers={(selected) => {
+                      if (selected.length > 0) {
+                        setSelectedBrawler(selected[0]);
+                      } else {
+                        setSelectedBrawler(null);
+                      }
+                    }}
+                    max={1}
+                  />
+                </div>
+
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ============ MAIN CONTENT (With -> Against -> Full Games) ============ */}
+        <div className="flex-1 min-w-0 flex flex-col gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.35fr)] gap-4 flex-1 min-h-0" style={{alignItems: 'start'}}>
+            {/* WITH */}
+            <div className="flex flex-col">
+              <Panel
+                icon={<Shield className="w-4 h-4 text-primary" />}
+                title={`BEST BRAWLERS WITH ${selectedBrawler?.name?.toUpperCase() || '...'} AT ${selectedMap?.name?.toUpperCase() || 'ALL MAPS'}`}
+                subtitle=""
+                onZoom={() => setZoomPanel("with")}
+              >
+                <div className="flex-1 flex flex-col">
+                    <RankedStatsTable
+                    data={withTop30}
+                    isLoading={isLoading}
+                    totalGamesForPickRate={brawlerStats?.overall.totalGames}
+                    gamesLabel="SETS"
+                    />
+                </div>
+              </Panel>
+            </div>
+
+            {/* AGAINST */}
+            <div className="flex flex-col">
+              <Panel
+                icon={<Swords className="w-4 h-4 text-primary" />}
+                title={`BEST BRAWLERS AGAINST ${selectedBrawler?.name?.toUpperCase() || '...'} AT ${selectedMap?.name?.toUpperCase() || 'ALL MAPS'}`}
+                subtitle=""
+                onZoom={() => setZoomPanel("against")}
+              >
+                <div className="flex-1 flex flex-col">
+                    <RankedStatsTable
+                    data={againstTop30}
+                    isLoading={isLoading}
+                    totalGamesForPickRate={brawlerStats?.overall.totalGames}
+                    gamesLabel="SETS"
+                    />
+                </div>
+              </Panel>
+            </div>
+
+            {/* FULL SETS */}
+            <div className="flex flex-col">
+              <Panel
+                icon={<Layers className="w-4 h-4 text-primary" />}
+                title="FULL GAMES"
+                subtitle=""
+                onZoom={() => setZoomPanel("sets")}
+              >
+                <div className="flex-1 flex flex-col">
+                    <FullSetsTable data={sets} isLoading={setsLoading} variant="brawler" />
+                </div>
+              </Panel>
+            </div>
+          </div>
+
+          {/* BOTTOM STATS */}
+          <div className="flex flex-col sm:flex-row justify-center gap-6 mt-auto shrink-0">
+            <div className="w-full sm:w-[350px] rounded-2xl border border-primary/20 bg-primary/5 backdrop-blur-sm p-4 flex items-center justify-between shadow-inner">
+              <div>
+                <div className="text-[10px] text-primary font-black uppercase tracking-widest mb-1 opacity-80">
+                  Win Rate on {selectedMap ? selectedMap.name : "All Maps"}
+                </div>
+                <div className="text-3xl font-black text-yellow-400 drop-shadow-md">
+                  {brawlerStats ? `${brawlerStats.overall.winRate.toFixed(1)}%` : "—"}
+                </div>
+              </div>
+              <Trophy className="w-8 h-8 text-white opacity-90" />
+            </div>
+
+            <div className="w-full sm:w-[350px] rounded-2xl border border-primary/20 bg-primary/5 backdrop-blur-sm p-4 flex items-center justify-between shadow-inner">
+              <div>
+                <div className="text-[10px] text-primary font-black uppercase tracking-widest mb-1 opacity-80">
+                  Games Played
+                </div>
+                <div className="text-3xl font-black text-white drop-shadow-md">
+                  {brawlerStats ? brawlerStats.overall.totalGames.toLocaleString() : "—"}
+                </div>
+              </div>
+              <Activity className="w-8 h-8 text-white opacity-90" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Map zoom */}
+      {isMapMaximized && selectedMap && (
+        <div
+          className="fixed inset-0 z-[100] backdrop-blur-xl flex items-center justify-center p-4 md:p-12 bg-black/70"
+          onClick={() => setIsMapMaximized(false)}
+        >
+          <button
+            className="absolute top-8 right-8 p-3 rounded-full group"
+            onClick={() => setIsMapMaximized(false)}
+          >
+            <CloseIcon className="w-6 h-6 text-white group-hover:scale-110 transition-transform" />
+          </button>
+          <img
+            src={selectedMap.imageUrl || `/maps/${selectedMap.id}.png`}
+            alt={selectedMap.name}
+            className="max-h-full max-w-full object-contain drop-shadow-[0_0_50px_rgba(var(--color-primary-rgb),0.3)]"
+          />
+        </div>
+      )}
+
+      {/* Zoom modals */}
+      <ZoomModal
+        isOpen={zoomPanel === "with"}
+        onClose={() => setZoomPanel(null)}
+        title={`Best Brawlers With ${selectedBrawler?.name}`}
+      >
+        <RankedStatsTable
+          data={withTop30}
+          itemsPerPage={30}
+          totalGamesForPickRate={brawlerStats?.overall.totalGames}
+          gamesLabel="SETS"
+        />
+      </ZoomModal>
+      <ZoomModal
+        isOpen={zoomPanel === "against"}
+        onClose={() => setZoomPanel(null)}
+        title={`Best Brawlers Against ${selectedBrawler?.name}`}
+      >
+        <RankedStatsTable
+          data={againstTop30}
+          itemsPerPage={30}
+          totalGamesForPickRate={brawlerStats?.overall.totalGames}
+          gamesLabel="SETS"
+        />
+      </ZoomModal>
+      <ZoomModal
+        isOpen={zoomPanel === "sets"}
+        onClose={() => setZoomPanel(null)}
+        title="Full Games"
+      >
+        <FullSetsTable data={sets} itemsPerPage={30} />
+      </ZoomModal>
+    </div>
+  );
+}
+
+/* Panel reusable */
+function Panel({
+  icon,
+  title,
+  subtitle,
+  onZoom,
+  children,
+  heightFull = false,
+}: {
+  icon: ReactNode;
+  title: string;
+  subtitle?: string;
+  onZoom: () => void;
+  children: ReactNode;
+  heightFull?: boolean;
+}) {
+  return (
+    <div className={`rounded-2xl border border-primary/20 bg-primary/5 backdrop-blur-sm flex flex-col ${heightFull ? 'h-full' : ''}`}>
+      <div className="h-[52px] min-h-[52px] px-4 border-b border-primary/20 flex items-center justify-between">
+        <div className="flex items-center gap-2 min-w-0 w-full text-center justify-center">
+          <div className="min-w-0 w-full">
+            <h3 className="font-black text-white text-[11px] uppercase tracking-widest leading-tight truncate text-center w-full">
+              {title}
+            </h3>
+            {subtitle && (
+              <p className="text-[10px] text-gray-500 leading-tight truncate text-center w-full">
+                {subtitle}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className={`p-3 ${heightFull ? 'flex-1 min-h-0' : ''}`}>{children}</div>
+    </div>
+  );
+}
+
+// update v1.1

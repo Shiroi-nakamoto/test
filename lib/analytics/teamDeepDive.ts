@@ -1,0 +1,318 @@
+// lib/analytics/teamDeepDive.ts
+//
+// Datos que la RPC `get_team_analytics` NO calcula (solo hace x1 por brawler):
+//  - Parejas de brawlers más usadas por el equipo ("Best Pairs")
+//  - Partidas individuales con el rival identificado por sus tags ("Full Sets")
+//
+// Se calculan aquí en cliente a partir de las filas "crudas" de `db1`, con el
+// mismo filtrado (tags del equipo, mapa, rango de fechas, región, decisiveOnly)
+// que ya usa `calculateTeamStats`.
+
+import { supabase } from "@/lib/supabaseClient";
+import { getTeamFromTags } from "@/lib/teams";
+
+export interface TeamDeepDiveParams {
+  playerTags: string[];
+  mapName?: string; // "all" o nombre exacto del mapa
+  days?: number;
+  startDate?: string;
+  endDate?: string;
+  region?: string;
+  decisiveOnly?: boolean;
+}
+
+export interface PairStat {
+  key: string; // "idA-idB"
+  brawlerIds: number[];
+  brawlerNames: string[];
+  games: number;
+  wins: number;
+  losses: number;
+  winRate: number;
+  trend: "up" | "down" | "stable";
+  change: number;
+}
+
+export interface GamePick {
+  id: number | null;
+  name: string;
+}
+
+export interface TeamGameRow {
+  id: string;
+  date: string;
+  localName?: string;
+  opponentName: string;
+  ourPicks: GamePick[];
+  oppPicks: GamePick[];
+  won: boolean;
+}
+
+export interface RawRow {
+  date: string;
+  map: string;
+  type: string;
+  average_region_team1?: string | null;
+  average_region_team2?: string | null;
+  team1_name?: string | null;
+  team2_name?: string | null;
+  result_team1: string;
+  result_team2: string;
+  team1_player1_tag: string;
+  team1_player2_tag: string;
+  team1_player3_tag: string;
+  team2_player1_tag: string;
+  team2_player2_tag: string;
+  team2_player3_tag: string;
+  team1_player1_brawler_id: string;
+  team1_player1_brawler: string;
+  team1_player2_brawler_id: string;
+  team1_player2_brawler: string;
+  team1_player3_brawler_id: string;
+  team1_player3_brawler: string;
+  team2_player1_brawler_id: string;
+  team2_player1_brawler: string;
+  team2_player2_brawler_id: string;
+  team2_player2_brawler: string;
+  team2_player3_brawler_id: string;
+  team2_player3_brawler: string;
+}
+
+const PAGE_SIZE = 1000;
+const MAX_PAGES = 5000;
+
+export function normTag(tag: string): string {
+  return tag.toUpperCase().replace("#", "").trim();
+}
+
+export function toIntOrNull(v: string | null | undefined): number | null {
+  if (!v) return null;
+  const t = v.trim();
+  return /^[0-9]+$/.test(t) ? parseInt(t, 10) : null;
+}
+
+/**
+ * Trae las filas crudas de db1 que contienen a alguno de los tags del equipo.
+ * Es un "superset": después filtramos por el umbral real (>=66% de tags)
+ * igual que hace la función SQL `get_team_analytics`.
+ */
+export async function fetchRawTeamRows(
+  params: TeamDeepDiveParams,
+): Promise<RawRow[]> {
+  const tags = params.playerTags.map(normTag).filter(Boolean);
+  if (tags.length === 0) return [];
+
+  const tagColumns = [
+    "team1_player1_tag",
+    "team1_player2_tag",
+    "team1_player3_tag",
+    "team2_player1_tag",
+    "team2_player2_tag",
+    "team2_player3_tag",
+  ];
+
+  const orConditions = tagColumns
+    .flatMap((col) => tags.map((tag) => `${col}.eq.${tag}`))
+    .join(",");
+
+  const all: RawRow[] = [];
+  let page = 0;
+  let hasMore = true;
+
+  while (hasMore && page < MAX_PAGES) {
+    let query = supabase
+      .from("DATABS")
+      .select("*")
+      .or(orConditions)
+      .in("type", ["scrim", "tournament"])
+      .order("date", { ascending: false })
+      .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+
+    if (params.startDate || params.endDate) {
+      if (params.startDate) query = query.gte("date", params.startDate);
+      if (params.endDate) query = query.lte("date", params.endDate);
+      else query = query.lte("date", new Date().toISOString().split("T")[0]);
+    } else if (typeof params.days === "number" && params.days > 0) {
+      const threshold = new Date();
+      threshold.setDate(threshold.getDate() - params.days);
+      query = query.gte("date", threshold.toISOString().split("T")[0]);
+    }
+
+    if (params.mapName && params.mapName.toLowerCase() !== "all") {
+      query = query.eq("map", params.mapName);
+    }
+
+    if (params.decisiveOnly) query = query.eq("is_decisive_game", true);
+
+    const { data, error } = await query;
+    if (error) {
+      console.error("fetchRawTeamRows error:", error);
+      break;
+    }
+
+    const batch = (data || []) as RawRow[];
+    all.push(...batch);
+    hasMore = batch.length === PAGE_SIZE;
+    page++;
+  }
+
+  return all;
+}
+
+/** Determina qué lado (team1/team2) es "nuestro equipo" para una fila. */
+export function resolveOurSide(
+  row: RawRow,
+  tags: string[],
+): "team1" | "team2" | null {
+  const threshold = Math.ceil(tags.length * 0.66);
+
+  const t1Count = [
+    row.team1_player1_tag,
+    row.team1_player2_tag,
+    row.team1_player3_tag,
+  ].filter((t) => t && tags.includes(normTag(t))).length;
+
+  const t2Count = [
+    row.team2_player1_tag,
+    row.team2_player2_tag,
+    row.team2_player3_tag,
+  ].filter((t) => t && tags.includes(normTag(t))).length;
+
+  if (t1Count >= threshold && t1Count >= t2Count) return "team1";
+  if (t2Count >= threshold) return "team2";
+  return null;
+}
+
+export function sidePicks(row: RawRow, side: "team1" | "team2"): GamePick[] {
+  const prefix = side;
+  const slots = [1, 2, 3].map((n) => ({
+    id: toIntOrNull((row as any)[`${prefix}_player${n}_brawler_id`]),
+    name: (row as any)[`${prefix}_player${n}_brawler`] as string,
+  }));
+  return slots.filter((s) => s.id !== null && !!s.name);
+}
+
+export function sideTags(row: RawRow, side: "team1" | "team2"): string[] {
+  const prefix = side;
+  return [1, 2, 3]
+    .map((n) => (row as any)[`${prefix}_player${n}_tag`] as string)
+    .filter(Boolean);
+}
+
+/* -------------------- BEST PAIRS -------------------- */
+
+export async function getTeamBrawlerPairs(
+  params: TeamDeepDiveParams,
+  limit = 30,
+): Promise<PairStat[]> {
+  const tags = params.playerTags.map(normTag).filter(Boolean);
+  const rows = await fetchRawTeamRows(params);
+
+  const map = new Map<string, PairStat>();
+
+  for (const row of rows) {
+    const side = resolveOurSide(row, tags);
+    if (!side) continue;
+
+    const won =
+      side === "team1"
+        ? row.result_team1 === "victory"
+        : row.result_team2 === "victory";
+
+    const picks = sidePicks(row, side);
+    if (picks.length < 2) continue;
+
+    for (let i = 0; i < picks.length; i++) {
+      for (let j = i + 1; j < picks.length; j++) {
+        const a = picks[i];
+        const b = picks[j];
+        if (a.id === null || b.id === null) continue;
+        const [lowId, lowName, highId, highName] =
+          a.id <= b.id
+            ? [a.id, a.name, b.id, b.name]
+            : [b.id, b.name, a.id, a.name];
+        const key = `${lowId}-${highId}`;
+
+        const existing = map.get(key);
+        if (existing) {
+          existing.games += 1;
+          if (won) existing.wins += 1;
+        } else {
+          map.set(key, {
+            key,
+            brawlerIds: [lowId, highId],
+            brawlerNames: [lowName, highName],
+            games: 1,
+            wins: won ? 1 : 0,
+            losses: 0,
+            winRate: 0,
+            trend: "stable",
+            change: 0,
+          });
+        }
+      }
+    }
+  }
+
+  const result = Array.from(map.values()).map((p) => {
+    const winRate = p.games > 0 ? (p.wins / p.games) * 100 : 0;
+    return {
+      ...p,
+      losses: p.games - p.wins,
+      winRate: Math.round(winRate * 100) / 100,
+      trend: (winRate > 55 ? "up" : winRate < 45 ? "down" : "stable") as
+        | "up"
+        | "down"
+        | "stable",
+    };
+  });
+
+  result.sort((a, b) => b.games - a.games);
+  return result.slice(0, limit);
+}
+
+/* -------------------- PARTIDAS (rival identificado por tags) -------------------- */
+
+export async function getTeamGames(
+  params: TeamDeepDiveParams,
+  limit = 30,
+): Promise<TeamGameRow[]> {
+  const tags = params.playerTags.map(normTag).filter(Boolean);
+  const rows = await fetchRawTeamRows(params);
+
+  const games: TeamGameRow[] = [];
+
+  for (const row of rows) {
+    const side = resolveOurSide(row, tags);
+    if (!side) continue;
+    const oppSide = side === "team1" ? "team2" : "team1";
+
+    const won =
+      side === "team1"
+        ? row.result_team1 === "victory"
+        : row.result_team2 === "victory";
+
+    // Rival identificado por asociación de sus tags a un equipo registrado.
+    // Si no se reconoce el equipo, caemos al nombre guardado en la fila o a los tags.
+    const opponentTags = sideTags(row, oppSide);
+    const opponentName =
+      getTeamFromTags(opponentTags) ||
+      (side === "team1" ? row.team2_name : row.team1_name) ||
+      opponentTags.join("/") ||
+      "Unknown";
+
+    games.push({
+      id: `${row.date}-${opponentName}-${games.length}`,
+      date: row.date,
+      opponentName,
+      ourPicks: sidePicks(row, side),
+      oppPicks: sidePicks(row, oppSide),
+      won,
+    });
+  }
+
+  games.sort((a, b) => (a.date < b.date ? 1 : -1));
+  return games.slice(0, limit);
+}
+
+// update v1.1

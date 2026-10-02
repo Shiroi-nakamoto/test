@@ -1,0 +1,644 @@
+[
+  {
+    "id": 15001096,
+    "name": "A Ballad About Minced Cutlets",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001096.png"
+  },
+  {
+    "id": 15001022,
+    "name": "Abracadabra",
+    "mode": "hotZone",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001022.png"
+  },
+  {
+    "id": 15001090,
+    "name": "Afterparty",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001090.png"
+  },
+  {
+    "id": 15001098,
+    "name": "All Things Wicked",
+    "mode": "heist",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001098.png"
+  },
+  {
+    "id": 15001169,
+    "name": "Aridity",
+    "mode": "heist",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001169.png"
+  },
+  {
+    "id": 15001089,
+    "name": "ATLAS",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001089.png"
+  },
+  {
+    "id": 15001092,
+    "name": "Back Shuffle",
+    "mode": "hotZone",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001092.png"
+  },
+  {
+    "id": 15000024,
+    "name": "Backyard Bowl",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000024.png"
+  },
+  {
+    "id": 15000143,
+    "name": "Beach Ball",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000143.png"
+  },
+  {
+    "id": 15000368,
+    "name": "Belle's Rock",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000368.png"
+  },
+  {
+    "id": 15000935,
+    "name": "Brace for Impact",
+    "mode": "bounty",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000935.png"
+  },
+  {
+    "id": 15000072,
+    "name": "Bridge Too Far",
+    "mode": "heist",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000072.png"
+  },
+  {
+    "id": 15001059,
+    "name": "Call of the Water",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001059.png"
+  },
+  {
+    "id": 15001103,
+    "name": "Catacombs",
+    "mode": "wipeout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001103.png"
+  },
+  {
+    "id": 15000132,
+    "name": "Center Stage",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000132.png"
+  },
+  {
+    "id": 15001127,
+    "name": "Chivalry",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001127.png"
+  },
+  {
+    "id": 15001176,
+    "name": "Choral Chambers",
+    "mode": "bounty",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001176.png"
+  },
+  {
+    "id": 15001063,
+    "name": "Corner Cave",
+    "mode": "heist",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001063.png"
+  },
+  {
+    "id": 15000008,
+    "name": "Crystal Arcade",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000008.png"
+  },
+  {
+    "id": 15000009,
+    "name": "Deathcap Trap",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000009.png"
+  },
+  {
+    "id": 15001156,
+    "name": "Deathcap Trap",
+    "mode": "bounty",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001156.png"
+  },
+  {
+    "id": 15001104,
+    "name": "Deathmatch",
+    "mode": "wipeout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001104.png"
+  },
+  {
+    "id": 15000429,
+    "name": "Deep End",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000429.png"
+  },
+  {
+    "id": 15000553,
+    "name": "Don't turn around",
+    "mode": "bounty",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000553.png"
+  },
+  {
+    "id": 15001018,
+    "name": "Double Decker",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001018.png"
+  },
+  {
+    "id": 15000115,
+    "name": "Double Swoosh",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000115.png"
+  },
+  {
+    "id": 15000083,
+    "name": "Dry Season",
+    "mode": "bounty",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000083.png"
+  },
+  {
+    "id": 15000306,
+    "name": "Dueling Beetles",
+    "mode": "hotZone",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000306.png"
+  },
+  {
+    "id": 15001052,
+    "name": "Extreme Nonchalance",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001052.png"
+  },
+  {
+    "id": 15000927,
+    "name": "Fishing Bed",
+    "mode": "hotZone",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000927.png"
+  },
+  {
+    "id": 15000440,
+    "name": "Flaring Phoenix",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000440.png"
+  },
+  {
+    "id": 15000502,
+    "name": "Flowing Springs",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000502.png"
+  },
+  {
+    "id": 15001093,
+    "name": "Flute Chutes",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001093.png"
+  },
+  {
+    "id": 15001172,
+    "name": "Fortress Fall",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001172.png"
+  },
+  {
+    "id": 15000734,
+    "name": "Four Levels",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000734.png"
+  },
+  {
+    "id": 15000010,
+    "name": "Gem Fort",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000010.png"
+  },
+  {
+    "id": 15000900,
+    "name": "GG 20",
+    "mode": "heist",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000900.png"
+  },
+  {
+    "id": 15000367,
+    "name": "Goldarm Gulch",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000367.png"
+  },
+  {
+    "id": 15001094,
+    "name": "Grab the Moment",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001094.png"
+  },
+  {
+    "id": 15001020,
+    "name": "Grass Knot",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001020.png"
+  },
+  {
+    "id": 15000882,
+    "name": "H for",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000882.png"
+  },
+  {
+    "id": 15000007,
+    "name": "Hard Rock Mine",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000007.png"
+  },
+  {
+    "id": 15000581,
+    "name": "Healthy Middle Ground",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000581.png"
+  },
+  {
+    "id": 15000022,
+    "name": "Hideout",
+    "mode": "bounty",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000022.png"
+  },
+  {
+    "id": 15000053,
+    "name": "Hot Potato",
+    "mode": "heist",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000053.png"
+  },
+  {
+    "id": 15001023,
+    "name": "In the Liminal",
+    "mode": "hotZone",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001023.png"
+  },
+  {
+    "id": 15001091,
+    "name": "Just Another Race To Anywhere",
+    "mode": "hotZone",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001091.png"
+  },
+  {
+    "id": 15000018,
+    "name": "Kaboom Canyon",
+    "mode": "heist",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000018.png"
+  },
+  {
+    "id": 15001173,
+    "name": "Konnakol",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001173.png"
+  },
+  {
+    "id": 15000082,
+    "name": "Layer Cake",
+    "mode": "bounty",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000082.png"
+  },
+  {
+    "id": 15000931,
+    "name": "Lilygear Lake",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000931.png"
+  },
+  {
+    "id": 15000932,
+    "name": "Local Restaurants",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000932.png"
+  },
+  {
+    "id": 15001054,
+    "name": "Match 1123581321",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001054.png"
+  },
+  {
+    "id": 15000703,
+    "name": "New Horizons",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000703.png"
+  },
+  {
+    "id": 15000528,
+    "name": "New Perspective",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000528.png"
+  },
+  {
+    "id": 15000295,
+    "name": "No Excuses",
+    "mode": "bounty",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000295.png"
+  },
+  {
+    "id": 15001168,
+    "name": "Nutmeg",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001168.png"
+  },
+  {
+    "id": 15001026,
+    "name": "On a Roll",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001026.png"
+  },
+  {
+    "id": 15000292,
+    "name": "Open Business",
+    "mode": "hotZone",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000292.png"
+  },
+  {
+    "id": 15000499,
+    "name": "Open Space",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000499.png"
+  },
+  {
+    "id": 15000527,
+    "name": "Open Zone",
+    "mode": "hotZone",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000527.png"
+  },
+  {
+    "id": 15000548,
+    "name": "Out in the Open",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000548.png"
+  },
+  {
+    "id": 15000293,
+    "name": "Parallel Plays",
+    "mode": "hotZone",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000293.png"
+  },
+  {
+    "id": 15001095,
+    "name": "Party for You",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001095.png"
+  },
+  {
+    "id": 15001099,
+    "name": "Photic Doom",
+    "mode": "heist",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001099.png"
+  },
+  {
+    "id": 15000118,
+    "name": "Pinball Dreams",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000118.png"
+  },
+  {
+    "id": 15000026,
+    "name": "Pinhole Punt",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000026.png"
+  },
+  {
+    "id": 15001179,
+    "name": "Pinned Down",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001179.png"
+  },
+  {
+    "id": 15000137,
+    "name": "Pit Stop",
+    "mode": "heist",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000137.png"
+  },
+  {
+    "id": 15000933,
+    "name": "Plain Text",
+    "mode": "heist",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000933.png"
+  },
+  {
+    "id": 15001057,
+    "name": "Playmaker",
+    "mode": "hotZone",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001057.png"
+  },
+  {
+    "id": 15001105,
+    "name": "Pound of Mass",
+    "mode": "wipeout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001105.png"
+  },
+  {
+    "id": 15000928,
+    "name": "Priceless Cactus",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000928.png"
+  },
+  {
+    "id": 15001170,
+    "name": "Quintillion",
+    "mode": "heist",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001170.png"
+  },
+  {
+    "id": 15001123,
+    "name": "Railroad Robbery",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001123.png"
+  },
+  {
+    "id": 15000300,
+    "name": "Ring of Fire",
+    "mode": "hotZone",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000300.png"
+  },
+  {
+    "id": 15000929,
+    "name": "Rooftop Runners",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000929.png"
+  },
+  {
+    "id": 15000343,
+    "name": "Rustic Arcade",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000343.png"
+  },
+  {
+    "id": 15000019,
+    "name": "Safe Zone",
+    "mode": "heist",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000019.png"
+  },
+  {
+    "id": 15000005,
+    "name": "Shooting Star",
+    "mode": "bounty",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000005.png"
+  },
+  {
+    "id": 15000554,
+    "name": "Side by Side",
+    "mode": "bounty",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000554.png"
+  },
+  {
+    "id": 15001053,
+    "name": "Sidetrack",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001053.png"
+  },
+  {
+    "id": 15001167,
+    "name": "Singed Earth",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001167.png"
+  },
+  {
+    "id": 15001171,
+    "name": "Snake Pit",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001171.png"
+  },
+  {
+    "id": 15000050,
+    "name": "Sneaky Fields",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000050.png"
+  },
+  {
+    "id": 15001021,
+    "name": "Spiraling Out",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001021.png"
+  },
+  {
+    "id": 15001067,
+    "name": "Starrburst",
+    "mode": "bounty",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001067.png"
+  },
+  {
+    "id": 15001027,
+    "name": "Storage Sector",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001027.png"
+  },
+  {
+    "id": 15001019,
+    "name": "Streets with No Name",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001019.png"
+  },
+  {
+    "id": 15001024,
+    "name": "Subway Turfers",
+    "mode": "heist",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001024.png"
+  },
+  {
+    "id": 15000144,
+    "name": "Sunny Soccer",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000144.png"
+  },
+  {
+    "id": 15000051,
+    "name": "Super Beach",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000051.png"
+  },
+  {
+    "id": 15001165,
+    "name": "Tax Evasion",
+    "mode": "hotZone",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001165.png"
+  },
+  {
+    "id": 15001166,
+    "name": "The Seven Pillars of Humanity",
+    "mode": "hotZone",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001166.png"
+  },
+  {
+    "id": 15001058,
+    "name": "Think Ahead",
+    "mode": "knockout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001058.png"
+  },
+  {
+    "id": 15001126,
+    "name": "Ticket to Die",
+    "mode": "hotZone",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001126.png"
+  },
+  {
+    "id": 15001056,
+    "name": "Time Flies",
+    "mode": "wipeout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001056.png"
+  },
+  {
+    "id": 15001164,
+    "name": "Too Gimmicky 2",
+    "mode": "wipeout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001164.png"
+  },
+  {
+    "id": 15000025,
+    "name": "Triple Dribble",
+    "mode": "brawlBall",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000025.png"
+  },
+  {
+    "id": 15001055,
+    "name": "Twentyfive to Two",
+    "mode": "wipeout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001055.png"
+  },
+  {
+    "id": 15000011,
+    "name": "Undermine",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15000011.png"
+  },
+  {
+    "id": 15001163,
+    "name": "WALKING ON HOT SAND",
+    "mode": "wipeout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001163.png"
+  },
+  {
+    "id": 15001175,
+    "name": "Wall Hugging",
+    "mode": "bounty",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001175.png"
+  },
+  {
+    "id": 15001051,
+    "name": "Whisper Vale",
+    "mode": "gemGrab",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001051.png"
+  },
+  {
+    "id": 15001106,
+    "name": "Wonderland",
+    "mode": "wipeout",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001106.png"
+  },
+  {
+    "id": 15001062,
+    "name": "Zip Zap Zoom",
+    "mode": "heist",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001062.png"
+  },
+  {
+    "id": 15001125,
+    "name": "Zone Splitting",
+    "mode": "hotZone",
+    "imageUrl": "https://cdn.brawlify.com/maps/regular/15001125.png"
+  }
+]

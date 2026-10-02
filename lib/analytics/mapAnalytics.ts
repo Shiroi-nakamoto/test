@@ -1,0 +1,385 @@
+/**
+ * mapAnalytics.ts
+ *
+ * Module optimisé pour les analytics de la page Maps.
+ * Remplace l'ancien pattern "fetch 50K rows + agrégation JS" par un unique
+ * appel RPC Supabase qui délègue tout le calcul à PostgreSQL.
+ *
+ * Flow optimisé :
+ *   Browser → supabase.rpc('get_map_brawler_analytics', params)
+ *           → PostgreSQL: 2 scans indexés + GROUP BY + JOIN
+ *           → ~80 lignes retournées (une par brawler actif)
+ *
+ * Vs ancien flow :
+ *   Browser → select(*) db1 × 50 pages → 50K rows en JS
+ *           → select(*) db2 × 50 pages → 50K rows en JS
+ *           → boucles d'agrégation côté navigateur
+ */
+
+import { supabase } from "@/lib/supabaseClient";
+import { getAllPlayers } from "@/lib/teams";
+
+let playerRegionMapCache: Map<string, string> | null = null;
+function getPlayerRegionMap(): Map<string, string> {
+  if (!playerRegionMapCache) {
+    playerRegionMapCache = new Map();
+    try {
+      const players = getAllPlayers();
+      players.forEach((p) => {
+        if (p.TAG && p.REGION) {
+          playerRegionMapCache!.set(
+            p.TAG.toUpperCase().replace("#", "").trim(),
+            p.REGION.toUpperCase().trim()
+          );
+        }
+      });
+    } catch (e) {
+      console.error("Error loading player region map:", e);
+    }
+  }
+  return playerRegionMapCache;
+}
+
+export function matchBelongsToRegion(match: any, targetRegion?: string): boolean {
+  if (!targetRegion || targetRegion.toUpperCase() === "ALL") return true;
+  const target = targetRegion.toUpperCase().trim();
+
+  const r1 = (match.average_region_team1 || "").toUpperCase().trim();
+  const r2 = (match.average_region_team2 || "").toUpperCase().trim();
+  if (r1 === target || r2 === target) return true;
+
+  const playerRegionMap = getPlayerRegionMap();
+  const tags = [
+    match.team1_player1_tag, match.team1_player2_tag, match.team1_player3_tag,
+    match.team2_player1_tag, match.team2_player2_tag, match.team2_player3_tag
+  ]
+    .filter(Boolean)
+    .map((t: string) => t.toUpperCase().replace("#", "").trim());
+
+  for (const tag of tags) {
+    if (playerRegionMap.get(tag) === target) return true;
+  }
+
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+/**
+ * Forme brute retournée par la fonction RPC PostgreSQL.
+ * Les bigint sont retournés comme number par le driver Supabase JS.
+ */
+export interface MapBrawlerAnalyticsRow {
+  brawler_id: number;
+  brawler_name: string;
+  wins: number;
+  games: number;
+  bans: number;
+  total_map_matches: number;
+  total_map_ban_matches: number;
+}
+
+/** Paramètres d'appel à la RPC, miroir exact des paramètres SQL. */
+export interface MapAnalyticsParams {
+  /** Nom exact de la map, ou 'all' pour toutes les maps */
+  mapName: string;
+  /** Région : 'ALL' | 'EMEA' | 'NA' | 'SA' | 'APAC' */
+  region: string;
+  /** Période en jours : 7 | 30 | 0 (0 = toute la période) */
+  days: number;
+  startDate?: string;
+  endDate?: string;
+  decisiveOnly?: boolean;
+  excludedBrawlers?: number[];
+}
+
+export interface MapBrawlerStats {
+  brawlerId: number;
+  brawlerName: string;
+  winRate: number;
+  pickRate: number;
+  banRate: number;
+  impactScore: number;
+  games: number;
+  wins: number;
+  losses: number;
+  bans: number;
+  totalMapMatches: number;
+  totalMapBanMatches: number;
+}
+
+export interface MapBrawlerPairStats {
+  brawler1_id: number;
+  brawler1_name: string;
+  brawler2_id: number;
+  brawler2_name: string;
+  games: number;
+  wins: number;
+  winRate: number;
+}
+
+function buildMatchesQuery(params: MapAnalyticsParams) {
+  let query = supabase
+    .from("DATABS")
+    .select("team1_player1_brawler_id, team1_player1_brawler, team1_player2_brawler_id, team1_player2_brawler, team1_player3_brawler_id, team1_player3_brawler, team2_player1_brawler_id, team2_player1_brawler, team2_player2_brawler_id, team2_player2_brawler, team2_player3_brawler_id, team2_player3_brawler, team1_player1_tag, team1_player2_tag, team1_player3_tag, team2_player1_tag, team2_player2_tag, team2_player3_tag, result_team1, date, average_region_team1, average_region_team2, is_decisive_game")
+    .in("type", ["scrim", "tournament"])
+    .order("date", { ascending: false });
+
+  if (params.mapName && params.mapName.toLowerCase() !== "all") {
+    query = query.eq("map", params.mapName);
+  }
+  
+  if (params.decisiveOnly) {
+    query = query.eq("is_decisive_game", true);
+  }
+
+  if (params.startDate || params.endDate) {
+    if (params.startDate) query = query.gte("date", params.startDate);
+    if (params.endDate) query = query.lte("date", params.endDate);
+  } else {
+    const numDays = Number(params.days);
+    if (numDays > 0) {
+      const d = new Date();
+      d.setDate(d.getDate() - numDays);
+      query = query.gte("date", d.toISOString().split("T")[0]);
+    }
+  }
+
+  return query;
+}
+
+async function fetchAllMatches(params: MapAnalyticsParams): Promise<any[]> {
+  const baseQuery = buildMatchesQuery(params);
+  const PAGE_SIZE = 1000;
+  const allMatches: any[] = [];
+  let page = 0;
+  let hasMore = true;
+
+  while (hasMore) {
+    const { data, error } = await baseQuery.range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+    if (error) {
+      console.error("[mapAnalytics] error fetching matches batch:", error.message);
+      throw error;
+    }
+    const batch = data || [];
+    allMatches.push(...batch);
+    hasMore = batch.length === PAGE_SIZE;
+    page++;
+    
+    // Safety cap to avoid infinite loops
+    if (page >= 5000) break;
+  }
+
+  if (params.region && params.region.toUpperCase() !== "ALL") {
+    return allMatches.filter((m) => matchBelongsToRegion(m, params.region));
+  }
+  return allMatches;
+}
+
+export async function getMapBrawlerAnalytics(
+  params: MapAnalyticsParams,
+): Promise<MapBrawlerStats[]> {
+  const numDays = Number(params.days);
+  const region = (params.region || "ALL").toUpperCase().trim();
+
+  // Use fast SQL RPC only when querying ALL regions
+  if (region === "ALL") {
+    try {
+      const { data, error } = await supabase.rpc("get_map_brawler_analytics", {
+        p_map_name: params.mapName || "all",
+        p_region: "ALL",
+        p_days: isNaN(numDays) ? 0 : numDays,
+        p_start_date: params.startDate || null,
+        p_end_date: params.endDate || null,
+        p_decisive_only: params.decisiveOnly ?? false,
+        p_excluded_brawlers: params.excludedBrawlers || [],
+      });
+
+      if (!error && Array.isArray(data)) {
+        const rows = data as MapBrawlerAnalyticsRow[];
+        return rows
+          .map((r) => {
+            const wins = Number(r.wins);
+            const games = Number(r.games);
+            const totalMatches = Number(r.total_map_matches || 0);
+            const winRate = games > 0 ? (wins / games) * 100 : 0;
+            const pickRate = totalMatches > 0 ? (games / totalMatches) * 100 : 0;
+            return {
+              brawlerId: r.brawler_id,
+              brawlerName: r.brawler_name,
+              winRate,
+              pickRate,
+              banRate: 0,
+              impactScore: winRate * 0.4 + pickRate * 0.3,
+              games,
+              wins,
+              losses: games - wins,
+              bans: Number(r.bans || 0),
+              totalMapMatches: totalMatches,
+              totalMapBanMatches: Number(r.total_map_ban_matches || 0),
+            };
+          })
+          .sort((a, b) => b.games - a.games);
+      }
+    } catch (err: any) {
+      console.warn("[mapAnalytics] RPC fallback to JS execution:", err?.message);
+    }
+  }
+
+  let data: any[] = [];
+  try {
+    data = await fetchAllMatches(params);
+  } catch (error: any) {
+    console.error("[mapAnalytics] JS calc error:", error.message);
+    throw error;
+  }
+
+  const excluded = new Set(params.excludedBrawlers || []);
+  const brawlerStatsMap = new Map<number, { name: string, games: number, wins: number }>();
+  let totalMapMatches = 0;
+
+  for (const match of (data || [])) {
+    const brawlers = [
+      parseInt(match.team1_player1_brawler_id), parseInt(match.team1_player2_brawler_id), parseInt(match.team1_player3_brawler_id),
+      parseInt(match.team2_player1_brawler_id), parseInt(match.team2_player2_brawler_id), parseInt(match.team2_player3_brawler_id)
+    ];
+    
+    let hasExcluded = false;
+    for (const b of brawlers) {
+      if (!isNaN(b) && excluded.has(b)) {
+        hasExcluded = true;
+        break;
+      }
+    }
+    if (hasExcluded) continue;
+
+    totalMapMatches += 1;
+    const t1Won = match.result_team1 === 'victory';
+    const t2Won = !t1Won;
+
+    const addStat = (bId: any, bName: string, won: boolean) => {
+      const id = parseInt(bId);
+      if (isNaN(id)) return;
+      if (!brawlerStatsMap.has(id)) {
+        brawlerStatsMap.set(id, { name: bName, games: 0, wins: 0 });
+      }
+      const st = brawlerStatsMap.get(id)!;
+      st.games += 1;
+      if (won) st.wins += 1;
+    };
+
+    addStat(match.team1_player1_brawler_id, match.team1_player1_brawler, t1Won);
+    addStat(match.team1_player2_brawler_id, match.team1_player2_brawler, t1Won);
+    addStat(match.team1_player3_brawler_id, match.team1_player3_brawler, t1Won);
+    
+    addStat(match.team2_player1_brawler_id, match.team2_player1_brawler, t2Won);
+    addStat(match.team2_player2_brawler_id, match.team2_player2_brawler, t2Won);
+    addStat(match.team2_player3_brawler_id, match.team2_player3_brawler, t2Won);
+  }
+
+  const results = Array.from(brawlerStatsMap.entries()).map(([id, st]) => {
+    const winRate = st.games > 0 ? (st.wins / st.games) * 100 : 0;
+    const pickRate = totalMapMatches > 0 ? (st.games / totalMapMatches) * 100 : 0;
+    return {
+      brawlerId: id,
+      brawlerName: st.name,
+      winRate,
+      pickRate,
+      banRate: 0,
+      impactScore: winRate * 0.4 + pickRate * 0.3,
+      games: st.games,
+      wins: st.wins,
+      losses: st.games - st.wins,
+      bans: 0,
+      totalMapMatches,
+      totalMapBanMatches: 0
+    };
+  });
+
+  return results.sort((a, b) => b.games - a.games);
+}
+
+export async function getMapBrawlerPairs(
+  params: MapAnalyticsParams,
+  limitNum: number = 30
+): Promise<MapBrawlerPairStats[]> {
+  let data: any[] = [];
+  try {
+    data = await fetchAllMatches(params);
+  } catch (error: any) {
+    console.error("Error fetching raw map matches:", error.message);
+    return [];
+  }
+
+  const pairsMap = new Map<string, { b1Id: number, b1Name: string, b2Id: number, b2Name: string, wins: number, games: number }>();
+  const excluded = new Set(params.excludedBrawlers || []);
+
+  const addPair = (b1: any, b1n: string, b2: any, b2n: string, won: boolean) => {
+    if (!b1 || !b2 || b1 === b2) return;
+    const id1 = parseInt(b1);
+    const id2 = parseInt(b2);
+    if (isNaN(id1) || isNaN(id2)) return;
+    if (excluded.has(id1) || excluded.has(id2)) return;
+
+    const minId = Math.min(id1, id2);
+    const maxId = Math.max(id1, id2);
+    const key = `${minId}-${maxId}`;
+    
+    if (!pairsMap.has(key)) {
+      pairsMap.set(key, {
+        b1Id: minId,
+        b1Name: id1 === minId ? b1n : b2n,
+        b2Id: maxId,
+        b2Name: id2 === maxId ? b2n : b1n,
+        wins: 0,
+        games: 0
+      });
+    }
+    const stat = pairsMap.get(key)!;
+    stat.games += 1;
+    if (won) stat.wins += 1;
+  };
+
+  for (const match of (data || [])) {
+    const brawlers = [
+      parseInt(match.team1_player1_brawler_id), parseInt(match.team1_player2_brawler_id), parseInt(match.team1_player3_brawler_id),
+      parseInt(match.team2_player1_brawler_id), parseInt(match.team2_player2_brawler_id), parseInt(match.team2_player3_brawler_id)
+    ];
+    let hasExcluded = false;
+    for (const b of brawlers) {
+      if (!isNaN(b) && excluded.has(b)) {
+        hasExcluded = true;
+        break;
+      }
+    }
+    if (hasExcluded) continue;
+
+    const t1Won = match.result_team1 === 'victory';
+    const t2Won = !t1Won;
+    
+    addPair(match.team1_player1_brawler_id, match.team1_player1_brawler, match.team1_player2_brawler_id, match.team1_player2_brawler, t1Won);
+    addPair(match.team1_player1_brawler_id, match.team1_player1_brawler, match.team1_player3_brawler_id, match.team1_player3_brawler, t1Won);
+    addPair(match.team1_player2_brawler_id, match.team1_player2_brawler, match.team1_player3_brawler_id, match.team1_player3_brawler, t1Won);
+
+    addPair(match.team2_player1_brawler_id, match.team2_player1_brawler, match.team2_player2_brawler_id, match.team2_player2_brawler, t2Won);
+    addPair(match.team2_player1_brawler_id, match.team2_player1_brawler, match.team2_player3_brawler_id, match.team2_player3_brawler, t2Won);
+    addPair(match.team2_player2_brawler_id, match.team2_player2_brawler, match.team2_player3_brawler_id, match.team2_player3_brawler, t2Won);
+  }
+
+  return Array.from(pairsMap.values())
+    .map(p => ({
+      brawler1_id: p.b1Id,
+      brawler1_name: p.b1Name,
+      brawler2_id: p.b2Id,
+      brawler2_name: p.b2Name,
+      games: p.games,
+      wins: p.wins,
+      winRate: p.games > 0 ? (p.wins / p.games) * 100 : 0
+    }))
+    .sort((a, b) => b.games - a.games)
+    .slice(0, limitNum);
+}
+
+// update v1.1

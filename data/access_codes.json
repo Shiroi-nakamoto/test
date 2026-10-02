@@ -1,0 +1,20 @@
+{
+  "codes": [
+    {
+      "code": "LUNE-WHITE",
+      "level": 1,
+      "description": "Standard View (Homepage and Dashboard only)"
+    },
+    {
+      "code": "LUNE-TURQUOISE",
+      "level": 2,
+      "description": "Pro Access (Full analytics access)"
+    },
+    {
+      "code": "LUNE-BLUE",
+      "level": 3,
+      "description": "Admin Access (Full system control)"
+    }
+  ],
+  "__update": "v1.1"
+}
