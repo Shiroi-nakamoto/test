@@ -11,7 +11,8 @@
     "download-maps": "node scripts/download-maps.js",
     "clean-maps-json": "node scripts/clean-maps-json.js",
     "download-logos": "node scripts/download-logos.js",
-    "download-sheet": "node scripts/savesheet.mjs"
+    "download-sheet": "node scripts/savesheet.mjs",
+    "update-teams": "node scripts/update-team-names.js"
   },
   "dependencies": {
     "@studio-freight/lenis": "^1.0.42",

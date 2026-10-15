@@ -15,7 +15,7 @@ export interface Team {
     region: string; // Región mayoritaria del equipo (ALL si no se puede determinar)
 }
 
-export const REGIONS = ['ALL', 'EMEA', 'NA', 'SA', 'APAC'] as const;
+export const REGIONS = ['ALL', 'EMEA', 'NA', 'SA', 'APAC', 'CN'] as const;
 
 export function getAllPlayers(): Player[] {
     return sheetData as Player[]
@@ -76,7 +76,7 @@ export function getAllTeams(): Team[] {
 
 export function getTeamsByRegion(teams: Team[], region: string): Team[] {
     if (!region || region.toUpperCase() === 'ALL') return teams
-    return teams.filter(t => t.region === region.toUpperCase())
+    return teams.filter(t => t.region === region.toUpperCase() || (region.toUpperCase() === 'APAC' && t.region === 'CN'))
 }
 
 export function getTeamFromTags(tags: string[]): string | null {

@@ -170,7 +170,7 @@ function GeneralDataView() {
     if (
       selectedTeam &&
       regionFilter !== "ALL" &&
-      selectedTeam.region !== regionFilter
+      !teamsInRegion.some((t) => t.name === selectedTeam.name)
     ) {
       setSelectedTeam(teamsInRegion[0] || null);
     }

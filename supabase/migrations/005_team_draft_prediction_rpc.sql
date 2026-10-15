@@ -41,7 +41,7 @@ BEGIN
   FROM unnest(p_player_tags) AS tag;
 
   -- Calculate threshold
-  v_threshold := CEIL(array_length(v_normalized_tags, 1) * 0.66);
+  v_threshold := LEAST(2, array_length(v_normalized_tags, 1));
 
   WITH
   -- 1. Base team matches

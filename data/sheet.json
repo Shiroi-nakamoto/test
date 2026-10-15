@@ -423,112 +423,119 @@
     "NAME": "Galaxy",
     "TAG": "Q92URJ2PU",
     "TIER": "S",
-    "REGION": "CN",
+    "REGION": "APAC",
     "TEAM": "Ace Xero"
   },
   {
     "NAME": "Galaxy2",
     "TAG": "2V9P982088",
     "TIER": "S",
-    "REGION": "CN",
+    "REGION": "APAC",
     "TEAM": "Ace Xero"
   },
   {
     "NAME": "Galaxy3",
     "TAG": "2Y0U9VQGRL",
     "TIER": "S",
-    "REGION": "CN",
+    "REGION": "APAC",
     "TEAM": "Ace Xero"
   },
   {
     "NAME": "Coldrink",
     "TAG": "GP2LYJ2YG",
     "TIER": "S",
-    "REGION": "CN",
+    "REGION": "APAC",
+    "TEAM": "Ace Xero"
+  },
+  {
+    "NAME": "Coldrink2",
+    "TAG": "2Q8JQC9V0",
+    "TIER": "S",
+    "REGION": "APAC",
     "TEAM": "Ace Xero"
   },
   {
     "NAME": "David",
     "TAG": "2Y2QYCPQJ0",
     "TIER": "S",
-    "REGION": "CN",
+    "REGION": "APAC",
     "TEAM": "Ace Xero"
   },
   {
     "NAME": "Fengou",
     "TAG": "2CYLLYCRV8",
     "TIER": "A",
-    "REGION": "CN",
+    "REGION": "APAC",
     "TEAM": "ESF"
   },
   {
     "NAME": "Sodaa",
     "TAG": "LRVJ0JPY2",
     "TIER": "A",
-    "REGION": "CN",
+    "REGION": "APAC",
     "TEAM": "ESF"
   },
   {
     "NAME": "Lighstar",
     "TAG": "PLJU9JJ22",
     "TIER": "A",
-    "REGION": "CN",
+    "REGION": "APAC",
     "TEAM": "Nihilum"
   },
   {
     "NAME": "Nagi",
     "TAG": "2V9P902P99",
     "TIER": "S",
-    "REGION": "CN",
+    "REGION": "APAC",
     "TEAM": "Nihilum"
   },
   {
     "NAME": "ENGINE",
     "TAG": "2J0P0P0UJQ",
     "TIER": "A",
-    "REGION": "CN",
+    "REGION": "APAC",
     "TEAM": "TL"
   },
   {
     "NAME": "ENGINE2",
     "TAG": "2LJVR0RQ8G",
     "TIER": "A",
-    "REGION": "CN",
+    "REGION": "APAC",
     "TEAM": "TL"
   },
   {
     "NAME": "OU",
     "TAG": "2RJVYV9Q8G",
     "TIER": "A",
-    "REGION": "CN",
+    "REGION": "APAC",
     "TEAM": "TL"
   },
   {
     "NAME": "OU2",
     "TAG": "RQY99YR08",
     "TIER": "A",
-    "REGION": "CN",
+    "REGION": "APAC",
     "TEAM": "TL"
   },
   {
     "NAME": "TOC",
     "TAG": "2RU2J92G0Y",
     "TIER": "A",
-    "REGION": "CN",
+    "REGION": "APAC",
     "TEAM": "TL"
   },
   {
     "NAME": "TOC2",
     "TAG": "9JVCQJRCG",
     "TIER": "A",
-    "REGION": "CN",
+    "REGION": "APAC",
     "TEAM": "TL"
   },
   {
     "NAME": "DiuQiang",
     "TAG": "2V9P9Q82YJ",
     "TIER": "S",
-    "REGION": "CN",
+    "REGION": "APAC",
     "TEAM": "TOC"
   },
   {

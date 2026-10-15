@@ -164,7 +164,7 @@ export function resolveOurSide(
   row: RawRow,
   tags: string[],
 ): "team1" | "team2" | null {
-  const threshold = Math.ceil(tags.length * 0.66);
+  const threshold = Math.min(2, tags.length);
 
   const t1Count = [
     row.team1_player1_tag,
