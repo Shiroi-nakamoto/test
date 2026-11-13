@@ -23,8 +23,10 @@ import {
 } from "@/lib/analytics/calculations";
 import {
   getBrawlerGames,
+  getBestBansWithBrawler,
 } from "@/lib/analytics/brawlerDeepDive";
 import { TeamGameRow } from "@/lib/analytics/teamDeepDive";
+import { MatchupStats } from "@/types/brawlers";
 
 import MapSelector from "@/components/analytics/MapSelector";
 import RankedStatsTable from "@/components/analytics/RankedStatsTable";
@@ -76,6 +78,8 @@ export default function BrawlersDashboard() {
   const [isInitializing, setIsInitializing] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [brawlerStats, setBrawlerStats] = useState<BrawlerStats | null>(null);
+  const [bestBans, setBestBans] = useState<MatchupStats[]>([]);
+  const [bestBansLoading, setBestBansLoading] = useState(false);
 
   const [sets, setSets] = useState<TeamGameRow[]>([]);
   const [setsLoading, setSetsLoading] = useState(false);
@@ -175,9 +179,10 @@ export default function BrawlersDashboard() {
 
     setIsLoading(true);
     setSetsLoading(true);
+    setBestBansLoading(true);
 
     try {
-      const [stats, games] = await Promise.all([
+      const [stats, games, bans] = await Promise.all([
         calculateBrawlerStats({
           brawlerIds: [selectedBrawler.id],
           brawlerNames: [selectedBrawler.name],
@@ -192,17 +197,23 @@ export default function BrawlersDashboard() {
           ...commonParams,
           decisiveOnly: true, // Always sets for the Full Sets table
         }),
+        getBestBansWithBrawler({
+          ...commonParams,
+        }),
       ]);
 
       setBrawlerStats(stats);
       setSets(games);
+      setBestBans(bans);
     } catch (error) {
       console.error("Brawler analysis error:", error);
       setBrawlerStats(null);
       setSets([]);
+      setBestBans([]);
     } finally {
       setIsLoading(false);
       setSetsLoading(false);
+      setBestBansLoading(false);
     }
   }, [selectedBrawler, selectedMap, timeRange, gameMode, regionFilter]);
 
@@ -212,6 +223,7 @@ export default function BrawlersDashboard() {
 
   const withTop30 = (brawlerStats?.with || []).slice(0, 30);
   const againstTop30 = (brawlerStats?.against || []).slice(0, 30);
+  const bestBansTop30 = bestBans.slice(0, 30);
 
   if (isInitializing) {
     return (
@@ -245,7 +257,7 @@ export default function BrawlersDashboard() {
             sidebarCollapsed ? "xl:w-14 w-full" : "xl:w-64 w-full"
           }`}
         >
-          <div className="border border-primary/20 rounded-[2rem] bg-primary/5 backdrop-blur-xl flex flex-col w-full h-full max-h-[85vh]">
+          <div className="border border-primary/20 rounded-[2rem] bg-primary/5 backdrop-blur-xl flex flex-col w-full">
             <div className="flex items-center justify-between p-4 border-b border-primary/10">
               {!sidebarCollapsed && (
                 <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">
@@ -381,18 +393,19 @@ export default function BrawlersDashboard() {
           </div>
         </div>
 
-        {/* ============ MAIN CONTENT (With -> Against -> Full Games) ============ */}
+        {/* ============ MAIN CONTENT (With -> Against -> Best Bans -> Full Games) ============ */}
         <div className="flex-1 min-w-0 flex flex-col gap-4">
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.35fr)] gap-4 flex-1 min-h-0" style={{alignItems: 'start'}}>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-stretch">
             {/* WITH */}
-            <div className="flex flex-col">
+            <div className="w-full flex flex-col">
               <Panel
                 icon={<Shield className="w-4 h-4 text-primary" />}
-                title={`BEST BRAWLERS WITH ${selectedBrawler?.name?.toUpperCase() || '...'} AT ${selectedMap?.name?.toUpperCase() || 'ALL MAPS'}`}
+                title={`BEST WITH ${selectedBrawler?.name?.toUpperCase() || '...'}`}
                 subtitle=""
                 onZoom={() => setZoomPanel("with")}
+                heightFull={true}
               >
-                <div className="flex-1 flex flex-col">
+                <div className="flex-1 flex flex-col min-h-0">
                     <RankedStatsTable
                     data={withTop30}
                     isLoading={isLoading}
@@ -404,14 +417,15 @@ export default function BrawlersDashboard() {
             </div>
 
             {/* AGAINST */}
-            <div className="flex flex-col">
+            <div className="w-full flex flex-col">
               <Panel
                 icon={<Swords className="w-4 h-4 text-primary" />}
-                title={`BEST BRAWLERS AGAINST ${selectedBrawler?.name?.toUpperCase() || '...'} AT ${selectedMap?.name?.toUpperCase() || 'ALL MAPS'}`}
+                title={`BEST AGAINST ${selectedBrawler?.name?.toUpperCase() || '...'}`}
                 subtitle=""
                 onZoom={() => setZoomPanel("against")}
+                heightFull={true}
               >
-                <div className="flex-1 flex flex-col">
+                <div className="flex-1 flex flex-col min-h-0">
                     <RankedStatsTable
                     data={againstTop30}
                     isLoading={isLoading}
@@ -422,23 +436,43 @@ export default function BrawlersDashboard() {
               </Panel>
             </div>
 
-            {/* FULL SETS */}
-            <div className="flex flex-col">
+            {/* BEST BANS WITH */}
+            <div className="w-full flex flex-col">
+              <Panel
+                icon={<Users className="w-4 h-4 text-primary" />}
+                title={`BEST BANS WITH ${selectedBrawler?.name?.toUpperCase() || '...'}`}
+                subtitle=""
+                onZoom={() => setZoomPanel("bans")}
+                heightFull={true}
+              >
+                <div className="flex-1 flex flex-col min-h-0">
+                    <RankedStatsTable
+                    data={bestBansTop30}
+                    isLoading={bestBansLoading}
+                    gamesLabel="SETS"
+                    />
+                </div>
+              </Panel>
+            </div>
+
+            {/* FULL GAMES */}
+            <div className="w-full flex flex-col">
               <Panel
                 icon={<Layers className="w-4 h-4 text-primary" />}
                 title="FULL GAMES"
                 subtitle=""
                 onZoom={() => setZoomPanel("sets")}
+                heightFull={true}
               >
-                <div className="flex-1 flex flex-col">
+                <div className="flex-1 flex flex-col min-h-0">
                     <FullSetsTable data={sets} isLoading={setsLoading} variant="brawler" />
                 </div>
               </Panel>
             </div>
           </div>
 
-          {/* BOTTOM STATS */}
-          <div className="flex flex-col sm:flex-row justify-center gap-6 mt-auto shrink-0">
+          {/* BOTTOM STATS (Centrado debajo, a la misma altura alineado) */}
+          <div className="flex flex-col sm:flex-row justify-center gap-6">
             <div className="w-full sm:w-[350px] rounded-2xl border border-primary/20 bg-primary/5 backdrop-blur-sm p-4 flex items-center justify-between shadow-inner">
               <div>
                 <div className="text-[10px] text-primary font-black uppercase tracking-widest mb-1 opacity-80">
@@ -512,11 +546,22 @@ export default function BrawlersDashboard() {
         />
       </ZoomModal>
       <ZoomModal
+        isOpen={zoomPanel === "bans"}
+        onClose={() => setZoomPanel(null)}
+        title={`Best Bans With ${selectedBrawler?.name}`}
+      >
+        <RankedStatsTable
+          data={bestBansTop30}
+          itemsPerPage={30}
+          gamesLabel="SETS"
+        />
+      </ZoomModal>
+      <ZoomModal
         isOpen={zoomPanel === "sets"}
         onClose={() => setZoomPanel(null)}
         title="Full Games"
       >
-        <FullSetsTable data={sets} itemsPerPage={30} />
+        <FullSetsTable data={sets} itemsPerPage={30} variant="brawler" isZoomed={true} />
       </ZoomModal>
     </div>
   );
@@ -540,19 +585,27 @@ function Panel({
 }) {
   return (
     <div className={`rounded-2xl border border-primary/20 bg-primary/5 backdrop-blur-sm flex flex-col ${heightFull ? 'h-full' : ''}`}>
-      <div className="h-[52px] min-h-[52px] px-4 border-b border-primary/20 flex items-center justify-between">
-        <div className="flex items-center gap-2 min-w-0 w-full text-center justify-center">
-          <div className="min-w-0 w-full">
-            <h3 className="font-black text-white text-[11px] uppercase tracking-widest leading-tight truncate text-center w-full">
+      <div className="h-[52px] min-h-[52px] px-3 border-b border-primary/20 flex items-center justify-between gap-1">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+          {icon}
+          <div className="min-w-0 flex-1">
+            <h3 className="font-black text-white text-[11px] uppercase tracking-wider leading-tight truncate">
               {title}
             </h3>
             {subtitle && (
-              <p className="text-[10px] text-gray-500 leading-tight truncate text-center w-full">
+              <p className="text-[10px] text-gray-500 leading-tight truncate">
                 {subtitle}
               </p>
             )}
           </div>
         </div>
+        <button
+          onClick={onZoom}
+          className="p-1 hover:bg-gray-700/50 rounded-lg flex-shrink-0 transition-colors"
+          title="Zoom"
+        >
+          <ZoomIn className="w-4 h-4 text-gray-400 hover:text-white" />
+        </button>
       </div>
       <div className={`p-3 ${heightFull ? 'flex-1 min-h-0' : ''}`}>{children}</div>
     </div>

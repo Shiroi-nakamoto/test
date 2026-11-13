@@ -120,6 +120,14 @@ export interface MapBrawlerPairStats {
   winRate: number;
 }
 
+export interface MapBrawlerBanStats {
+  brawlerId: number;
+  brawlerName: string;
+  bans: number;
+  totalMatchesWithBans: number;
+  banRate: number;
+}
+
 function buildMatchesQuery(params: MapAnalyticsParams) {
   let query = supabase
     .from("DATABS")
@@ -379,6 +387,93 @@ export async function getMapBrawlerPairs(
       winRate: p.games > 0 ? (p.wins / p.games) * 100 : 0
     }))
     .sort((a, b) => b.games - a.games)
+    .slice(0, limitNum);
+}
+
+export async function getMapBrawlerBans(
+  params: MapAnalyticsParams,
+  limitNum: number = 30
+): Promise<MapBrawlerBanStats[]> {
+  let query = supabase
+    .from("DATABS")
+    .select(
+      "team1_player1_ban, team1_player1_ban_id, team1_player2_ban, team1_player2_ban_id, team1_player3_ban, team1_player3_ban_id, team2_player1_ban, team2_player1_ban_id, team2_player2_ban, team2_player2_ban_id, team2_player3_ban, team2_player3_ban_id, date, is_decisive_game, average_region_team1, average_region_team2, team1_player1_tag, team1_player2_tag, team1_player3_tag, team2_player1_tag, team2_player2_tag, team2_player3_tag"
+    )
+    .in("type", ["scrim", "tournament"])
+    .not("team1_player1_ban", "is", null)
+    .order("date", { ascending: false });
+
+  if (params.mapName && params.mapName.toLowerCase() !== "all") {
+    query = query.eq("map", params.mapName);
+  }
+  if (params.decisiveOnly) {
+    query = query.eq("is_decisive_game", true);
+  }
+  if (params.startDate || params.endDate) {
+    if (params.startDate) query = query.gte("date", params.startDate);
+    if (params.endDate) query = query.lte("date", params.endDate);
+  } else {
+    const numDays = Number(params.days);
+    if (numDays > 0) {
+      const d = new Date();
+      d.setDate(d.getDate() - numDays);
+      query = query.gte("date", d.toISOString().split("T")[0]);
+    }
+  }
+
+  // Fetch all matches with bans for this filter
+  const PAGE_SIZE = 1000;
+  let allMatches: any[] = [];
+  let page = 0;
+  let hasMore = true;
+
+  while (hasMore && page < 5) {
+    const { data, error } = await query.range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+    if (error || !data) break;
+    allMatches.push(...data);
+    hasMore = data.length === PAGE_SIZE;
+    page++;
+  }
+
+  // Filter by region if needed
+  if (params.region && params.region.toUpperCase() !== "ALL") {
+    allMatches = allMatches.filter((m) => matchBelongsToRegion(m, params.region));
+  }
+
+  const banMap = new Map<number, { name: string; bans: number }>();
+  const totalMatchesWithBans = allMatches.length;
+
+  for (const m of allMatches) {
+    const rawBans = [
+      { id: m.team1_player1_ban_id, name: m.team1_player1_ban },
+      { id: m.team1_player2_ban_id, name: m.team1_player2_ban },
+      { id: m.team1_player3_ban_id, name: m.team1_player3_ban },
+      { id: m.team2_player1_ban_id, name: m.team2_player1_ban },
+      { id: m.team2_player2_ban_id, name: m.team2_player2_ban },
+      { id: m.team2_player3_ban_id, name: m.team2_player3_ban },
+    ];
+
+    for (const b of rawBans) {
+      if (!b.name || b.name.toLowerCase() === "none" || b.name.toLowerCase() === "unknown") continue;
+      const bId = b.id ? parseInt(b.id, 10) : 0;
+      if (bId) {
+        if (!banMap.has(bId)) {
+          banMap.set(bId, { name: b.name, bans: 0 });
+        }
+        banMap.get(bId)!.bans += 1;
+      }
+    }
+  }
+
+  return Array.from(banMap.entries())
+    .map(([brawlerId, st]) => ({
+      brawlerId,
+      brawlerName: st.name,
+      bans: st.bans,
+      totalMatchesWithBans,
+      banRate: totalMatchesWithBans > 0 ? (st.bans / totalMatchesWithBans) * 100 : 0,
+    }))
+    .sort((a, b) => b.bans - a.bans)
     .slice(0, limitNum);
 }
 

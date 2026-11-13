@@ -23,6 +23,7 @@ import {
 } from "@/lib/analytics/calculations";
 import {
   getTeamBrawlerPairs,
+  getTeamDeepDiveBans,
   getTeamGames,
   PairStat,
   TeamGameRow,
@@ -37,7 +38,7 @@ import TimeRangeControl, {
 } from "@/components/analytics/TimeRangeControl";
 import ZoomModal from "@/components/analytics/ZoomModal";
 import { getAllTeams, getTeamsByRegion, Team, REGIONS } from "@/lib/teams";
-import type { Map as MapType } from "@/types/brawlers";
+import type { Map as MapType, MatchupStats } from "@/types/brawlers";
 
 function getWinRateColor(rate: number) {
   if (rate >= 60) return "text-green-400";
@@ -63,7 +64,11 @@ function daysFromRange(range: TimeRangeValue): number | undefined {
    VUE : GENERAL DATA (analyse d'un mapa concreto para un equipo)
    ============================================================ */
 
-function GeneralDataView() {
+function GeneralDataView({
+  secondaryView = "pairs",
+}: {
+  secondaryView?: "pairs" | "bans";
+}) {
   const [teams, setTeams] = useState<Team[]>([]);
   const [regionFilter, setRegionFilter] = useState<string>("ALL");
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
@@ -82,6 +87,7 @@ function GeneralDataView() {
   const [brawlerStats, setBrawlerStats] = useState<BrawlerStats | null>(null);
 
   const [pairs, setPairs] = useState<PairStat[]>([]);
+  const [bans, setBans] = useState<MatchupStats[]>([]);
   const [pairsLoading, setPairsLoading] = useState(false);
 
   const [sets, setSets] = useState<TeamGameRow[]>([]);
@@ -198,22 +204,25 @@ function GeneralDataView() {
     setSetsLoading(true);
 
     try {
-      const [teamStats, pairStats, games] = await Promise.all([
+      const [teamStats, pairStats, banStats, games] = await Promise.all([
         calculateTeamStats({
           ...commonParams,
           teamName: selectedTeam.name,
         }),
         getTeamBrawlerPairs(commonParams),
+        getTeamDeepDiveBans(commonParams),
         getTeamGames({ ...commonParams, decisiveOnly: true }),
       ]);
 
       setBrawlerStats(teamStats);
       setPairs(pairStats);
+      setBans(banStats);
       setSets(games);
     } catch (error) {
       console.error("Team analysis error:", error);
       setBrawlerStats(null);
       setPairs([]);
+      setBans([]);
       setSets([]);
     } finally {
       setIsLoading(false);
@@ -437,24 +446,43 @@ function GeneralDataView() {
           </div>
         </div>
 
-        {/* PAIRS (Best Pairs) + GAMES PLAYED UNDERNEATH */}
+        {/* PAIRS O BANS + GAMES PLAYED UNDERNEATH */}
         <div className="flex flex-col gap-4 w-full">
-          <Panel
-            icon={<Users className="w-4 h-4 text-primary" />}
-            title="Best Pairs"
-            subtitle="Most used brawler duos by this team"
-            onZoom={() => setZoomPanel("pairs")}
-            heightFull={true}
-          >
-            <div className="flex-1 flex flex-col">
-              <RankedStatsTable
-              data={pairsAsMatchup}
-              isLoading={pairsLoading}
-              isPairs={true}
-              gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
-              />
-            </div>
-          </Panel>
+          {secondaryView === "pairs" ? (
+            <Panel
+              icon={<Users className="w-4 h-4 text-primary" />}
+              title="Best Pairs"
+              subtitle="Most used brawler duos by this team"
+              onZoom={() => setZoomPanel("pairs")}
+              heightFull={true}
+            >
+              <div className="flex-1 flex flex-col">
+                <RankedStatsTable
+                  data={pairsAsMatchup}
+                  isLoading={pairsLoading}
+                  isPairs={true}
+                  gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
+                />
+              </div>
+            </Panel>
+          ) : (
+            <Panel
+              icon={<Shield className="w-4 h-4 text-red-400" />}
+              title="Most Banned"
+              subtitle="Brawlers banned by this team"
+              onZoom={() => setZoomPanel("bans")}
+              heightFull={true}
+            >
+              <div className="flex-1 flex flex-col">
+                <RankedStatsTable
+                  data={bans}
+                  isLoading={pairsLoading}
+                  isBans={true}
+                  gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
+                />
+              </div>
+            </Panel>
+          )}
 
           {/* Games Played stats card */}
           <div className="bg-primary/10 border border-primary/20 p-4 rounded-xl flex items-center justify-between shadow-lg">
@@ -550,11 +578,24 @@ function GeneralDataView() {
         />
       </ZoomModal>
       <ZoomModal
+        isOpen={zoomPanel === "bans"}
+        onClose={() => setZoomPanel(null)}
+        title="Most Banned"
+      >
+        <RankedStatsTable
+          data={bans}
+          itemsPerPage={30}
+          totalGamesForPickRate={brawlerStats?.overall.totalGames}
+          isBans={true}
+          gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
+        />
+      </ZoomModal>
+      <ZoomModal
         isOpen={zoomPanel === "sets"}
         onClose={() => setZoomPanel(null)}
         title="Full Sets"
       >
-        <FullSetsTable data={sets} itemsPerPage={30} />
+        <FullSetsTable data={sets} itemsPerPage={30} isZoomed={true} />
       </ZoomModal>
     </div>
   );
@@ -727,6 +768,19 @@ function MapsDataView() {
 
 export default function TeamsPage() {
   const [viewMode, setViewMode] = useState<"general" | "maps">("general");
+  const [secondaryView, setSecondaryView] = useState<"pairs" | "bans">("pairs");
+
+  useEffect(() => {
+    const cachedView = localStorage.getItem("teams_secondaryView");
+    if (cachedView === "pairs" || cachedView === "bans") {
+      setSecondaryView(cachedView);
+    }
+  }, []);
+
+  const handleSecondaryViewChange = (mode: "pairs" | "bans") => {
+    setSecondaryView(mode);
+    localStorage.setItem("teams_secondaryView", mode);
+  };
 
   return (
     <div className="min-h-screen p-4">
@@ -743,32 +797,60 @@ export default function TeamsPage() {
           </p>
         </div>
 
-        {/* Selector General Data / Maps Data */}
-        <div className="flex rounded-xl p-1 border border-primary/20 shadow-inner bg-primary/5 w-fit">
-          <button
-            onClick={() => setViewMode("general")}
-            className={`px-4 py-2 text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
-              viewMode === "general"
-                ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
-                : "text-gray-500 hover:text-white"
-            }`}
-          >
-            General Data
-          </button>
-          <button
-            onClick={() => setViewMode("maps")}
-            className={`px-4 py-2 text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
-              viewMode === "maps"
-                ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
-                : "text-gray-500 hover:text-white"
-            }`}
-          >
-            Maps Data
-          </button>
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Selector BANS / PAIRS */}
+          {viewMode === "general" && (
+            <div className="flex rounded-xl p-1 border border-primary/20 bg-primary/5 shadow-inner h-10 items-center">
+              <button
+                onClick={() => handleSecondaryViewChange("pairs")}
+                className={`px-3 h-full text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
+                  secondaryView === "pairs"
+                    ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-sm border border-[var(--filter-active-border)]"
+                    : "text-gray-500 hover:text-white"
+                }`}
+              >
+                PAIRS
+              </button>
+              <button
+                onClick={() => handleSecondaryViewChange("bans")}
+                className={`px-3 h-full text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
+                  secondaryView === "bans"
+                    ? "bg-red-500/20 text-red-400 shadow-sm border border-red-500/40 font-black"
+                    : "text-gray-500 hover:text-white"
+                }`}
+              >
+                BANS
+              </button>
+            </div>
+          )}
+
+          {/* Selector General Data / Maps Data */}
+          <div className="flex rounded-xl p-1 border border-primary/20 shadow-inner bg-primary/5 w-fit">
+            <button
+              onClick={() => setViewMode("general")}
+              className={`px-4 py-2 text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
+                viewMode === "general"
+                  ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
+                  : "text-gray-500 hover:text-white"
+              }`}
+            >
+              General Data
+            </button>
+            <button
+              onClick={() => setViewMode("maps")}
+              className={`px-4 py-2 text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
+                viewMode === "maps"
+                  ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
+                  : "text-gray-500 hover:text-white"
+              }`}
+            >
+              Maps Data
+            </button>
+          </div>
         </div>
       </div>
 
-      {viewMode === "general" ? <GeneralDataView /> : <MapsDataView />}
+      {viewMode === "general" ? <GeneralDataView secondaryView={secondaryView} /> : <MapsDataView />}
     </div>
   );
 }

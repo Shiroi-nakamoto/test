@@ -3,29 +3,40 @@
 import { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { TeamGameRow } from "@/lib/analytics/teamDeepDive";
+import { getTeamLogoUrl } from "@/lib/teams";
 
 interface FullSetsTableProps {
   data: TeamGameRow[];
   isLoading?: boolean;
   itemsPerPage?: number;
   variant?: "team" | "brawler";
+  isZoomed?: boolean;
 }
 
 const TEAM_GRID_STYLE = {
   display: "grid",
-  gridTemplateColumns: "18px 78px minmax(36px, 1fr) 78px minmax(36px, 0.8fr) minmax(46px, 0.8fr)",
+  gridTemplateColumns: "18px 74px 1px 74px minmax(36px, 1fr) 74px 1px 74px 36px 40px",
+  columnGap: "6px",
 };
 
 const BRAWLER_GRID_STYLE = {
   display: "grid",
-  gridTemplateColumns: "18px minmax(36px, 1fr) 78px minmax(36px, 1fr) 78px minmax(36px, 0.8fr) minmax(46px, 0.8fr)",
+  gridTemplateColumns: "18px 28px 78px 28px 78px minmax(36px, 0.8fr) minmax(42px, 0.8fr)",
 };
 
-function BrawlerIcon({ id, name }: { id: number | null; name?: string }) {
+const ZOOMED_GRID_STYLE = {
+  display: "grid",
+  gridTemplateColumns: "24px 28px minmax(90px, 1.2fr) 80px 80px 24px 80px 80px minmax(90px, 1.2fr) 28px 65px 55px",
+  columnGap: "12px",
+};
+
+function BrawlerIcon({ id, name, isBan = false }: { id: number | null; name?: string; isBan?: boolean }) {
   return (
     <div
-      className="w-6 h-6 rounded-md bg-primary/15 border border-primary/20 flex-shrink-0 overflow-hidden"
-      title={name}
+      className={`w-6 h-6 rounded-md bg-primary/15 border border-primary/20 flex-shrink-0 overflow-hidden ${
+        isBan ? "grayscale contrast-125 opacity-75 ring-1 ring-red-500/30" : ""
+      }`}
+      title={isBan ? `Ban: ${name || "Unknown"}` : name}
     >
       <img
         src={`/brawlers/${id}.png`}
@@ -39,13 +50,44 @@ function BrawlerIcon({ id, name }: { id: number | null; name?: string }) {
   );
 }
 
+function TeamLogo({ name }: { name?: string }) {
+  const logoUrl = getTeamLogoUrl(name);
+  return (
+    <div
+      className="w-6 h-6 rounded-md bg-white/5 border border-white/10 flex items-center justify-center overflow-hidden flex-shrink-0"
+      title={name || "unknown"}
+    >
+      <img
+        src={logoUrl}
+        alt={name || "team"}
+        className="w-5 h-5 object-contain"
+        onError={(e) => {
+          (e.target as HTMLImageElement).src = "/team/default.png";
+        }}
+      />
+    </div>
+  );
+}
+
+function formatTeamName(name?: string | null): string {
+  if (!name) return "UKN";
+  const clean = name.trim();
+  if (clean.toLowerCase() === "unknown" || clean === "?") return "UKN";
+  return clean;
+}
+
 export default function FullSetsTable({
   data,
   isLoading = false,
   itemsPerPage = 15,
   variant = "team",
+  isZoomed = false,
 }: FullSetsTableProps) {
-  const GRID_STYLE = variant === "team" ? TEAM_GRID_STYLE : BRAWLER_GRID_STYLE;
+  const GRID_STYLE = isZoomed
+    ? ZOOMED_GRID_STYLE
+    : variant === "team"
+    ? TEAM_GRID_STYLE
+    : BRAWLER_GRID_STYLE;
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
@@ -67,90 +109,259 @@ export default function FullSetsTable({
   }
 
   return (
-    <div className="flex flex-col">
+    <div className="w-full flex flex-col h-full relative flex-1 justify-between">
       {/* Cabecera */}
-      <div
-        style={GRID_STYLE}
-        className="gap-1 px-1.5 pb-2 mb-1 border-b border-gray-700/40 text-[9px] font-black text-gray-500 uppercase tracking-wider"
-      >
-        <span>#</span>
-        {variant === "brawler" && <span className="text-center">LOC</span>}
-        <span>{variant === "brawler" ? "Loc Picks" : "Our Picks"}</span>
-        <span className="text-center">OPP</span>
-        <span>Opp Picks</span>
-        <span className="text-center">Result</span>
-        <span className="text-center text-right pr-2">Date</span>
-      </div>
+      {isZoomed ? (
+        <div
+          style={GRID_STYLE}
+          className="px-3 pb-2.5 mb-1 border-b border-gray-700/50 text-[10px] font-black text-gray-400 uppercase tracking-wider items-center"
+        >
+          <span>#</span>
+          <span className="text-center">LOGO</span>
+          <span className="text-left font-bold">NAME TEAM</span>
+          <span className="text-center text-gray-500">BANS T1</span>
+          <span className="text-center">PICKS T1</span>
+          <span className="text-center text-gray-600">VS</span>
+          <span className="text-center">PICKS T2</span>
+          <span className="text-center text-gray-500">BANS T2</span>
+          <span className="text-right font-bold">NAME TEAM</span>
+          <span className="text-center">LOGO</span>
+          <span className="text-center">RESULT</span>
+          <span className="text-right pr-2">DATE</span>
+        </div>
+      ) : (
+        <div
+          style={GRID_STYLE}
+          className="gap-1 px-1.5 pb-2 mb-1 border-b border-gray-700/40 text-[9px] font-black text-gray-500 uppercase tracking-wider items-center"
+        >
+          <span>#</span>
+          {variant === "brawler" ? (
+            <>
+              <span className="text-center">LOC</span>
+              <span>Loc Picks</span>
+              <span className="text-center">OPP</span>
+              <span>Opp Picks</span>
+            </>
+          ) : (
+            <>
+              <span>Bans</span>
+              <span className="opacity-0">|</span>
+              <span>Our Picks</span>
+              <span className="text-center">OPP</span>
+              <span>Opp Picks</span>
+              <span className="opacity-0">|</span>
+              <span>Bans</span>
+            </>
+          )}
+          <span className="text-center">Result</span>
+          <span className="text-center text-right pr-2">Date</span>
+        </div>
+      )}
 
       {/* Filas */}
-      <div className="divide-y divide-gray-800/30">
+      <div className={`divide-y divide-gray-800/30 ${isZoomed ? '' : 'flex-1 flex flex-col justify-around py-1'}`}>
         {paginated.length > 0 ? (
           <>
-            {paginated.map((game, idx) => (
-              <div
-                key={game.id}
-                style={GRID_STYLE}
-                className="items-center gap-1 py-1 px-1.5 hover:bg-primary/5 transition-colors rounded-lg"
-              >
-                <span className="text-gray-500 font-mono text-[10px]">
-                  {startIndex + idx + 1}
-                </span>
+            {paginated.map((game, idx) => {
+              if (isZoomed) {
+                return (
+                  <div
+                    key={game.id}
+                    style={GRID_STYLE}
+                    className="items-center py-2 px-3 hover:bg-primary/5 transition-colors rounded-lg"
+                  >
+                    <span className="text-gray-500 font-mono text-[11px]">
+                      {startIndex + idx + 1}
+                    </span>
 
-                {variant === "brawler" && (
-                  <span className="truncate text-[11px] font-bold text-white text-center" title={game.localName}>
-                    {game.localName || "Unknown"}
-                  </span>
-                )}
+                    {/* LOGO TEAM 1 */}
+                    <div className="flex justify-center">
+                      <TeamLogo name={game.localName} />
+                    </div>
 
-                <div className="flex gap-0.5">
-                  {game.ourPicks.map((p, i) => (
-                    <BrawlerIcon key={i} id={p.id} name={p.name} />
-                  ))}
-                </div>
+                    {/* NAME TEAM 1 */}
+                    <div className="min-w-0 pr-1">
+                      <span className="truncate text-xs font-bold text-white uppercase block" title={formatTeamName(game.localName)}>
+                        {formatTeamName(game.localName)}
+                      </span>
+                    </div>
 
-                <span className="truncate text-[11px] font-bold text-white text-center" title={game.opponentName}>
-                  {game.opponentName}
-                </span>
+                    {/* BANS T1 (Grayscale) */}
+                    <div className="flex gap-0.5 justify-center">
+                      {(game.ourBans && game.ourBans.length > 0
+                        ? game.ourBans
+                        : [{ id: null, name: "-" }, { id: null, name: "-" }, { id: null, name: "-" }]
+                      ).slice(0, 3).map((p, i) => (
+                        <BrawlerIcon key={i} id={p.id} name={p.name} isBan={true} />
+                      ))}
+                    </div>
 
-                <div className="flex gap-0.5">
-                  {(game.oppPicks || []).map((p, i) => (
-                    <BrawlerIcon key={i} id={p.id} name={p.name} />
-                  ))}
-                </div>
+                    {/* PICKS T1 */}
+                    <div className="flex gap-0.5 justify-center">
+                      {game.ourPicks.map((p, i) => (
+                        <BrawlerIcon key={i} id={p.id} name={p.name} />
+                      ))}
+                    </div>
 
-                <span
-                  className={`text-center text-[9px] font-black uppercase px-1 py-0.5 rounded ${
-                    game.won
-                      ? "bg-green-500/15 text-green-400"
-                      : "bg-red-500/15 text-red-400"
-                  }`}
+                    <span className="text-center text-[10px] font-black text-gray-600">VS</span>
+
+                    {/* PICKS T2 */}
+                    <div className="flex gap-0.5 justify-center">
+                      {(game.oppPicks || []).map((p, i) => (
+                        <BrawlerIcon key={i} id={p.id} name={p.name} />
+                      ))}
+                    </div>
+
+                    {/* BANS T2 (Grayscale) */}
+                    <div className="flex gap-0.5 justify-center">
+                      {(game.oppBans && game.oppBans.length > 0
+                        ? game.oppBans
+                        : [{ id: null, name: "-" }, { id: null, name: "-" }, { id: null, name: "-" }]
+                      ).slice(0, 3).map((p, i) => (
+                        <BrawlerIcon key={i} id={p.id} name={p.name} isBan={true} />
+                      ))}
+                    </div>
+
+                    {/* NAME TEAM 2 */}
+                    <div className="min-w-0 pl-1 text-right">
+                      <span className="truncate text-xs font-bold text-white uppercase block" title={formatTeamName(game.opponentName)}>
+                        {formatTeamName(game.opponentName)}
+                      </span>
+                    </div>
+
+                    {/* LOGO TEAM 2 */}
+                    <div className="flex justify-center">
+                      <TeamLogo name={game.opponentName} />
+                    </div>
+
+                    {/* RESULT */}
+                    <span
+                      className={`text-center text-[10px] font-black uppercase px-2 py-1 rounded ${
+                        game.won
+                          ? "bg-green-500/15 text-green-400"
+                          : "bg-red-500/15 text-red-400"
+                      }`}
+                    >
+                      {game.won ? "WIN" : "LOSS"}
+                    </span>
+
+                    {/* DATE */}
+                    <span className="text-right pr-2 text-[11px] text-gray-400 font-medium">
+                      {new Date(game.date).toLocaleDateString(undefined, { month: "2-digit", day: "2-digit" })}
+                    </span>
+                  </div>
+                );
+              }
+
+              return (
+                <div
+                  key={game.id}
+                  style={GRID_STYLE}
+                  className="items-center gap-1 py-1.5 px-1.5 hover:bg-primary/5 transition-colors rounded-lg border border-transparent hover:border-white/10"
                 >
-                  {game.won ? "WIN" : "LOSS"}
-                </span>
+                  <span className="text-gray-500 font-mono text-[10px]">
+                    {startIndex + idx + 1}
+                  </span>
 
-                <span className="text-right pr-2 text-[10px] text-gray-500">
-                  {new Date(game.date).toLocaleDateString(undefined, { month: "2-digit", day: "2-digit" })}
-                </span>
-              </div>
-            ))}
+                  {variant === "brawler" ? (
+                    <>
+                      <TeamLogo name={game.localName} />
+                      <div className="flex gap-0.5">
+                        {game.ourPicks.map((p, i) => (
+                          <BrawlerIcon key={i} id={p.id} name={p.name} />
+                        ))}
+                      </div>
+                      <TeamLogo name={game.opponentName} />
+                      <div className="flex gap-0.5">
+                        {(game.oppPicks || []).map((p, i) => (
+                          <BrawlerIcon key={i} id={p.id} name={p.name} />
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex gap-0.5">
+                        {(game.ourBans && game.ourBans.length > 0
+                          ? game.ourBans
+                          : [{ id: null, name: "-" }, { id: null, name: "-" }, { id: null, name: "-" }]
+                        ).slice(0, 3).map((p, i) => (
+                          <BrawlerIcon key={i} id={p.id} name={p.name} isBan={true} />
+                        ))}
+                      </div>
+                      <div className="w-[1px] h-5 bg-[var(--color-primary)] opacity-40 self-center" />
+                      <div className="flex gap-0.5">
+                        {game.ourPicks.map((p, i) => (
+                          <BrawlerIcon key={i} id={p.id} name={p.name} />
+                        ))}
+                      </div>
+                      <span className="truncate text-[11px] font-bold text-white text-center" title={formatTeamName(game.opponentName)}>
+                        {formatTeamName(game.opponentName)}
+                      </span>
+                      <div className="flex gap-0.5">
+                        {(game.oppPicks || []).map((p, i) => (
+                          <BrawlerIcon key={i} id={p.id} name={p.name} />
+                        ))}
+                      </div>
+                      <div className="w-[1px] h-5 bg-[var(--color-primary)] opacity-40 self-center" />
+                      <div className="flex gap-0.5">
+                        {(game.oppBans && game.oppBans.length > 0
+                          ? game.oppBans
+                          : [{ id: null, name: "-" }, { id: null, name: "-" }, { id: null, name: "-" }]
+                        ).slice(0, 3).map((p, i) => (
+                          <BrawlerIcon key={i} id={p.id} name={p.name} isBan={true} />
+                        ))}
+                      </div>
+                    </>
+                  )}
+
+                  <span
+                    className={`text-center text-[9px] font-black uppercase px-1 py-0.5 rounded ${
+                      game.won
+                        ? "bg-green-500/15 text-green-400"
+                        : "bg-red-500/15 text-red-400"
+                    }`}
+                  >
+                    {game.won ? "WIN" : "LOSS"}
+                  </span>
+
+                  <span className="text-right pr-2 text-[10px] text-gray-500">
+                    {new Date(game.date).toLocaleDateString(undefined, { month: "2-digit", day: "2-digit" })}
+                  </span>
+                </div>
+              );
+            })}
             {/* Rellenar filas vacías para mantener proporciones fijas */}
             {itemsPerPage > paginated.length &&
               [...Array(itemsPerPage - paginated.length)].map((_, i) => (
                 <div
                   key={`empty-${i}`}
                   style={GRID_STYLE}
-                  className="items-center gap-1 py-1 px-1.5 opacity-0 pointer-events-none select-none"
+                  className="items-center gap-1 py-1.5 px-1.5 opacity-0 pointer-events-none select-none"
                   aria-hidden="true"
                 >
                   <span className="text-[10px] font-mono">0</span>
-                  {variant === "brawler" && <span className="text-[11px]">&nbsp;</span>}
-                  <div className="flex gap-0.5">
-                    <div className="w-6 h-6 rounded-md bg-transparent" />
-                  </div>
-                  <span className="text-[11px]">&nbsp;</span>
-                  <div className="flex gap-0.5">
-                    <div className="w-6 h-6 rounded-md bg-transparent" />
-                  </div>
+                  {variant === "brawler" ? (
+                    <>
+                      <div className="w-6 h-6 rounded-md bg-transparent" />
+                      <div className="flex gap-0.5">
+                        <div className="w-6 h-6 rounded-md bg-transparent" />
+                      </div>
+                      <div className="w-6 h-6 rounded-md bg-transparent" />
+                      <div className="flex gap-0.5">
+                        <div className="w-6 h-6 rounded-md bg-transparent" />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex gap-0.5">
+                        <div className="w-6 h-6 rounded-md bg-transparent" />
+                      </div>
+                      <span className="text-[11px]">&nbsp;</span>
+                      <div className="flex gap-0.5">
+                        <div className="w-6 h-6 rounded-md bg-transparent" />
+                      </div>
+                    </>
+                  )}
                   <span className="text-[9px]">&nbsp;</span>
                   <span className="text-[10px]">&nbsp;</span>
                 </div>
@@ -164,28 +375,28 @@ export default function FullSetsTable({
       </div>
 
       {/* Paginación (15 en 15) */}
-      <div className="pt-3 mt-2 border-t border-gray-700/30 flex items-center justify-between">
-        <div className="text-[10px] text-gray-500 font-mono">
+      <div className="flex items-center justify-between pt-3 mt-auto border-t border-gray-700/50">
+        <span className="text-[10px] text-gray-500 font-mono">
           {data.length === 0 ? "0" : startIndex + 1}-{Math.min(startIndex + itemsPerPage, data.length)} /{" "}
           {data.length}
-        </div>
-        <div className="flex items-center gap-2">
+        </span>
+        <div className="flex items-center space-x-1">
           <button
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
             disabled={currentPage === 1}
-            className="p-1.5 hover:bg-gray-800 rounded-lg disabled:opacity-20 transition-colors"
+            className="p-1 hover:bg-gray-800 rounded disabled:opacity-30 transition-colors"
           >
-            <ChevronLeft className="w-4 h-4 text-gray-400" />
+            <ChevronLeft className="w-3.5 h-3.5 text-gray-400" />
           </button>
-          <span className="text-[10px] font-bold text-gray-300">
-            {currentPage} / {totalPages}
+          <span className="text-[10px] text-gray-400 px-1 font-mono">
+            {currentPage}/{totalPages}
           </span>
           <button
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
             disabled={currentPage === totalPages}
-            className="p-1.5 hover:bg-gray-800 rounded-lg disabled:opacity-20 transition-colors"
+            className="p-1 hover:bg-gray-800 rounded disabled:opacity-30 transition-colors"
           >
-            <ChevronRight className="w-4 h-4 text-gray-400" />
+            <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
           </button>
         </div>
       </div>

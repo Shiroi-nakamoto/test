@@ -11,9 +11,11 @@ interface RankedStatsTableProps {
   isLoading?: boolean;
   emptyLabel?: string;
   isPairs?: boolean;
+  isBans?: boolean;
   gamesLabel?: string;
   startIndexOffset?: number;
   hidePagination?: boolean;
+  hidePickRate?: boolean;
 }
 
 function getWinRateColor(rate: number) {
@@ -30,9 +32,11 @@ export default function RankedStatsTable({
   isLoading = false,
   emptyLabel = "No data available for this selection",
   isPairs = false,
+  isBans = false,
   gamesLabel = "GAMES",
   startIndexOffset = 0,
   hidePagination = false,
+  hidePickRate = false,
 }: RankedStatsTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -44,16 +48,19 @@ export default function RankedStatsTable({
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginated = data.slice(startIndex, startIndex + itemsPerPage);
 
-  const hasPickRate = totalGamesForPickRate !== undefined && totalGamesForPickRate > 0;
+  const hasPickRate = !hidePickRate && totalGamesForPickRate !== undefined && totalGamesForPickRate > 0;
   
-  // Number column widened + column gap for breathing room:
+  // Proporciones de columnas limpias y estables
   let gridCols = "";
-  if (isPairs) {
-    gridCols = "28px minmax(50px, 1.5fr) minmax(32px, 1fr) minmax(24px, 0.8fr) minmax(32px, 0.9fr)";
+  if (isBans) {
+    // Para bans: # | Brawler | BANS | BAN %
+    gridCols = "22px 1fr 42px 55px";
+  } else if (isPairs) {
+    gridCols = "22px 1fr 30px 24px 50px";
   } else if (hasPickRate) {
-    gridCols = "28px minmax(50px, 2fr) minmax(32px, 1fr) minmax(24px, 0.8fr) minmax(32px, 0.9fr) minmax(32px, 0.9fr)";
+    gridCols = "22px 1fr 32px 26px 50px 36px";
   } else {
-    gridCols = "28px minmax(50px, 2fr) minmax(32px, 1fr) minmax(24px, 0.8fr) minmax(32px, 0.9fr)";
+    gridCols = "22px 1fr 32px 26px 52px";
   }
 
   const gridStyle = {
@@ -64,7 +71,7 @@ export default function RankedStatsTable({
 
   if (isLoading) {
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         {[...Array(8)].map((_, i) => (
           <div key={i} className="h-9 bg-gray-800/40 rounded-lg animate-pulse" />
         ))}
@@ -73,22 +80,31 @@ export default function RankedStatsTable({
   }
 
   return (
-    <div className="w-full flex flex-col h-full relative flex-1">
+    <div className="w-full flex flex-col h-full relative flex-1 justify-between">
       {/* Cabecera */}
       <div
         style={gridStyle}
-        className="items-center px-1.5 pb-2 border-b border-gray-700/50 text-[10px] font-black text-gray-500 uppercase tracking-widest"
+        className="items-center px-1.5 pb-2.5 border-b border-gray-700/50 text-[10px] font-black text-gray-500 uppercase tracking-widest"
       >
-        <span className="text-right pr-1 w-full">#</span>
+        <span className="text-right pr-0.5 w-full">#</span>
         <span>{isPairs ? "Pair" : "Brawler"}</span>
-        <span className="text-center">{gamesLabel}</span>
-        <span className="text-center">Win</span>
-        <span className="text-center">WR</span>
-        {hasPickRate && <span className="text-center">PR</span>}
+        {isBans ? (
+          <>
+            <span className="text-center">BANS</span>
+            <span className="text-right pr-0.5">BAN %</span>
+          </>
+        ) : (
+          <>
+            <span className="text-center">{gamesLabel}</span>
+            <span className="text-center">Win</span>
+            <span className="text-right pr-0.5">WR</span>
+            {hasPickRate && <span className="text-center">PR</span>}
+          </>
+        )}
       </div>
 
-      {/* Filas */}
-      <div className="divide-y divide-gray-800/30">
+      {/* Filas con interlineado holgado (chill) distribuidas equitativamente */}
+      <div className="flex-1 flex flex-col justify-around py-1 divide-y divide-gray-800/30">
         {paginated.length > 0 ? (
           <>
             {paginated.map((item, idx) => {
@@ -103,21 +119,21 @@ export default function RankedStatsTable({
 
               return (
                 <div
-                  key={item.brawlerName}
+                  key={item.brawlerName + idx}
                   style={gridStyle}
-                  className="items-center py-1 text-[10px] sm:text-xs font-bold hover:bg-white/5 transition-colors rounded-lg border border-transparent hover:border-white/10"
+                  className="items-center py-1.5 text-[10px] sm:text-xs font-bold hover:bg-white/5 transition-colors rounded-lg border border-transparent hover:border-white/10"
                 >
-                  <span className="text-gray-500 font-black pr-1 opacity-50 w-full text-right flex-shrink-0">
+                  <span className="text-gray-500 font-black pr-0.5 opacity-50 w-full text-right flex-shrink-0 text-[10px]">
                     {actualIndex}
                   </span>
 
-                  <div className="flex items-center gap-1 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0 pr-0.5">
                     <div className={`flex flex-shrink-0 ${isPairs ? 'items-center gap-1' : '-space-x-1.5'}`}>
                       {icons.map((id, i) => (
                         <div key={i} className="flex items-center gap-1">
                           {isPairs && i > 0 && <span className="text-[10px] text-gray-500 font-bold">+</span>}
                           <div
-                            className="w-6 h-6 rounded-md bg-primary/15 border border-primary/20 overflow-hidden ring-1 ring-gray-950"
+                            className="w-6 h-6 rounded-md bg-primary/15 border border-primary/20 overflow-hidden ring-1 ring-gray-950 flex-shrink-0"
                           >
                             <img
                               src={`/brawlers/${id}.png`}
@@ -133,27 +149,40 @@ export default function RankedStatsTable({
                       ))}
                     </div>
                     {!isPairs && (
-                      <span className="truncate text-[11px] font-bold text-white">
+                      <span className="truncate text-[11px] font-bold text-white uppercase tracking-tight">
                         {item.brawlerName}
                       </span>
                     )}
                   </div>
 
-                  <span className="text-center text-[11px] text-gray-300 font-medium">
-                    {item.games.toLocaleString()}
-                  </span>
-                  <span className="text-center text-[11px] text-gray-300 font-medium">
-                    {item.wins}
-                  </span>
-                  <span
-                    className={`text-center text-[11px] font-bold ${getWinRateColor(item.winRate)}`}
-                  >
-                    {item.winRate.toFixed(1)}%
-                  </span>
-                  {hasPickRate && (
-                    <span className="text-center text-[11px] text-gray-400 font-medium">
-                      {pickRate !== undefined ? `${pickRate.toFixed(1)}%` : ""}
-                    </span>
+                  {isBans ? (
+                    <>
+                      <span className="text-center text-[11px] text-gray-200 font-bold">
+                        {item.games.toLocaleString()}
+                      </span>
+                      <span className="text-right pr-0.5 text-[11px] font-black tabular-nums text-red-400">
+                        {item.winRate.toFixed(1)}%
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-center text-[11px] text-gray-300 font-medium">
+                        {item.games.toLocaleString()}
+                      </span>
+                      <span className="text-center text-[11px] text-gray-300 font-medium">
+                        {item.wins}
+                      </span>
+                      <span
+                        className={`text-right pr-0.5 text-[11px] font-black tabular-nums whitespace-nowrap ${getWinRateColor(item.winRate)}`}
+                      >
+                        {item.winRate.toFixed(1)}%
+                      </span>
+                      {hasPickRate && (
+                        <span className="text-center text-[11px] text-gray-400 font-medium tabular-nums">
+                          {pickRate !== undefined ? `${pickRate.toFixed(1)}%` : ""}
+                        </span>
+                      )}
+                    </>
                   )}
                 </div>
               );
@@ -164,58 +193,55 @@ export default function RankedStatsTable({
                 <div
                   key={`empty-${i}`}
                   style={gridStyle}
-                  className="items-center py-1 px-1.5 opacity-0 pointer-events-none select-none"
-                  aria-hidden="true"
+                  className="items-center py-1.5 opacity-10 pointer-events-none"
                 >
-                  <span className="text-[10px] font-mono">0</span>
-                  <div className="flex gap-2 items-center">
-                    <div className="w-6 h-6 rounded-md bg-transparent" />
-                    <span className="text-[11px]">&nbsp;</span>
+                  <span className="text-right pr-0.5 text-gray-600 font-mono text-[10px]">
+                    {startIndex + paginated.length + i + 1 + startIndexOffset}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-md bg-gray-800 border border-gray-700/50" />
+                    <span className="text-gray-600 text-[10px]">---</span>
                   </div>
-                  <span className="text-[11px]">&nbsp;</span>
-                  <span className="text-[11px]">&nbsp;</span>
-                  <span className="text-[11px]">&nbsp;</span>
-                  {hasPickRate && <span className="text-[11px]">&nbsp;</span>}
+                  <span className="text-center text-gray-700 font-mono text-[10px]">-</span>
+                  <span className="text-right pr-0.5 text-gray-700 font-mono text-[10px]">-</span>
+                  {!isBans && (
+                    <span className="text-center text-gray-700 font-mono text-[10px]">-</span>
+                  )}
                 </div>
               ))}
           </>
         ) : (
-          <div className="py-10 text-center text-gray-500 text-xs italic">
+          <div className="p-8 text-center text-gray-500 text-xs">
             {emptyLabel}
           </div>
         )}
       </div>
 
       {/* Paginación */}
-      {!hidePagination && (
-        <div className="mt-3 pt-3 border-t border-gray-700/30 flex items-center justify-between">
-          <div className="text-[10px] text-gray-500 font-mono">
-            {data.length === 0 ? "0" : startIndex + 1}-{Math.min(startIndex + itemsPerPage, data.length)} /{" "}
-            {data.length}
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="p-1.5 hover:bg-gray-800 rounded-lg disabled:opacity-20 transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4 text-gray-400" />
-            </button>
-            <span className="text-[10px] font-bold text-gray-300">
-              {currentPage} / {totalPages}
-            </span>
-            <button
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              className="p-1.5 hover:bg-gray-800 rounded-lg disabled:opacity-20 transition-colors"
-            >
-              <ChevronRight className="w-4 h-4 text-gray-400" />
-            </button>
-          </div>
+      <div className="flex items-center justify-between pt-3 mt-auto border-t border-gray-700/50">
+        <span className="text-[10px] text-gray-500 font-mono">
+          {data.length === 0 ? "0" : startIndex + 1}-{Math.min(startIndex + itemsPerPage, data.length)} / {data.length}
+        </span>
+        <div className="flex items-center space-x-1">
+          <button
+            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            disabled={currentPage === 1}
+            className="p-1 hover:bg-gray-800 rounded disabled:opacity-30 transition-colors"
+          >
+            <ChevronLeft className="w-3.5 h-3.5 text-gray-400" />
+          </button>
+          <span className="text-[10px] text-gray-400 px-1 font-mono">
+            {currentPage}/{totalPages}
+          </span>
+          <button
+            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+            disabled={currentPage === totalPages}
+            className="p-1 hover:bg-gray-800 rounded disabled:opacity-30 transition-colors"
+          >
+            <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
+          </button>
         </div>
-      )}
+      </div>
     </div>
   );
 }
-
-// update v1.1

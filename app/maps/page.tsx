@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Shield, Users, Activity, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { Shield, Users, Activity, Calendar, ChevronLeft, ChevronRight, Ban } from "lucide-react";
 import { getAvailableMaps } from "@/lib/analytics/calculations";
-import { getMapBrawlerAnalytics, getMapBrawlerPairs, MapBrawlerPairStats } from "@/lib/analytics/mapAnalytics";
+import { getMapBrawlerAnalytics, getMapBrawlerPairs, getMapBrawlerBans, MapBrawlerPairStats, MapBrawlerBanStats } from "@/lib/analytics/mapAnalytics";
 import { Map as MapType, MapBrawlerStats } from "@/types/brawlers";
 import RankedStatsTable from "@/components/analytics/RankedStatsTable";
 import MapSelector from "@/components/analytics/MapSelector";
@@ -23,12 +23,14 @@ function Panel({
   subtitle,
   icon,
   children,
+  headerAction,
   onZoom,
 }: {
   title: string;
   subtitle: string;
   icon: React.ReactNode;
   children: React.ReactNode;
+  headerAction?: React.ReactNode;
   onZoom: () => void;
 }) {
   return (
@@ -45,12 +47,15 @@ function Panel({
             </p>
           </div>
         </div>
-        <button
-          onClick={onZoom}
-          className="p-1.5 hover:bg-gray-700/50 rounded-lg flex-shrink-0"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
-        </button>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {headerAction}
+          <button
+            onClick={onZoom}
+            className="p-1.5 hover:bg-gray-700/50 rounded-lg flex-shrink-0 text-gray-400 hover:text-white"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+          </button>
+        </div>
       </div>
       <div className="p-3 flex-1 flex flex-col">{children}</div>
     </div>
@@ -71,9 +76,11 @@ export default function MapsPage() {
   
   const [mapStats, setMapStats] = useState<MapBrawlerStats[]>([]);
   const [bestPairs, setBestPairs] = useState<MapBrawlerPairStats[]>([]);
+  const [mapBans, setMapBans] = useState<MapBrawlerBanStats[]>([]);
+  const [secondaryView, setSecondaryView] = useState<"pairs" | "bans">("pairs");
   
   const [isLoadingStats, setIsLoadingStats] = useState(false);
-  const [zoomPanel, setZoomPanel] = useState<"mostPicked" | "bestPairs" | null>(null);
+  const [zoomPanel, setZoomPanel] = useState<"mostPicked" | "bestPairs" | "mostBanned" | null>(null);
 
   const [isInitializing, setIsInitializing] = useState(true);
 
@@ -144,12 +151,14 @@ export default function MapsPage() {
         excludedBrawlers: excludedBrawlers.map(b => b.id),
       };
 
-      const [stats, pairs] = await Promise.all([
+      const [stats, pairs, bans] = await Promise.all([
         getMapBrawlerAnalytics(params),
-        getMapBrawlerPairs(params, 36)
+        getMapBrawlerPairs(params, 36),
+        getMapBrawlerBans(params, 30),
       ]);
       setMapStats(stats);
       setBestPairs(pairs);
+      setMapBans(bans);
       setCurrentPage(1); // Reset pagination on new data
     } catch (error) {
       console.error("Error loading map analytics:", error);
@@ -174,6 +183,18 @@ export default function MapsPage() {
     wins: p.wins,
     losses: p.games - p.wins,
     winRate: p.winRate,
+    trend: "stable" as const,
+    change: 0,
+  }));
+
+  // Transform map bans to MatchupStats format
+  const bansAsMatchup = mapBans.map((b) => ({
+    brawlerId: b.brawlerId,
+    brawlerName: b.brawlerName,
+    games: b.bans,
+    wins: b.bans,
+    losses: 0,
+    winRate: b.banRate,
     trend: "stable" as const,
     change: 0,
   }));
@@ -348,10 +369,10 @@ export default function MapsPage() {
           </div>
         </div>
 
-        {/* Paneles Principales */}
-        <div className="flex-1 min-w-0 grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-4 items-stretch">
-          {/* MOST PICKED (2 Columns) */}
-          <div className="flex flex-col gap-4 w-full h-full">
+        {/* Paneles Principales: MOST PICKED (2 cols) - MOST BANNED - PAIRS */}
+        <div className="flex-1 min-w-0 grid grid-cols-1 xl:grid-cols-[1.9fr_1fr_1fr] gap-3.5 items-stretch">
+          {/* 1. MOST PICKED (2 Columns 1-15 y 16-30) */}
+          <div className="flex flex-col gap-4 w-full h-full min-w-0">
             <Panel
               icon={<Shield className="w-4 h-4 text-primary" />}
               title={`Most Picked at ${selectedMap?.name || "All Maps"} in ${regionFilter}`}
@@ -359,7 +380,7 @@ export default function MapsPage() {
               onZoom={() => setZoomPanel("mostPicked")}
             >
               <div className="flex-1 flex flex-col justify-between">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <RankedStatsTable
                     data={col1Stats}
                     isLoading={isLoadingStats}
@@ -411,8 +432,26 @@ export default function MapsPage() {
             </Panel>
           </div>
 
-          {/* BEST PAIRS */}
-          <div className="flex flex-col gap-4 w-full h-full">
+          {/* 2. MOST BANNED (En el medio) */}
+          <div className="flex flex-col gap-4 w-full h-full min-w-0">
+            <Panel
+              icon={<Ban className="w-4 h-4 text-red-400" />}
+              title="Most Banned"
+              subtitle={`Top bans on ${selectedMap?.name || "Map"}`}
+              onZoom={() => setZoomPanel("mostBanned")}
+            >
+              <RankedStatsTable
+                data={bansAsMatchup}
+                isLoading={isLoadingStats}
+                isBans={true}
+                itemsPerPage={15}
+                emptyLabel="No bans recorded"
+              />
+            </Panel>
+          </div>
+
+          {/* 3. BEST PAIRS (A la derecha) */}
+          <div className="flex flex-col gap-4 w-full h-full min-w-0">
             <Panel
               icon={<Users className="w-4 h-4 text-primary" />}
               title="Best Pairs"
@@ -424,6 +463,8 @@ export default function MapsPage() {
                 isLoading={isLoadingStats}
                 isPairs={true}
                 gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
+                itemsPerPage={15}
+                emptyLabel="No pairs recorded"
               />
             </Panel>
           </div>
@@ -441,6 +482,17 @@ export default function MapsPage() {
           itemsPerPage={36}
           totalGamesForPickRate={totalMatches}
           gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
+        />
+      </ZoomModal>
+      <ZoomModal
+        isOpen={zoomPanel === "mostBanned"}
+        onClose={() => setZoomPanel(null)}
+        title={`Most Banned on ${selectedMap?.name || "Map"}`}
+      >
+        <RankedStatsTable
+          data={bansAsMatchup}
+          itemsPerPage={30}
+          isBans={true}
         />
       </ZoomModal>
       <ZoomModal

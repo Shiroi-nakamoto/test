@@ -10,6 +10,7 @@
 
 import { supabase } from "@/lib/supabaseClient";
 import { getTeamFromTags } from "@/lib/teams";
+import type { MatchupStats } from "@/types/brawlers";
 
 export interface TeamDeepDiveParams {
   playerTags: string[];
@@ -45,6 +46,8 @@ export interface TeamGameRow {
   opponentName: string;
   ourPicks: GamePick[];
   oppPicks: GamePick[];
+  ourBans?: GamePick[];
+  oppBans?: GamePick[];
   won: boolean;
 }
 
@@ -192,6 +195,15 @@ export function sidePicks(row: RawRow, side: "team1" | "team2"): GamePick[] {
   return slots.filter((s) => s.id !== null && !!s.name);
 }
 
+export function sideBans(row: RawRow, side: "team1" | "team2"): GamePick[] {
+  const prefix = side;
+  const slots = [1, 2, 3].map((n) => ({
+    id: toIntOrNull((row as any)[`${prefix}_player${n}_ban_id`]),
+    name: (row as any)[`${prefix}_player${n}_ban`] as string,
+  }));
+  return slots.filter((s) => s.id !== null || !!s.name);
+}
+
 export function sideTags(row: RawRow, side: "team1" | "team2"): string[] {
   const prefix = side;
   return [1, 2, 3]
@@ -271,6 +283,59 @@ export async function getTeamBrawlerPairs(
   return result.slice(0, limit);
 }
 
+/* -------------------- TEAM BANS (local team's bans) -------------------- */
+
+export async function getTeamDeepDiveBans(
+  params: TeamDeepDiveParams,
+  limit = 30,
+): Promise<MatchupStats[]> {
+  const tags = params.playerTags.map(normTag).filter(Boolean);
+  const rows = await fetchRawTeamRows(params);
+
+  const banMap = new Map<string, { brawlerId: number; brawlerName: string; games: number; wins: number }>();
+  let matchesWithBans = 0;
+
+  for (const row of rows) {
+    const side = resolveOurSide(row, tags);
+    if (!side) continue;
+
+    // Bans del equipo local (nuestro equipo)
+    const bans = sideBans(row, side);
+    const validBans = bans.filter((b) => b.name && b.name.toLowerCase() !== "none" && b.name.toLowerCase() !== "unknown");
+    if (validBans.length > 0) matchesWithBans++;
+
+    const seen = new Set<string>();
+    for (const b of validBans) {
+      const key = b.id ? String(b.id) : b.name.toUpperCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const existing = banMap.get(key) || {
+        brawlerId: b.id || 0,
+        brawlerName: b.name.toUpperCase(),
+        games: 0,
+        wins: 0,
+      };
+      existing.games += 1;
+      banMap.set(key, existing);
+    }
+  }
+
+  const result: MatchupStats[] = Array.from(banMap.values()).map((item) => ({
+    brawlerId: item.brawlerId,
+    brawlerName: item.brawlerName,
+    games: item.games,
+    wins: item.games,
+    losses: 0,
+    winRate: matchesWithBans > 0 ? (item.games / matchesWithBans) * 100 : 0,
+    trend: "stable",
+    change: 0,
+  }));
+
+  result.sort((a, b) => b.games - a.games);
+  return result.slice(0, limit);
+}
+
 /* -------------------- PARTIDAS (rival identificado por tags) -------------------- */
 
 export async function getTeamGames(
@@ -299,7 +364,7 @@ export async function getTeamGames(
       getTeamFromTags(opponentTags) ||
       (side === "team1" ? row.team2_name : row.team1_name) ||
       opponentTags.join("/") ||
-      "Unknown";
+      "UKN";
 
     games.push({
       id: `${row.date}-${opponentName}-${games.length}`,
@@ -307,6 +372,8 @@ export async function getTeamGames(
       opponentName,
       ourPicks: sidePicks(row, side),
       oppPicks: sidePicks(row, oppSide),
+      ourBans: sideBans(row, side),
+      oppBans: sideBans(row, oppSide),
       won,
     });
   }

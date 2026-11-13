@@ -15,7 +15,7 @@ export interface Team {
     region: string; // Región mayoritaria del equipo (ALL si no se puede determinar)
 }
 
-export const REGIONS = ['ALL', 'EMEA', 'NA', 'SA', 'APAC', 'CN'] as const;
+export const REGIONS = ['ALL', 'EMEA', 'NA', 'SA', 'APAC'] as const;
 
 export function getAllPlayers(): Player[] {
     return sheetData as Player[]
@@ -97,6 +97,15 @@ export function getTeamFromTags(tags: string[]): string | null {
     }
 
     return null
+}
+
+export function getTeamLogoUrl(teamName?: string | null): string {
+    if (!teamName || teamName.toLowerCase() === 'unknown' || teamName === '?' || teamName === 'UKN') {
+        return '/team/default.png';
+    }
+    const clean = teamName.trim();
+    const snake = clean.toLowerCase().replace(/[\s_]+/g, '_');
+    return `/team/${snake}.png`;
 }
 
 // update v1.1

@@ -97,6 +97,18 @@ export interface MatchRow {
   team2_player2_brawler: string;
   team2_player3_brawler_id: string;
   team2_player3_brawler: string;
+  team1_player1_ban?: string | null;
+  team1_player1_ban_id?: string | null;
+  team1_player2_ban?: string | null;
+  team1_player2_ban_id?: string | null;
+  team1_player3_ban?: string | null;
+  team1_player3_ban_id?: string | null;
+  team2_player1_ban?: string | null;
+  team2_player1_ban_id?: string | null;
+  team2_player2_ban?: string | null;
+  team2_player2_ban_id?: string | null;
+  team2_player3_ban?: string | null;
+  team2_player3_ban_id?: string | null;
 }
 
 /* -------------------- CACHE -------------------- */
