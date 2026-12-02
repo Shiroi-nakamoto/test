@@ -299,6 +299,11 @@ export async function getTeamDeepDiveBans(
     const side = resolveOurSide(row, tags);
     if (!side) continue;
 
+    const won =
+      side === "team1"
+        ? row.result_team1 === "victory"
+        : row.result_team2 === "victory";
+
     // Bans del equipo local (nuestro equipo)
     const bans = sideBans(row, side);
     const validBans = bans.filter((b) => b.name && b.name.toLowerCase() !== "none" && b.name.toLowerCase() !== "unknown");
@@ -317,6 +322,7 @@ export async function getTeamDeepDiveBans(
         wins: 0,
       };
       existing.games += 1;
+      if (won) existing.wins += 1;
       banMap.set(key, existing);
     }
   }
@@ -325,9 +331,9 @@ export async function getTeamDeepDiveBans(
     brawlerId: item.brawlerId,
     brawlerName: item.brawlerName,
     games: item.games,
-    wins: item.games,
-    losses: 0,
-    winRate: matchesWithBans > 0 ? (item.games / matchesWithBans) * 100 : 0,
+    wins: item.wins,
+    losses: item.games - item.wins,
+    winRate: item.games > 0 ? (item.wins / item.games) * 100 : 0,
     trend: "stable",
     change: 0,
   }));

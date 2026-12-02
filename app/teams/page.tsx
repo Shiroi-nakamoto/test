@@ -270,16 +270,16 @@ function GeneralDataView({
         }`}
       >
         {/* FILTERS CARD */}
-        <div className="border border-primary/20 rounded-[2rem] bg-primary/5 backdrop-blur-xl flex flex-col w-full">
-          <div className="flex items-center justify-between p-4 border-b border-primary/10">
+        <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl flex flex-col w-full shadow-xl">
+          <div className="flex items-center justify-between p-4 border-b border-white/10">
             {!sidebarCollapsed && (
-              <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">
+              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
                 Filters
               </span>
             )}
             <button
               onClick={() => setSidebarCollapsed((v) => !v)}
-              className="p-1.5 rounded-lg hover:bg-primary/10 text-gray-500 hover:text-primary transition-colors hidden xl:flex"
+              className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors hidden xl:flex"
             >
               {sidebarCollapsed ? (
                 <ChevronRight className="w-4 h-4" />
@@ -293,11 +293,11 @@ function GeneralDataView({
             <div className="p-4 space-y-5 overflow-y-auto">
               {/* 1. FECHAS */}
               <div>
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
                   Date Range
                 </label>
                 <TimeRangeControl value={timeRange} onChange={setTimeRange} />
-                <div className="flex rounded-xl p-1 border border-primary/20 shadow-inner mt-2 w-fit">
+                <div className="flex rounded-xl p-1 border border-white/10 shadow-inner mt-2 w-fit bg-black/40">
                   {(["game", "set"] as const).map((mode) => (
                     <button
                       key={mode}
@@ -305,7 +305,7 @@ function GeneralDataView({
                       className={`px-3 py-1 text-[10px] font-black rounded-lg transition-all ${
                         gameMode === mode
                           ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
-                          : "text-gray-500 hover:text-white"
+                          : "text-gray-400 hover:text-white"
                       }`}
                     >
                       {mode === "game" ? "GAME" : "SET ★"}
@@ -316,10 +316,10 @@ function GeneralDataView({
 
               {/* 2. EQUIPO (con selector de región) */}
               <div>
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
                   Team
                 </label>
-                <div className="flex rounded-xl p-1 border border-primary/20 shadow-inner mb-2 flex-wrap">
+                <div className="flex rounded-xl p-1 border border-white/10 shadow-inner mb-2 flex-wrap bg-black/40">
                   {REGIONS.map((r) => (
                     <button
                       key={r}
@@ -327,7 +327,7 @@ function GeneralDataView({
                       className={`px-2.5 py-1 text-[10px] font-black rounded-lg transition-all ${
                         regionFilter === r
                           ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
-                          : "text-gray-500 hover:text-white"
+                          : "text-gray-400 hover:text-white"
                       }`}
                     >
                       {r}
@@ -343,7 +343,7 @@ function GeneralDataView({
 
               {/* 3. MAPA (selector + preview grande, como en /maps) */}
               <div>
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
                   Map
                 </label>
                 <MapSelector
@@ -353,7 +353,7 @@ function GeneralDataView({
                   variant="compact"
                 />
 
-                <div className="mt-3 relative aspect-[3/4] w-full rounded-[1.5rem] overflow-hidden border border-primary/20 bg-black/40 shadow-inner group">
+                <div className="mt-3 relative aspect-[3/4] w-full rounded-xl overflow-hidden border border-white/10 bg-black/40 shadow-inner group">
                   {selectedMap ? (
                     <>
                       <img
@@ -433,7 +433,7 @@ function GeneralDataView({
           </Panel>
 
           {/* Win Rate on Map stats card */}
-          <div className="bg-primary/10 border border-primary/20 p-4 rounded-xl flex items-center justify-between shadow-lg">
+          <div className="bg-[#0c1017]/70 border border-white/10 p-4 rounded-xl flex items-center justify-between shadow-xl">
             <div>
               <div className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">
                 Win Rate on {selectedMap?.name || "this map"}
@@ -485,7 +485,7 @@ function GeneralDataView({
           )}
 
           {/* Games Played stats card */}
-          <div className="bg-primary/10 border border-primary/20 p-4 rounded-xl flex items-center justify-between shadow-lg">
+          <div className="bg-[#0c1017]/70 border border-white/10 p-4 rounded-xl flex items-center justify-between shadow-xl">
             <div>
               <div className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">
                 Games Played
@@ -618,8 +618,8 @@ function Panel({
   heightFull?: boolean;
 }) {
   return (
-    <div className={`rounded-2xl border border-primary/20 bg-primary/5 backdrop-blur-sm flex flex-col ${heightFull ? 'h-full' : ''}`}>
-      <div className="h-[52px] min-h-[52px] px-4 border-b border-primary/20 flex items-center justify-between">
+    <div className={`rounded-xl border border-white/10 bg-[#0c1017]/70 backdrop-blur-xl flex flex-col shadow-xl ${heightFull ? 'h-full' : ''}`}>
+      <div className="h-[52px] min-h-[52px] px-4 border-b border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-2 min-w-0">
           {icon}
           <div className="min-w-0">
@@ -734,7 +734,7 @@ function MapsDataView() {
         </div>
       </div>
 
-      <div className="p-4 h-[560px]">
+      <div className="p-4 flex-1 flex flex-col min-h-0">
         <div className="flex items-center justify-end mb-2">
           <button
             onClick={() => setZoomOpen(true)}
@@ -743,12 +743,14 @@ function MapsDataView() {
             <ZoomIn className="w-4 h-4 text-gray-400" />
           </button>
         </div>
-        <MapMatchupTable
-          data={stats?.mapStats || []}
-          availableMaps={maps}
-          compact
-          isLoading={isLoading}
-        />
+        <div className="flex-1 min-h-0 flex flex-col">
+          <MapMatchupTable
+            data={stats?.mapStats || []}
+            availableMaps={maps}
+            compact
+            isLoading={isLoading}
+          />
+        </div>
       </div>
 
       <ZoomModal

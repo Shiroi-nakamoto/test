@@ -27,6 +27,7 @@ import {
   LogOut,
   ScatterChart,
   Sword,
+  Swords,
   ClipboardPenLine,
   Sparkles,
 } from 'lucide-react'
@@ -63,6 +64,7 @@ export default function Navbar() {
 
   const dashboardsItems = [
     { name: 'Matches', href: '/matches', icon: <Sword className="w-4 h-4" /> },
+    { name: 'Scrims', href: '/scrims', icon: <Swords className="w-4 h-4" /> },
     { name: 'Maps', href: '/maps', icon: <Map className="w-4 h-4" /> },
     { name: 'Brawlers', href: '/brawlers/analytics', icon: <BarChart3 className="w-4 h-4" /> },
     { name: 'Teams', href: '/teams', icon: <AreaChart className="w-4 h-4" /> },

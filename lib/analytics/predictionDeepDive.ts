@@ -3,12 +3,14 @@ import {
   fetchRawTeamRows,
   resolveOurSide,
   sidePicks,
+  sideBans,
   sideTags,
   normTag,
   RawRow,
   TeamGameRow,
   GamePick
 } from './teamDeepDive';
+import { getTeamFromTags } from '@/lib/teams';
 import { MatchupStats } from '@/types/brawlers';
 
 export interface PredictionMatchupStats {
@@ -77,15 +79,21 @@ export async function getPredictionMatchups(
 
     // Format game for FullSetsTable
     const dateStr = row.date;
+    const opponentTags = sideTags(row, oppSide);
     const oppName =
-      (side === "team1" ? row.team2_name : row.team1_name) || "unknown";
+      getTeamFromTags(opponentTags) ||
+      (side === "team1" ? row.team2_name : row.team1_name) ||
+      opponentTags.join("/") ||
+      "UKN";
 
     filteredGames.push({
-      id: `${dateStr}-${Math.random().toString(36).substring(2, 9)}`, // Fake ID since DB1 rows don't have unique IDs natively
+      id: `${dateStr}-${Math.random().toString(36).substring(2, 9)}`,
       date: dateStr,
       opponentName: oppName,
       ourPicks,
       oppPicks,
+      ourBans: sideBans(row, side),
+      oppBans: sideBans(row, oppSide),
       won,
     });
   }

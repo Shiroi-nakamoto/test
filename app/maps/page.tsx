@@ -34,8 +34,8 @@ function Panel({
   onZoom: () => void;
 }) {
   return (
-    <div className="rounded-2xl border border-primary/20 bg-primary/5 backdrop-blur-sm flex flex-col h-full">
-      <div className="h-[52px] min-h-[52px] px-4 border-b border-primary/20 flex items-center justify-between">
+    <div className="rounded-xl border border-white/10 bg-[#0c1017]/70 backdrop-blur-xl flex flex-col h-full shadow-xl">
+      <div className="h-[52px] min-h-[52px] px-4 border-b border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-2 min-w-0">
           {icon}
           <div className="min-w-0">
@@ -192,9 +192,9 @@ export default function MapsPage() {
     brawlerId: b.brawlerId,
     brawlerName: b.brawlerName,
     games: b.bans,
-    wins: b.bans,
-    losses: 0,
-    winRate: b.banRate,
+    wins: b.wins,
+    losses: b.bans - b.wins,
+    winRate: b.winRate,
     trend: "stable" as const,
     change: 0,
   }));
@@ -222,12 +222,12 @@ export default function MapsPage() {
       {/* ============ SIDEBAR ============ */}
       <div className="transition-all duration-300 flex flex-col gap-4 w-full">
         {/* Filtros */}
-        <div className="border border-primary/20 rounded-[2rem] bg-primary/5 backdrop-blur-xl flex flex-col w-full p-4 gap-4 h-full">
-          <div className="text-center font-black text-white uppercase tracking-widest text-lg border-b border-primary/10 pb-2">
+        <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl flex flex-col w-full p-4 gap-4 h-full shadow-xl">
+          <div className="text-center font-black text-white uppercase tracking-widest text-lg border-b border-white/10 pb-2">
             FILTERS
           </div>
 
-          <div className="flex rounded-xl p-1 border border-primary/20 shadow-inner">
+          <div className="flex rounded-xl p-1 border border-white/10 shadow-inner bg-black/40">
             {(["game", "set"] as const).map((mode) => (
               <button
                 key={mode}
@@ -241,7 +241,7 @@ export default function MapsPage() {
             ))}
           </div>
 
-          <div className="text-center font-black text-gray-500 uppercase tracking-widest text-[10px] border-b border-primary/10 pb-2 pt-2">
+          <div className="text-center font-black text-gray-400 uppercase tracking-widest text-[10px] border-b border-white/10 pb-2 pt-2">
             SELECT MAP
           </div>
           <MapSelector
@@ -252,7 +252,7 @@ export default function MapsPage() {
           />
 
           {selectedMap && (
-            <div className="mt-2 relative aspect-[3/4] w-full rounded-[1.5rem] overflow-hidden border border-primary/20 bg-black/40 shadow-inner group">
+            <div className="mt-2 relative aspect-[3/4] w-full rounded-xl overflow-hidden border border-white/10 bg-black/40 shadow-inner group">
               <img
                 src={selectedMap.imageUrl || `/maps/${selectedMap.id}.png`}
                 alt={selectedMap.name}
@@ -264,7 +264,7 @@ export default function MapsPage() {
             </div>
           )}
 
-          <div className="text-center font-black text-red-500/80 uppercase tracking-widest text-[10px] border-b border-primary/10 pb-2 pt-2">
+          <div className="text-center font-black text-red-500/80 uppercase tracking-widest text-[10px] border-b border-white/10 pb-2 pt-2">
             EXCLUDE BRAWLERS
           </div>
           <BrawlerSelector
@@ -275,7 +275,7 @@ export default function MapsPage() {
             max={10}
           />
 
-          <div className="flex items-center justify-between mt-2 pt-4 border-t border-primary/20">
+          <div className="flex items-center justify-between mt-2 pt-4 border-t border-white/10">
             <span className="text-[10px] text-gray-400 uppercase font-black tracking-widest">
               Total {gameMode === "set" ? "Sets" : "Games"}
             </span>
@@ -289,7 +289,7 @@ export default function MapsPage() {
       {/* ============ CONTENIDO ============ */}
       <div className="min-w-0 flex flex-col gap-4 xl:h-full">
         {/* Header Region Analysis */}
-        <div className="border border-primary/20 rounded-[1.5rem] backdrop-blur-sm overflow-hidden mb-2 flex-shrink-0 shadow-xl relative bg-primary/5 p-4 flex flex-col xl:flex-row items-center gap-4 justify-between">
+        <div className="border border-white/10 rounded-xl backdrop-blur-xl overflow-hidden mb-2 flex-shrink-0 shadow-xl relative bg-[#0c1017]/70 p-4 flex flex-col xl:flex-row items-center gap-4 justify-between">
           <div className="flex items-center gap-4 text-center xl:text-left">
             <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center border border-primary/30 hidden sm:flex">
                <Activity className="w-6 h-6 text-primary" />
@@ -298,7 +298,7 @@ export default function MapsPage() {
               <h2 className="text-2xl font-black text-white tracking-tighter uppercase leading-tight">
                 {selectedMap?.name || "Global Meta"}
               </h2>
-              <div className="text-[10px] text-gray-500 mt-0.5 flex items-center justify-center xl:justify-start gap-2">
+              <div className="text-[10px] text-gray-400 mt-0.5 flex items-center justify-center xl:justify-start gap-2">
                  <span className="flex items-center gap-1 uppercase tracking-tight font-black text-primary/80">
                     {totalMatches.toLocaleString()} MATCHES ANALYZED
                  </span>
@@ -308,13 +308,13 @@ export default function MapsPage() {
           
           {/* Header Filters: Region & Date */}
           <div className="flex flex-col sm:flex-row items-center gap-3">
-             <div className="flex rounded-xl p-1 border border-primary/20 shadow-inner bg-black/40">
+             <div className="flex rounded-xl p-1 border border-white/10 shadow-inner bg-black/40">
                {REGIONS.map((r) => (
                  <button
                    key={r}
                    onClick={() => setRegionFilter(r)}
                    className={`px-3 py-1.5 text-[10px] font-black rounded-lg transition-all ${
-                     regionFilter === r ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]" : "text-gray-500 hover:text-white"
+                     regionFilter === r ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]" : "text-gray-400 hover:text-white"
                    }`}
                  >
                    {r}
@@ -322,7 +322,7 @@ export default function MapsPage() {
                ))}
              </div>
 
-             <div className="flex rounded-xl p-1 border border-primary/20 shadow-inner bg-black/40">
+             <div className="flex rounded-xl p-1 border border-white/10 shadow-inner bg-black/40">
                {TIME_OPTIONS.map((opt) => (
                  <button
                    key={opt.value}
@@ -333,7 +333,7 @@ export default function MapsPage() {
                    className={`px-3 py-1.5 text-[10px] font-black rounded-lg transition-all uppercase ${
                      timePeriod === opt.value && !showCustomDate
                        ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
-                       : "text-gray-500 hover:text-white"
+                       : "text-gray-400 hover:text-white"
                    }`}
                  >
                    {opt.label}
@@ -342,7 +342,7 @@ export default function MapsPage() {
                <button
                  onClick={() => setShowCustomDate(!showCustomDate)}
                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center justify-center ${
-                   showCustomDate ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]" : "text-gray-500 hover:text-white"
+                   showCustomDate ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]" : "text-gray-400 hover:text-white"
                  }`}
                >
                  <Calendar className="w-3.5 h-3.5" />
@@ -350,7 +350,7 @@ export default function MapsPage() {
              </div>
              
              {showCustomDate && (
-               <div className="flex items-center gap-2 bg-black/50 p-2 rounded-xl justify-between border border-primary/20 shadow-inner">
+               <div className="flex items-center gap-2 bg-black/50 p-2 rounded-xl justify-between border border-white/10 shadow-inner">
                  <input
                    type="date"
                    value={startDate}

@@ -13,6 +13,7 @@ export interface Team {
     players: Player[];
     logoUrl?: string;
     region: string; // Región mayoritaria del equipo (ALL si no se puede determinar)
+    tier?: string; // Highest tier of players in the team ('S', 'A', 'B', etc.)
 }
 
 export const REGIONS = ['ALL', 'EMEA', 'NA', 'SA', 'APAC'] as const;
@@ -62,11 +63,21 @@ export function getAllTeams(): Team[] {
         const name = rawName.trim()
         // Only include teams with at least 2 players as requested
         if (players.length >= 2) {
+            let highestTier = ''
+            for (const p of players) {
+                const t = (p.TIER || '').trim().toUpperCase()
+                if (t === 'S') { highestTier = 'S'; break; }
+                if (t === 'A' && highestTier !== 'S') highestTier = 'A';
+                else if (t === 'B' && !highestTier) highestTier = 'B';
+                else if (t && !highestTier) highestTier = t;
+            }
+
             teams.push({
                 name,
                 players,
                 logoUrl: `/team/${name.toLowerCase().replace(/\s+/g, '_')}.png`,
                 region: computeTeamRegion(players),
+                tier: highestTier || 'C',
             })
         }
     })
@@ -79,19 +90,20 @@ export function getTeamsByRegion(teams: Team[], region: string): Team[] {
     return teams.filter(t => t.region === region.toUpperCase() || (region.toUpperCase() === 'APAC' && t.region === 'CN'))
 }
 
-export function getTeamFromTags(tags: string[]): string | null {
+export function getTeamFromTags(tags: string[], minMatches: number = 1): string | null {
     const teams = getAllTeams()
     const cleanedTags = tags.map(t => t.toUpperCase().replace('#', '').trim())
 
     for (const team of teams) {
+        if (team.name === '?' || team.name.toLowerCase() === 'unknown') continue;
+
         const teamTags = team.players
             .map(p => p.TAG.toUpperCase().replace('#', '').trim())
             .filter(tag => tag !== '')
 
         // Count how many of the provided tags belong to this team
         const matchCount = cleanedTags.filter(tag => tag !== '' && teamTags.includes(tag)).length
-        // If at least 1 player matches, return team name
-        if (matchCount >= 1) {
+        if (matchCount >= minMatches) {
             return team.name
         }
     }

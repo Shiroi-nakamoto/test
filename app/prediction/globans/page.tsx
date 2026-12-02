@@ -1,278 +1,834 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Ban, Map as MapIcon, Users, Activity, Loader2, Sparkles } from "lucide-react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
+import {
+  MapPin,
+  Users,
+  Activity,
+  Loader2,
+  ChevronDown,
+  Search,
+  Check,
+  X as XIcon,
+  Calendar,
+  SlidersHorizontal,
+  ShieldAlert,
+} from "lucide-react";
+
+/**
+ * Custom Ban Icon: icono vectorial limpio, fino y monocromático (sin emojis ni fondos rojizos).
+ * Usa currentColor para heredar el color del texto o clases utilitarias.
+ */
+function CustomBanIcon({ className = "w-4 h-4 text-gray-400" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="9" />
+      <line x1="5.6" y1="5.6" x2="18.4" y2="18.4" />
+    </svg>
+  );
+}
 import { Team, getAllTeams, REGIONS } from "@/lib/teams";
 import type { Map as MapType } from "@/types/brawlers";
 import { getAvailableMaps } from "@/lib/analytics/calculations";
+import { useAnalyticsFilters } from "@/context/AnalyticsContext";
 import TeamSelector from "@/components/analytics/TeamSelector";
-import MapSelector from "@/components/analytics/MapSelector";
 import TimeRangeControl, { TimeRangeValue } from "@/components/analytics/TimeRangeControl";
-import { calculateGlobansPrediction, GlobansPredictionResult } from "@/lib/analytics/globansPrediction";
+import {
+  calculateGlobansPrediction,
+  GlobansPredictionResult,
+} from "@/lib/analytics/globansPrediction";
 
-function BrawlerImage({ id, name, className = "" }: { id: number, name: string, className?: string }) {
-    return (
-        <img
-            src={`/brawlers/${id}.png`}
-            alt={name}
-            className={`object-contain ${className}`}
-            onError={(e) => {
-                e.currentTarget.src = "/brawlers/default.png";
-            }}
-        />
+function BrawlerImage({
+  id,
+  name,
+  className = "",
+}: {
+  id: number;
+  name: string;
+  className?: string;
+}) {
+  return (
+    <img
+      src={`/brawlers/${id}.png`}
+      alt={name}
+      className={`object-contain ${className}`}
+      onError={(e) => {
+        e.currentTarget.src = "/brawlers/default.png";
+      }}
+    />
+  );
+}
+
+/**
+ * CompactSingleMapSlot:
+ * Selector pequeño con buscador y previsualización de imagen debajo.
+ * Respeta los mapas ocultos de settings (solo mapas 'Comp' si están configurados en settings).
+ */
+function CompactSingleMapSlot({
+  label,
+  maps,
+  selectedMap,
+  onSelectMap,
+}: {
+  label: string;
+  maps: MapType[];
+  selectedMap: MapType | null;
+  onSelectMap: (map: MapType | null) => void;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const portalRootRef = useRef<HTMLDivElement | null>(null);
+  const [dropdownStyle, setDropdownStyle] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const el = document.createElement("div");
+    portalRootRef.current = el;
+    document.body.appendChild(el);
+    return () => {
+      if (el.parentNode) el.parentNode.removeChild(el);
+      portalRootRef.current = null;
+    };
+  }, []);
+
+  const openDropdown = () => {
+    if (buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setDropdownStyle({
+        top: rect.bottom + window.scrollY,
+        left: rect.left + window.scrollX,
+        width: Math.max(rect.width, 240),
+      });
+      setIsOpen(true);
+    }
+  };
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Node;
+      if (
+        buttonRef.current &&
+        !buttonRef.current.contains(target) &&
+        portalRootRef.current &&
+        !portalRootRef.current.contains(target)
+      ) {
+        setIsOpen(false);
+        setSearchTerm("");
+      }
+    }
+    if (isOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isOpen]);
+
+  const filtered = useMemo(() => {
+    if (!searchTerm.trim()) return maps;
+    const q = searchTerm.toLowerCase();
+    return maps.filter(
+      (m) =>
+        m.name.toLowerCase().includes(q) ||
+        (m.mode && m.mode.toLowerCase().includes(q))
     );
+  }, [maps, searchTerm]);
+
+  return (
+    <div className="flex flex-col gap-1 w-full">
+      {/* Botón selector con buscador desplegable */}
+      <div className="relative w-full">
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={() => (isOpen ? setIsOpen(false) : openDropdown())}
+          className={`flex items-center justify-between w-full h-8 px-2 rounded-lg border text-left transition-all ${
+            selectedMap
+              ? "bg-[#0c1017] border-primary/50 text-white"
+              : "bg-black/40 border-white/10 text-gray-400 hover:border-white/20"
+          }`}
+        >
+          <div className="flex items-center gap-1.5 truncate">
+            <span className="text-[9px] font-black uppercase tracking-wider text-primary/80 shrink-0">
+              {label}:
+            </span>
+            <span className="text-[11px] font-bold truncate">
+              {selectedMap ? selectedMap.name : "All Maps"}
+            </span>
+          </div>
+          <ChevronDown
+            className={`w-3 h-3 text-gray-400 shrink-0 transition-transform ${
+              isOpen ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+
+        {isOpen &&
+          portalRootRef.current &&
+          dropdownStyle &&
+          createPortal(
+            <div
+              style={{
+                position: "absolute",
+                top: dropdownStyle.top,
+                left: dropdownStyle.left,
+                width: dropdownStyle.width,
+                zIndex: 2147483647,
+              }}
+            >
+              <div className="mt-1.5 rounded-xl bg-[#0d1117] border border-white/10 shadow-2xl overflow-hidden">
+                <div className="p-2 border-b border-white/10 bg-gray-900/90 flex items-center gap-1.5">
+                  <Search className="w-3.5 h-3.5 text-gray-400 ml-1 shrink-0" />
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search map..."
+                    className="w-full bg-transparent text-xs text-white placeholder-gray-500 focus:outline-none"
+                    autoFocus
+                  />
+                  {selectedMap && (
+                    <button
+                      onClick={() => {
+                        onSelectMap(null);
+                        setIsOpen(false);
+                      }}
+                      className="text-[10px] text-gray-400 hover:text-white px-1.5 py-0.5 rounded bg-white/5 shrink-0"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+
+                <div className="max-h-56 overflow-y-auto p-1 space-y-0.5 custom-scrollbar">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectMap(null);
+                      setIsOpen(false);
+                    }}
+                    className={`flex items-center justify-between w-full px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                      !selectedMap
+                        ? "bg-primary/20 text-primary border border-primary/30"
+                        : "text-gray-400 hover:bg-white/5 hover:text-white"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="w-5 h-5 rounded overflow-hidden bg-black shrink-0 border border-white/10">
+                        <img
+                          src="/maps/all.png"
+                          alt="All Maps"
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = "/maps/default.jpg";
+                          }}
+                        />
+                      </div>
+                      <span>All Maps</span>
+                    </div>
+                    {!selectedMap && <Check className="w-3.5 h-3.5 text-primary ml-1" />}
+                  </button>
+
+                  {filtered.map((map) => {
+                    const isSelected = selectedMap?.id === map.id;
+                    return (
+                      <button
+                        key={map.id || map.name}
+                        type="button"
+                        onClick={() => {
+                          onSelectMap(map);
+                          setIsOpen(false);
+                        }}
+                        className={`flex items-center justify-between w-full px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                          isSelected
+                            ? "bg-primary/20 text-primary border border-primary/30"
+                            : "text-gray-300 hover:bg-white/5 hover:text-white"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <div className="w-5 h-5 rounded overflow-hidden bg-black shrink-0 border border-white/10">
+                            <img
+                              src={map.imageUrl || `/maps/${map.id}.png`}
+                              alt={map.name}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = "/maps/default.jpg";
+                              }}
+                            />
+                          </div>
+                          <span className="truncate">{map.name}</span>
+                          {map.mode && (
+                            <span className="text-[9px] text-gray-500 uppercase">
+                              ({map.mode})
+                            </span>
+                          )}
+                        </div>
+                        {isSelected && (
+                          <Check className="w-3.5 h-3.5 text-primary ml-1 shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>,
+            portalRootRef.current
+          )}
+      </div>
+
+      {/* Imagen del mapa debajo (previsualización compacta) */}
+      <div className="relative w-full h-14 rounded-lg overflow-hidden border border-white/10 bg-black/40 flex items-center justify-center shadow-inner group">
+        {selectedMap ? (
+          <>
+            <img
+              src={selectedMap.imageUrl || `/maps/${selectedMap.id}.png`}
+              alt={selectedMap.name}
+              className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = "/maps/default.jpg";
+              }}
+            />
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-1.5 py-0.5 flex items-center justify-between">
+              <span className="text-[9px] font-bold text-white truncate max-w-[80%]">
+                {selectedMap.name}
+              </span>
+              <button
+                type="button"
+                onClick={() => onSelectMap(null)}
+                className="text-gray-400 hover:text-white"
+                title="Clear map"
+              >
+                <XIcon className="w-2.5 h-2.5" />
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="relative w-full h-full">
+            <img
+              src="/maps/all.png"
+              alt="All Maps"
+              className="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = "/maps/default.jpg";
+              }}
+            />
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-1.5 py-0.5 flex items-center justify-center">
+              <span className="text-[9px] font-bold text-gray-300 truncate">
+                All Maps
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export default function GlobansPredictPage() {
-    const [teams, setTeams] = useState<Team[]>([]);
-    const [maps, setMaps] = useState<MapType[]>([]);
-    
-    const [localTeam, setLocalTeam] = useState<Team | null>(null);
-    const [opponentTeam, setOpponentTeam] = useState<Team | null>(null);
-    const [region, setRegion] = useState<string>("ALL");
-    
-    // Time range
-    const [timeRange, setTimeRange] = useState<TimeRangeValue>({
-        mode: "days",
-        days: "30",
-        startDate: "",
-        endDate: "",
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [allMaps, setAllMaps] = useState<MapType[]>([]);
+
+  // Filtro de mapas ocultos desde Settings (AnalyticsContext)
+  const { hiddenMaps } = useAnalyticsFilters();
+
+  const [localTeam, setLocalTeam] = useState<Team | null>(null);
+  const [opponentTeam, setOpponentTeam] = useState<Team | null>(null);
+  const [region, setRegion] = useState<string>("ALL");
+
+  // Time range
+  const [timeRange, setTimeRange] = useState<TimeRangeValue>({
+    mode: "days",
+    days: "30",
+    startDate: "",
+    endDate: "",
+  });
+
+  // 5 slots de mapas
+  const [mapSlots, setMapSlots] = useState<(MapType | null)[]>([
+    null,
+    null,
+    null,
+    null,
+    null,
+  ]);
+
+  const [isCalculating, setIsCalculating] = useState(false);
+  const [results, setResults] = useState<GlobansPredictionResult[]>([]);
+
+  useEffect(() => {
+    async function init() {
+      setTeams(getAllTeams());
+      const availableMaps = await getAvailableMaps();
+      setAllMaps(availableMaps);
+    }
+    init();
+  }, []);
+
+  // Mapas visibles según la configuración de ajustes (por ejemplo Comp = mapas no ocultos)
+  const availableCompMaps = useMemo(() => {
+    return allMaps.filter((m) => {
+      if (m.name.toLowerCase().trim() === "all") return false;
+      return !hiddenMaps.includes(m.id.toString());
     });
-    
-    // Selectors for maps (up to 5)
-    const [selectedMaps, setSelectedMaps] = useState<(MapType | null)[]>([null, null, null, null, null]);
+  }, [allMaps, hiddenMaps]);
 
-    const [isCalculating, setIsCalculating] = useState(false);
-    const [results, setResults] = useState<GlobansPredictionResult[]>([]);
+  const handleSelectSlot = (slotIndex: number, map: MapType | null) => {
+    setMapSlots((prev) => {
+      const copy = [...prev];
+      copy[slotIndex] = map;
+      return copy;
+    });
+  };
 
-    useEffect(() => {
-        async function init() {
-            setTeams(getAllTeams());
-            const availableMaps = await getAvailableMaps();
-            setMaps(availableMaps);
-        }
-        init();
-    }, []);
+  const handleCalculate = async () => {
+    if (!localTeam || !opponentTeam) return;
+    setIsCalculating(true);
 
-    const handleCalculate = async () => {
-        if (!localTeam || !opponentTeam) return;
-        setIsCalculating(true);
-        
-        const mapNames = selectedMaps.filter(m => m !== null).map(m => m!.name);
-        try {
-            const timeParams = {
-                days: timeRange.mode === 'days' ? parseInt(timeRange.days) : undefined,
-                startDate: timeRange.startDate || undefined,
-                endDate: timeRange.endDate || undefined
-            };
-            
-            const res = await calculateGlobansPrediction(localTeam, opponentTeam, region, mapNames, timeParams);
-            setResults(res);
-        } catch (err) {
-            console.error("Failed to calculate predictions", err);
-        } finally {
-            setIsCalculating(false);
-        }
-    };
+    try {
+      const timeParams = {
+        days: timeRange.mode === "days" ? parseInt(timeRange.days, 10) : undefined,
+        startDate: timeRange.startDate || undefined,
+        endDate: timeRange.endDate || undefined,
+      };
 
-    return (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            {/* Header */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-gray-900/40 p-6 rounded-2xl border border-gray-800/50 backdrop-blur-sm">
-                <div>
-                    <h1 className="text-3xl font-lilita tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-orange-500 flex items-center gap-3">
-                        <Ban className="w-8 h-8 text-red-500" />
-                        Global Bans Predict
-                    </h1>
-                    <p className="text-gray-400 mt-2">
-                        Predict the 2 global bans your opponent will make based on region meta, your team's top picks, and their history.
-                    </p>
-                </div>
-                
-                <button 
-                    onClick={handleCalculate}
-                    disabled={!localTeam || !opponentTeam || isCalculating}
-                    className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl font-bold text-white transition-all shadow-[0_0_20px_rgba(239,68,68,0.3)] hover:shadow-[0_0_30px_rgba(239,68,68,0.5)]"
+      // Si se han seleccionado 1, 2, 3 o 4 mapas, se pasan esos; si ninguno está seleccionado, se evalúa con All Maps
+      const selectedNames = mapSlots
+        .filter((m): m is MapType => m !== null)
+        .map((m) => m.name);
+
+      const res = await calculateGlobansPrediction(
+        localTeam,
+        opponentTeam,
+        region,
+        selectedNames,
+        timeParams
+      );
+      setResults(res);
+    } catch (err) {
+      console.error("Failed to calculate predictions", err);
+    } finally {
+      setIsCalculating(false);
+    }
+  };
+
+  return (
+    <div className="w-full space-y-4 animate-in fade-in duration-500">
+      {/* ============================================================ */}
+      {/* 1. HEADER                                                    */}
+      {/* ============================================================ */}
+      <div>
+        <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white flex items-center gap-2">
+          <span className="text-primary">Global Bans</span> Predict
+        </h1>
+        <p className="text-xs text-gray-400 mt-0.5">
+          Predict the 2 global bans your opponent will make based on region meta, your team's top picks, and opponent history
+        </p>
+      </div>
+
+      {/* ============================================================ */}
+      {/* 2. MAIN LAYOUT: FILTERS CONSOLE (LEFT) | BANS SUGGESTIONS (RIGHT) */}
+      {/* ============================================================ */}
+      <div className="grid grid-cols-1 lg:grid-cols-[440px_1fr] xl:grid-cols-[480px_1fr] gap-5 items-start">
+        {/* ============ LEFT COLUMN: FILTERS CONSOLE ============ */}
+        <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl p-5 shadow-xl space-y-5">
+          <div className="border-b border-white/10 pb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <CustomBanIcon className="w-4 h-4 text-white/70" />
+              <span className="text-xs font-black uppercase tracking-wider text-white">
+                Prediction Filters
+              </span>
+            </div>
+            <span className="text-[10px] text-gray-400 font-bold">Parameters</span>
+          </div>
+
+          {/* 1. TIME RANGE (MISMO BORDE QUE REGION DATA CON SOPORTE CUSTOM RANGE) */}
+          <div className="space-y-2">
+            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
+              Time Range
+            </span>
+            <div className="space-y-2">
+              <div className="flex rounded-xl p-1.5 border border-white/10 shadow-inner bg-black/40 items-center justify-between gap-1">
+                {[
+                  { label: "7D", value: "7" },
+                  { label: "30D", value: "30" },
+                  { label: "ALL", value: "0" },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    onClick={() => {
+                      setTimeRange({
+                        ...timeRange,
+                        mode: "days",
+                        days: opt.value,
+                      });
+                    }}
+                    className={`flex-1 py-1.5 text-[10px] font-black rounded-lg transition-all ${
+                      timeRange.mode === "days" && timeRange.days === opt.value
+                        ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
+                        : "text-gray-400 hover:text-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+                <button
+                  onClick={() =>
+                    setTimeRange({
+                      ...timeRange,
+                      mode: timeRange.mode === "custom" ? "days" : "custom",
+                    })
+                  }
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center justify-center ${
+                    timeRange.mode === "custom"
+                      ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
+                      : "text-gray-400 hover:text-white"
+                  }`}
+                  title="Custom Date Range"
                 >
-                    {isCalculating ? (
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : (
-                        <Sparkles className="w-5 h-5" />
-                    )}
-                    {isCalculating ? "Analyzing..." : "Analyze Bans"}
+                  <Calendar className="w-3.5 h-3.5" />
                 </button>
-            </div>
+              </div>
 
-            {/* Selectors Area */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Local Team */}
-                <div className="bg-gray-900/60 p-4 rounded-2xl border border-gray-800/50">
-                    <h2 className="text-sm font-bold text-gray-400 mb-3 flex items-center gap-2">
-                        <Users className="w-4 h-4 text-primary" />
-                        Your Team (Local)
-                    </h2>
-                    <TeamSelector 
-                        teams={teams}
-                        selectedTeam={localTeam}
-                        onSelectTeam={setLocalTeam}
+              {timeRange.mode === "custom" && (
+                <div className="flex items-center justify-between rounded-xl p-2 border border-white/10 shadow-inner bg-black/40 animate-in fade-in duration-300">
+                  <div className="flex items-center justify-between w-full px-1 gap-2">
+                    <input
+                      type="date"
+                      value={timeRange.startDate}
+                      onChange={(e) =>
+                        setTimeRange({ ...timeRange, startDate: e.target.value })
+                      }
+                      className="text-[10px] text-white font-black focus:outline-none [color-scheme:dark] w-24 bg-transparent"
                     />
-                </div>
-
-                {/* Region & TimeRange */}
-                <div className="bg-gray-900/60 p-4 rounded-2xl border border-gray-800/50 flex flex-col justify-between gap-4">
-                    <div>
-                        <h2 className="text-sm font-bold text-gray-400 mb-3 flex items-center gap-2">
-                            <Activity className="w-4 h-4 text-green-400" />
-                            Region Data
-                        </h2>
-                        <div className="relative">
-                            <select
-                                value={region}
-                                onChange={(e) => setRegion(e.target.value)}
-                                className="w-full appearance-none bg-gray-800/60 border border-gray-700/50 rounded-xl px-4 py-3 text-white font-semibold focus:outline-none focus:border-green-400/50 transition-colors text-sm"
-                            >
-                                {REGIONS.map(r => (
-                                    <option key={r} value={r}>{r === 'ALL' ? 'Global (All Regions)' : r}</option>
-                                ))}
-                            </select>
-                        </div>
-                    </div>
-                    
-                    <div>
-                        <h2 className="text-xs font-bold text-gray-500 mb-2 uppercase tracking-wider">
-                            Time Range
-                        </h2>
-                        <TimeRangeControl value={timeRange} onChange={setTimeRange} />
-                    </div>
-                </div>
-
-                {/* Opponent Team */}
-                <div className="bg-gray-900/60 p-4 rounded-2xl border border-gray-800/50">
-                    <h2 className="text-sm font-bold text-gray-400 mb-3 flex items-center gap-2">
-                        <Users className="w-4 h-4 text-red-400" />
-                        Opponent Team
-                    </h2>
-                    <TeamSelector 
-                        teams={teams}
-                        selectedTeam={opponentTeam}
-                        onSelectTeam={setOpponentTeam}
+                    <span className="text-[10px] font-black text-gray-500">
+                      TO
+                    </span>
+                    <input
+                      type="date"
+                      value={timeRange.endDate}
+                      onChange={(e) =>
+                        setTimeRange({ ...timeRange, endDate: e.target.value })
+                      }
+                      className="text-[10px] text-white font-black focus:outline-none [color-scheme:dark] w-24 bg-transparent"
                     />
+                  </div>
                 </div>
+              )}
+            </div>
+          </div>
+
+          {/* 2. REGION DATA */}
+          <div className="space-y-2">
+            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
+              Region Data
+            </span>
+            <div className="flex rounded-xl p-1.5 border border-white/10 shadow-inner bg-black/40 flex-wrap">
+              {REGIONS.map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setRegion(r)}
+                  className={`flex-1 min-w-[54px] py-1.5 text-[10px] font-black rounded-lg transition-all ${
+                    region === r
+                      ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
+                      : "text-gray-400 hover:text-white"
+                  }`}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 3. TEAM LOCAL */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-primary" />
+                Team Local
+              </span>
+              {localTeam && (
+                <button
+                  onClick={() => setLocalTeam(null)}
+                  className="text-[10px] text-primary hover:underline font-bold"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <TeamSelector
+              teams={teams}
+              selectedTeam={localTeam}
+              onSelectTeam={setLocalTeam}
+              variant="compact"
+            />
+          </div>
+
+          {/* 4. TEAM OPONENT */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-red-400" />
+                Team Opponent
+              </span>
+              {opponentTeam && (
+                <button
+                  onClick={() => setOpponentTeam(null)}
+                  className="text-[10px] text-red-400 hover:underline font-bold"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <TeamSelector
+              teams={teams}
+              selectedTeam={opponentTeam}
+              onSelectTeam={setOpponentTeam}
+              variant="compact"
+            />
+          </div>
+
+          {/* 5. 5 MAP SELECTORS (Pick 1, Pick 2 arriba | Pick 3, Pick 4, Pick 5 abajo) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-green-400" />
+                Draft Maps (Pick 1 - 5)
+              </span>
+              {mapSlots.some((m) => m !== null) && (
+                <button
+                  onClick={() => setMapSlots([null, null, null, null, null])}
+                  className="text-[10px] text-primary hover:underline font-bold"
+                >
+                  Reset Maps
+                </button>
+              )}
             </div>
 
-            {/* Maps Row */}
-            <div className="bg-gray-900/60 p-4 rounded-2xl border border-gray-800/50">
-                 <h2 className="text-sm font-bold text-gray-400 mb-3 flex items-center gap-2">
-                    <MapIcon className="w-4 h-4" />
-                    Draft Maps (Select 1-5, leave as 'All Maps' if unknown)
-                </h2>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                    {[0, 1, 2, 3, 4].map(index => (
-                        <MapSelector
-                            key={index}
-                            maps={maps}
-                            selectedMap={selectedMaps[index]}
-                            onSelectMap={(map) => {
-                                const newMaps = [...selectedMaps];
-                                newMaps[index] = map;
-                                setSelectedMaps(newMaps);
-                            }}
-                            variant="compact"
-                        />
-                    ))}
-                </div>
+            <div className="space-y-2">
+              {/* Fila 1: Pick 1 & Pick 2 */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <CompactSingleMapSlot
+                  label="Pick 1"
+                  maps={availableCompMaps}
+                  selectedMap={mapSlots[0]}
+                  onSelectMap={(m) => handleSelectSlot(0, m)}
+                />
+                <CompactSingleMapSlot
+                  label="Pick 2"
+                  maps={availableCompMaps}
+                  selectedMap={mapSlots[1]}
+                  onSelectMap={(m) => handleSelectSlot(1, m)}
+                />
+              </div>
+
+              {/* Fila 2: Pick 3, Pick 4 & Pick 5 */}
+              <div className="grid grid-cols-3 gap-2">
+                <CompactSingleMapSlot
+                  label="Pick 3"
+                  maps={availableCompMaps}
+                  selectedMap={mapSlots[2]}
+                  onSelectMap={(m) => handleSelectSlot(2, m)}
+                />
+                <CompactSingleMapSlot
+                  label="Pick 4"
+                  maps={availableCompMaps}
+                  selectedMap={mapSlots[3]}
+                  onSelectMap={(m) => handleSelectSlot(3, m)}
+                />
+                <CompactSingleMapSlot
+                  label="Pick 5"
+                  maps={availableCompMaps}
+                  selectedMap={mapSlots[4]}
+                  onSelectMap={(m) => handleSelectSlot(4, m)}
+                />
+              </div>
             </div>
+          </div>
 
-            {/* Results */}
-            {results.length > 0 && (
-                <div className="space-y-4">
-                    <h2 className="text-xl font-bold flex items-center gap-2">
-                        <Ban className="w-5 h-5 text-red-500" />
-                        Predicted Global Bans
-                    </h2>
-                    
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        {results.slice(0, 2).map((res, idx) => (
-                            <div key={res.brawlerId} className="relative overflow-hidden bg-gradient-to-br from-gray-900 to-gray-950 rounded-2xl border border-red-500/20 p-6 shadow-[0_0_15px_rgba(239,68,68,0.1)] group hover:border-red-500/40 transition-all">
-                                {/* Background glow */}
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/10 blur-3xl rounded-full -mr-16 -mt-16 pointer-events-none"></div>
-                                
-                                <div className="flex gap-6 relative z-10">
-                                    <div className="w-24 h-24 flex-shrink-0">
-                                        <BrawlerImage id={res.brawlerId} name={res.brawlerName} className="w-full h-full drop-shadow-2xl" />
-                                    </div>
-                                    <div className="flex-1 flex flex-col justify-center">
-                                        <div className="text-xs font-black text-red-500 tracking-widest uppercase mb-1">
-                                            Predicted Ban #{idx + 1}
-                                        </div>
-                                        <h3 className="text-3xl font-lilita text-white tracking-wide">{res.brawlerName}</h3>
-                                        <p className="text-gray-400 text-sm mt-1">{res.reason}</p>
-                                    </div>
-                                </div>
-
-                                <div className="mt-6 grid grid-cols-3 gap-4">
-                                    <div className="bg-black/30 rounded-xl p-3 border border-white/5">
-                                        <div className="text-xs text-gray-500 font-semibold mb-1 uppercase">Local Pick Rate</div>
-                                        <div className="text-lg font-bold text-primary">{res.localPickRate.toFixed(1)}%</div>
-                                    </div>
-                                    <div className="bg-black/30 rounded-xl p-3 border border-white/5">
-                                        <div className="text-xs text-gray-500 font-semibold mb-1 uppercase">Faced by Opponent</div>
-                                        <div className="text-lg font-bold text-orange-400">{res.opponentAgainstPickRate.toFixed(1)}%</div>
-                                    </div>
-                                    <div className="bg-black/30 rounded-xl p-3 border border-white/5">
-                                        <div className="text-xs text-gray-500 font-semibold mb-1 uppercase">Region Meta Pick</div>
-                                        <div className="text-lg font-bold text-green-400">{res.regionPickRate.toFixed(1)}%</div>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    <div className="mt-8 bg-gray-900/40 rounded-2xl border border-gray-800/50 overflow-hidden">
-                        <div className="px-6 py-4 border-b border-gray-800/50">
-                            <h3 className="font-bold text-gray-300">Other Possible Bans</h3>
-                        </div>
-                        <div className="divide-y divide-gray-800/50">
-                            {results.slice(2, 10).map((res, idx) => (
-                                <div key={res.brawlerId} className="p-4 flex items-center justify-between hover:bg-white/5 transition-colors">
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-8 h-8 rounded bg-gray-800 flex items-center justify-center font-bold text-gray-500 text-sm">
-                                            {idx + 3}
-                                        </div>
-                                        <div className="w-10 h-10">
-                                            <BrawlerImage id={res.brawlerId} name={res.brawlerName} className="w-full h-full" />
-                                        </div>
-                                        <div>
-                                            <div className="font-bold text-white">{res.brawlerName}</div>
-                                            <div className="text-xs text-gray-500">{res.reason}</div>
-                                        </div>
-                                    </div>
-                                    <div className="text-right text-sm">
-                                        <div className="text-green-400 font-semibold">{res.regionPickRate.toFixed(1)}% Meta</div>
-                                        <div className="text-primary font-semibold">{res.localPickRate.toFixed(1)}% Local</div>
-                                        <div className="text-orange-400 font-semibold">{res.opponentAgainstPickRate.toFixed(1)}% Faced</div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            )}
-            
-            {/* Empty State / Intro */}
-            {!results.length && !isCalculating && (
-                <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
-                    <div className="w-20 h-20 rounded-full bg-red-500/10 flex items-center justify-center mb-6">
-                        <Ban className="w-10 h-10 text-red-500" />
-                    </div>
-                    <h3 className="text-xl font-bold text-white mb-2">Ready to Predict</h3>
-                    <p className="text-gray-400 max-w-md">
-                        Select your team, the opponent team, and optionally the draft maps to analyze and predict what they will ban against you.
-                    </p>
-                </div>
-            )}
+          {/* 6. ANALYZE BANS BUTTON (DEBAJO DE LOS MAPAS, COLOR DE TEMA, TEXTO MÁS GRANDE) */}
+          <div className="pt-2 flex justify-center">
+            <button
+              onClick={handleCalculate}
+              disabled={!localTeam || !opponentTeam || isCalculating}
+              className="w-full max-w-[320px] h-11 px-5 rounded-xl bg-primary hover:bg-primary/90 text-[var(--color-on-primary)] disabled:opacity-40 disabled:cursor-not-allowed font-black text-sm uppercase tracking-wide transition-all shadow-lg shadow-primary/25 active:scale-95 flex items-center justify-center gap-2.5"
+              title={
+                !localTeam || !opponentTeam
+                  ? "Select both Local and Opponent teams first"
+                  : "Calculate Global Bans Prediction"
+              }
+            >
+              {isCalculating ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <SlidersHorizontal className="w-4 h-4" />
+              )}
+              <span>{isCalculating ? "Analyzing..." : "Analyze Bans"}</span>
+            </button>
+          </div>
         </div>
-    );
-}
 
-// update v1.1
+        {/* ============ RIGHT COLUMN: BANS SUGGESTIONS (RANK 1 - 9) ============ */}
+        <div className="space-y-2.5 w-full">
+          {/* Header of suggestions con más aire (Foto 2) */}
+          <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl px-4 py-3 shadow-xl flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <CustomBanIcon className="w-4 h-4 text-white/70 shrink-0" />
+              <h2 className="text-sm font-black uppercase tracking-wider text-white">
+                Ban Suggestions (Rank 1 - 9)
+              </h2>
+            </div>
+          </div>
+
+          {/* LIST OF BANS (TOP 9 CON UN POCO MÁS DE MARGEN VERTICAL - FOTO 1) */}
+          {results.length > 0 ? (
+            <div className="space-y-2">
+              {results.slice(0, 9).map((res, idx) => {
+                const isTop1 = idx === 0;
+                const isTop2 = idx === 1;
+
+                return (
+                  <div
+                    key={res.brawlerId}
+                    className={`relative overflow-hidden rounded-xl border px-3.5 py-2.5 shadow-md backdrop-blur-xl transition-all flex flex-col md:flex-row md:items-center justify-between gap-3 ${
+                      isTop1 || isTop2
+                        ? "bg-[#0c1017]/90 border-red-500/40 shadow-red-500/10"
+                        : "bg-[#0c1017]/70 border-white/10 hover:border-white/20"
+                    }`}
+                  >
+                    {/* LEFT / CENTER: BRAWLER AVATAR + TITLE + SUBTITLE */}
+                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                      {/* Brawler Avatar */}
+                      <div
+                        className={`w-10 h-10 md:w-11 md:h-11 rounded-lg overflow-hidden shrink-0 flex items-center justify-center p-0.5 border shadow-inner ${
+                          isTop1 || isTop2
+                            ? "bg-red-950/40 border-red-500/50"
+                            : "bg-black/50 border-white/10"
+                        }`}
+                      >
+                        <BrawlerImage
+                          id={res.brawlerId}
+                          name={res.brawlerName}
+                          className="w-full h-full object-contain drop-shadow"
+                        />
+                      </div>
+
+                      {/* Text info */}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`text-[9px] font-black uppercase tracking-widest ${
+                              isTop1 || isTop2 ? "text-red-400" : "text-gray-400"
+                            }`}
+                          >
+                            PREDICTED BAN #{idx + 1}
+                          </span>
+                          {(isTop1 || isTop2) && (
+                            <span className="px-1.5 py-0.2 rounded text-[8px] font-black bg-red-500/20 text-red-300 border border-red-500/30 uppercase">
+                              Primary
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="text-base md:text-lg font-black text-white uppercase tracking-tight truncate leading-tight mt-0.5">
+                          {res.brawlerName}
+                        </h3>
+                        <p className="text-[10.5px] text-gray-400 truncate mt-0.5">
+                          {res.reason}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* RIGHT: 4 METRICS AT THE SAME HEIGHT (HORIZONTALLY ALIGNED) */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 shrink-0 md:min-w-[460px] lg:min-w-[500px]">
+                      {/* 1. Local Team Pick Rate */}
+                      <div className="bg-black/40 rounded-lg px-2.5 py-1.5 border border-white/10 text-left">
+                        <div
+                          className="text-[8px] text-gray-400 font-bold uppercase tracking-wider truncate"
+                          title={`${localTeam?.name || "Local"} Pick Rate`}
+                        >
+                          {localTeam ? `${localTeam.name} Pick Rate` : "Local Pick Rate"}
+                        </div>
+                        <div className="text-xs md:text-sm font-black text-yellow-400 mt-0.5">
+                          {res.localPickRate.toFixed(1)}%
+                        </div>
+                      </div>
+
+                      {/* 2. Opponent Team Pick Rate */}
+                      <div className="bg-black/40 rounded-lg px-2.5 py-1.5 border border-white/10 text-left">
+                        <div
+                          className="text-[8px] text-gray-400 font-bold uppercase tracking-wider truncate"
+                          title={`${opponentTeam?.name || "Opponent"} Pick Rate`}
+                        >
+                          {opponentTeam ? `${opponentTeam.name} Pick Rate` : "Opponent Pick Rate"}
+                        </div>
+                        <div className="text-xs md:text-sm font-black text-red-400 mt-0.5">
+                          {(res.opponentOwnPickRate || 0).toFixed(1)}%
+                        </div>
+                      </div>
+
+                      {/* 3. Faced by Opponent */}
+                      <div className="bg-black/40 rounded-lg px-2.5 py-1.5 border border-white/10 text-left">
+                        <div
+                          className="text-[8px] text-gray-400 font-bold uppercase tracking-wider truncate"
+                          title={`Faced by ${opponentTeam?.name || "Opponent"}`}
+                        >
+                          {opponentTeam ? `Faced by ${opponentTeam.name}` : "Faced by Opponent"}
+                        </div>
+                        <div className="text-xs md:text-sm font-black text-red-400 mt-0.5">
+                          {res.opponentAgainstPickRate.toFixed(1)}%
+                        </div>
+                      </div>
+
+                      {/* 4. Region Meta Pick */}
+                      <div className="bg-black/40 rounded-lg px-2.5 py-1.5 border border-white/10 text-left">
+                        <div className="text-[8px] text-gray-400 font-bold uppercase tracking-wider truncate">
+                          Region Meta Pick
+                        </div>
+                        <div className="text-xs md:text-sm font-black text-primary mt-0.5">
+                          {res.regionPickRate.toFixed(1)}%
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : isCalculating ? (
+            <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl p-16 text-center space-y-3">
+              <Loader2 className="w-8 h-8 mx-auto animate-spin text-red-500" />
+              <p className="text-sm font-bold text-white">Analyzing Bans &amp; Meta...</p>
+              <p className="text-xs text-gray-400">
+                Evaluating pick frequencies, opponent history and regional statistics
+              </p>
+            </div>
+          ) : (
+            <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl p-16 text-center space-y-3 shadow-xl">
+              <div className="w-14 h-14 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mx-auto mb-2">
+                <CustomBanIcon className="w-7 h-7 text-white/50" />
+              </div>
+              <h3 className="text-base font-black text-white uppercase tracking-wider">
+                Ready to Predict Global Bans
+              </h3>
+              <p className="text-xs text-gray-400 max-w-md mx-auto">
+                Select your team, the opponent team, and optionally 1 to 5 draft maps, then click{" "}
+                <strong className="text-white">Analyze Bans</strong> to see the top 10 recommended bans.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

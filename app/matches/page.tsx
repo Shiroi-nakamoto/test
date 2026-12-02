@@ -412,7 +412,7 @@ export default function MatchesPage() {
           string,
           { brawlerIds: number[]; brawlerNames: string[]; games: number; wins: number }
         >();
-        const teamBansMap = new Map<number, { name: string; bans: number }>();
+        const teamBansMap = new Map<number, { name: string; bans: number; wins: number }>();
         let validTeamSetsCount = 0;
         let setsWithBansCount = 0;
 
@@ -470,6 +470,11 @@ export default function MatchesPage() {
           // Team Bans (Bans del equipo oponente / rival frente a este equipo)
           if (secondaryView === "bans") {
             const oppSide = side === "team1" ? "team2" : "team1";
+            const won =
+              side === "team1"
+                ? row.result_team1 === "victory"
+                : row.result_team2 === "victory";
+
             const banSlots = [
               {
                 id: (row as any)[`${oppSide}_player1_ban_id`],
@@ -500,9 +505,11 @@ export default function MatchesPage() {
                 const finalName = brawlerFound ? brawlerFound.name : b.name;
 
                 if (!teamBansMap.has(finalId)) {
-                  teamBansMap.set(finalId, { name: finalName, bans: 0 });
+                  teamBansMap.set(finalId, { name: finalName, bans: 0, wins: 0 });
                 }
-                teamBansMap.get(finalId)!.bans += 1;
+                const banStat = teamBansMap.get(finalId)!;
+                banStat.bans += 1;
+                if (won) banStat.wins += 1;
               }
             }
           }
@@ -547,16 +554,15 @@ export default function MatchesPage() {
         } else {
           // secondaryView === "bans"
           const processedTeamBans: MatchupStats[] = Array.from(teamBansMap.entries())
-            .map(([id, st]) => {
-              const banPercentage =
-                setsWithBansCount > 0 ? (st.bans / setsWithBansCount) * 100 : 0;
+            .map(([id, st]: [number, any]) => {
+              const realWinRate = st.bans > 0 ? (st.wins / st.bans) * 100 : 0;
               return {
                 brawlerId: id,
                 brawlerName: st.name,
                 games: st.bans, // cantidad de bans
-                wins: st.bans,
-                losses: 0,
-                winRate: banPercentage, // representará el banRate %
+                wins: st.wins,
+                losses: st.bans - st.wins,
+                winRate: realWinRate, // win rate real de las partidas cuando está baneado
                 trend: "stable" as const,
                 change: 0,
               };
@@ -672,8 +678,8 @@ export default function MatchesPage() {
       {/* =========================================================================
           CONTROLS CONSOLE (FILTERS BAR)
          ========================================================================= */}
-      <div className="border border-primary/25 rounded-2xl bg-gray-900/80 backdrop-blur-md p-4 shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-800 pb-3 mb-4">
+      <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl p-4 shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3 mb-4">
           <div className="flex items-center gap-2">
             <Filter className="w-5 h-5 text-primary" />
             <h1 className="text-lg font-black uppercase tracking-wider text-white">
@@ -701,7 +707,7 @@ export default function MatchesPage() {
             <label className="text-[10px] font-black uppercase text-gray-400 tracking-wider">
               Mode
             </label>
-            <div className="flex rounded-xl p-1 border border-primary/20 bg-black/40 h-10 items-center">
+            <div className="flex rounded-xl p-1 border border-white/10 bg-black/40 h-10 items-center">
               {(["game", "set"] as const).map((mode) => (
                 <button
                   key={mode}
@@ -723,7 +729,7 @@ export default function MatchesPage() {
             <label className="text-[10px] font-black uppercase text-gray-400 tracking-wider">
               Region
             </label>
-            <div className="flex rounded-xl p-1 border border-primary/20 bg-black/40 h-10 items-center">
+            <div className="flex rounded-xl p-1 border border-white/10 bg-black/40 h-10 items-center">
               {REGIONS.map((r) => (
                 <button
                   key={r}
@@ -779,7 +785,7 @@ export default function MatchesPage() {
             <label className="text-[10px] font-black uppercase text-gray-400 tracking-wider">
               Secondary View
             </label>
-            <div className="flex rounded-xl p-1 border border-primary/20 bg-black/40 h-10 items-center">
+            <div className="flex rounded-xl p-1 border border-white/10 bg-black/40 h-10 items-center">
               <button
                 onClick={() => setSecondaryView("pairs")}
                 className={`flex-1 h-full text-[10px] font-black rounded-lg transition-all uppercase ${
@@ -808,11 +814,11 @@ export default function MatchesPage() {
       {/* =========================================================================
           PRINTABLE & CAPTURABLE A4 CANVAS AREA
          ========================================================================= */}
-      <div className="w-full overflow-x-auto bg-[#070a0f] p-4 rounded-3xl border border-gray-800 flex justify-center">
+      <div className="w-full overflow-x-auto bg-[#070a0f] p-4 rounded-xl border border-white/10 flex justify-center">
         <div
           ref={printableAreaRef}
           id="matches-printable-a4"
-          className="bg-[#0b0e14] text-white p-5 rounded-2xl border border-gray-800/80 flex flex-col justify-between shadow-2xl"
+          className="bg-[#0c1017] text-white p-5 rounded-xl border border-white/10 flex flex-col justify-between shadow-2xl"
           style={{
             width: "1340px",
             minHeight: "820px",
@@ -978,8 +984,8 @@ export default function MatchesPage() {
             }}
           >
             {/* COLUMN 1: TEAM MOST PICKED */}
-            <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-2.5 flex flex-col min-w-0">
-              <div className="pb-1.5 mb-1.5 border-b border-gray-800 flex items-center justify-between">
+            <div className="rounded-xl border border-white/10 bg-[#0c1017]/70 p-2.5 flex flex-col min-w-0">
+              <div className="pb-1.5 mb-1.5 border-b border-white/10 flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-black text-white uppercase tracking-tight truncate">
                     Team Most Picked
@@ -1008,8 +1014,8 @@ export default function MatchesPage() {
 
             {/* COLUMN 2: TEAM PAIRS O TEAM BANS (OPPONENT BANS) */}
             {secondaryView === "pairs" ? (
-              <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-2.5 flex flex-col min-w-0">
-                <div className="pb-1.5 mb-1.5 border-b border-gray-800 flex items-center justify-between">
+              <div className="rounded-xl border border-white/10 bg-[#0c1017]/70 p-2.5 flex flex-col min-w-0">
+                <div className="pb-1.5 mb-1.5 border-b border-white/10 flex items-center justify-between">
                   <div>
                     <h3 className="text-xs font-black text-white uppercase tracking-tight truncate">
                       Team Pairs
@@ -1063,8 +1069,8 @@ export default function MatchesPage() {
             )}
 
             {/* COLUMN 3: MAP META UNIFICADO (1-30 CON UN SOLO CONTENEDOR Y ENCABEZADO) */}
-            <div className="rounded-xl border border-gray-800 bg-gray-900/60 p-2.5 flex flex-col min-w-0">
-              <div className="pb-1.5 mb-1.5 border-b border-gray-800 flex items-center justify-between">
+            <div className="rounded-xl border border-white/10 bg-[#0c1017]/70 p-2.5 flex flex-col min-w-0">
+              <div className="pb-1.5 mb-1.5 border-b border-white/10 flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-black text-white uppercase tracking-tight truncate">
                     Map Meta

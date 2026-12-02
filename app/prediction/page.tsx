@@ -66,13 +66,12 @@ function Panel({
 }) {
   return (
     <div
-      className={`bg-primary/5 backdrop-blur-xl border border-primary/20 rounded-3xl overflow-hidden flex flex-col relative group ${
+      className={`bg-[#0c1017]/70 backdrop-blur-xl border border-white/10 rounded-xl shadow-xl overflow-hidden flex flex-col relative group ${
         heightFull ? "h-full" : ""
       }`}
     >
-      <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-black/40 pointer-events-none" />
       <div className="relative z-10 flex flex-col h-full">
-        <div className="p-4 border-b border-primary/10 flex justify-between items-center bg-black/20">
+        <div className="p-4 border-b border-white/10 flex justify-between items-center bg-black/20">
           <div className="flex gap-3 items-center">
             <div className="p-2 bg-primary/10 rounded-xl">{icon}</div>
             <div>
@@ -204,16 +203,13 @@ export default function PredictionDashboardPage() {
 
   return (
     <div className="min-h-screen p-4 flex flex-col">
-      {/* Header aligned like Teams Dashboard */}
-      <div className="mt-0 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Header aligned like Scrims Dashboard */}
+      <div className="mt-0 mb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold mb-2">
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary uppercase">
-              Prediction
-            </span>{" "}
-            <span className="text-white uppercase">Dashboard</span>
+          <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white flex items-center gap-2">
+            <span className="text-primary">Prediction</span> Dashboard
           </h1>
-          <p className="text-gray-400 text-sm">
+          <p className="text-xs text-gray-400 mt-1">
             Analyze what a specific team picks based on specific brawler matchups
           </p>
         </div>
@@ -226,16 +222,16 @@ export default function PredictionDashboardPage() {
             sidebarCollapsed ? "xl:w-14 w-full" : "xl:w-64 w-full"
           }`}
         >
-          <div className="border border-primary/20 rounded-[2rem] bg-primary/5 backdrop-blur-xl flex flex-col w-full h-full max-h-[85vh]">
-            <div className="flex items-center justify-between p-4 border-b border-primary/10">
+          <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl flex flex-col w-full h-full max-h-[85vh] shadow-xl">
+            <div className="flex items-center justify-between p-4 border-b border-white/10">
               {!sidebarCollapsed && (
-                <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">
+                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
                   Filters
                 </span>
               )}
               <button
                 onClick={() => setSidebarCollapsed((v) => !v)}
-                className="p-1.5 rounded-lg hover:bg-primary/10 text-gray-500 hover:text-primary transition-colors hidden xl:flex"
+                className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors hidden xl:flex"
               >
                 {sidebarCollapsed ? (
                   <ChevronRight className="w-4 h-4" />
@@ -253,7 +249,7 @@ export default function PredictionDashboardPage() {
                     Date Range &amp; Mode
                   </label>
                   <TimeRangeControl value={timeRange} onChange={setTimeRange} />
-                  <div className="flex rounded-xl p-1 border border-primary/20 shadow-inner mt-2 w-fit">
+                  <div className="flex rounded-xl p-1 border border-white/10 shadow-inner mt-2 w-fit bg-black/40">
                     {(["game", "set"] as const).map((mode) => (
                       <button
                         key={mode}
@@ -261,7 +257,7 @@ export default function PredictionDashboardPage() {
                         className={`px-3 py-1 text-[10px] font-black rounded-lg transition-all ${
                           gameMode === mode
                             ? "bg-[var(--filter-active-bg,rgba(255,255,255,0.1))] text-[var(--filter-active-text,white)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border,rgba(255,255,255,0.2))]"
-                            : "text-gray-500 hover:text-white"
+                            : "text-gray-400 hover:text-white"
                         }`}
                       >
                         {mode === "game" ? "GAME" : "SET ★"}
@@ -314,7 +310,7 @@ export default function PredictionDashboardPage() {
                     variant="compact"
                   />
 
-                  <div className="mt-3 relative aspect-[4/5] max-h-[240px] w-full rounded-[1.5rem] overflow-hidden border border-primary/20 bg-black/40 shadow-inner group flex justify-center">
+                  <div className="mt-3 relative aspect-[4/5] max-h-[240px] w-full rounded-xl overflow-hidden border border-white/10 bg-black/40 shadow-inner group flex justify-center">
                     {selectedMap ? (
                       <>
                         <img
@@ -358,7 +354,7 @@ export default function PredictionDashboardPage() {
         {/* ============ MAIN CONTENT ============ */}
         <div className="flex-1 flex flex-col min-w-0 max-w-full relative z-10 max-h-[85vh]">
           {!selectedTeam ? (
-            <div className="flex-1 flex flex-col items-center justify-center border border-primary/20 rounded-3xl bg-primary/5 backdrop-blur-sm min-h-[400px]">
+            <div className="flex-1 flex flex-col items-center justify-center border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl min-h-[400px] shadow-xl">
               <Target className="w-16 h-16 text-primary/30 mb-4" />
               <h2 className="text-xl font-bold text-white mb-2">
                 Select a Team
@@ -389,7 +385,7 @@ export default function PredictionDashboardPage() {
                   onZoom={() => setZoomPanel("picks")}
                   headerRight={
                     <div className="flex items-center gap-3">
-                      <div className="flex rounded-xl p-0.5 border border-primary/20 bg-black/40 shadow-inner w-[200px] h-[36px]">
+                      <div className="flex rounded-xl p-0.5 border border-white/10 bg-black/40 shadow-inner w-[200px] h-[36px]">
                         {(["against", "with"] as const).map((mode) => (
                           <button
                             key={mode}
@@ -397,7 +393,7 @@ export default function PredictionDashboardPage() {
                             className={`text-[9px] font-black rounded-lg transition-all flex-1 uppercase tracking-widest ${
                               predictionMode === mode
                                 ? "bg-primary/20 text-white shadow-lg border border-primary/30"
-                                : "text-gray-500 hover:text-white"
+                                : "text-gray-400 hover:text-white"
                             }`}
                           >
                             {mode}
@@ -449,7 +445,7 @@ export default function PredictionDashboardPage() {
           {/* BOTTOM STATS */}
           {selectedTeam && selectedBrawler && stats && (
             <div className="flex flex-col sm:flex-row justify-center gap-4 mt-3 shrink-0">
-              <div className="w-full sm:w-[280px] rounded-2xl border border-primary/20 bg-primary/5 backdrop-blur-sm py-2.5 px-4 flex items-center justify-between shadow-inner">
+              <div className="w-full sm:w-[280px] rounded-xl border border-white/10 bg-[#0c1017]/70 backdrop-blur-xl py-2.5 px-4 flex items-center justify-between shadow-xl">
                 <div>
                   <div className="text-[9px] text-primary font-black uppercase tracking-widest mb-0.5 opacity-80">
                     Win Rate on {selectedMap ? selectedMap.name : "All Maps"}
@@ -461,7 +457,7 @@ export default function PredictionDashboardPage() {
                 <Trophy className="w-6 h-6 text-white opacity-90" />
               </div>
 
-              <div className="w-full sm:w-[280px] rounded-2xl border border-primary/20 bg-primary/5 backdrop-blur-sm py-2.5 px-4 flex items-center justify-between shadow-inner">
+              <div className="w-full sm:w-[280px] rounded-xl border border-white/10 bg-[#0c1017]/70 backdrop-blur-xl py-2.5 px-4 flex items-center justify-between shadow-xl">
                 <div>
                   <div className="text-[9px] text-primary font-black uppercase tracking-widest mb-0.5 opacity-80">
                     Games Played

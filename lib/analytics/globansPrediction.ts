@@ -10,6 +10,8 @@ export interface GlobansPredictionResult {
   score: number;
   localPicks: number;
   localPickRate: number;
+  opponentOwnPicks: number;
+  opponentOwnPickRate: number;
   opponentAgainstPicks: number;
   opponentAgainstPickRate: number;
   regionPickRate: number;
@@ -170,6 +172,8 @@ export async function calculateGlobansPrediction(
           score,
           localPicks: lPicks,
           localPickRate: lPickRate * 100,
+          opponentOwnPicks: oOwnPicks,
+          opponentOwnPickRate: oOwnPickRate * 100,
           opponentAgainstPicks: oAgainstPicks,
           opponentAgainstPickRate: oAgainstPickRate * 100,
           regionPickRate: rPickRate * 100,

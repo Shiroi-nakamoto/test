@@ -124,8 +124,10 @@ export interface MapBrawlerBanStats {
   brawlerId: number;
   brawlerName: string;
   bans: number;
+  wins: number;
   totalMatchesWithBans: number;
   banRate: number;
+  winRate: number;
 }
 
 function buildMatchesQuery(params: MapAnalyticsParams) {
@@ -397,7 +399,7 @@ export async function getMapBrawlerBans(
   let query = supabase
     .from("DATABS")
     .select(
-      "team1_player1_ban, team1_player1_ban_id, team1_player2_ban, team1_player2_ban_id, team1_player3_ban, team1_player3_ban_id, team2_player1_ban, team2_player1_ban_id, team2_player2_ban, team2_player2_ban_id, team2_player3_ban, team2_player3_ban_id, date, is_decisive_game, average_region_team1, average_region_team2, team1_player1_tag, team1_player2_tag, team1_player3_tag, team2_player1_tag, team2_player2_tag, team2_player3_tag"
+      "team1_player1_ban, team1_player1_ban_id, team1_player2_ban, team1_player2_ban_id, team1_player3_ban, team1_player3_ban_id, team2_player1_ban, team2_player1_ban_id, team2_player2_ban, team2_player2_ban_id, team2_player3_ban, team2_player3_ban_id, date, is_decisive_game, average_region_team1, average_region_team2, team1_player1_tag, team1_player2_tag, team1_player3_tag, team2_player1_tag, team2_player2_tag, team2_player3_tag, result_team1, result_team2"
     )
     .in("type", ["scrim", "tournament"])
     .not("team1_player1_ban", "is", null)
@@ -440,27 +442,47 @@ export async function getMapBrawlerBans(
     allMatches = allMatches.filter((m) => matchBelongsToRegion(m, params.region));
   }
 
-  const banMap = new Map<number, { name: string; bans: number }>();
+  const banMap = new Map<number, { name: string; bans: number; wins: number }>();
   const totalMatchesWithBans = allMatches.length;
 
   for (const m of allMatches) {
-    const rawBans = [
+    const t1Won = m.result_team1 === "victory";
+    const t2Won = m.result_team2 === "victory";
+
+    const t1Bans = [
       { id: m.team1_player1_ban_id, name: m.team1_player1_ban },
       { id: m.team1_player2_ban_id, name: m.team1_player2_ban },
       { id: m.team1_player3_ban_id, name: m.team1_player3_ban },
+    ];
+    const t2Bans = [
       { id: m.team2_player1_ban_id, name: m.team2_player1_ban },
       { id: m.team2_player2_ban_id, name: m.team2_player2_ban },
       { id: m.team2_player3_ban_id, name: m.team2_player3_ban },
     ];
 
-    for (const b of rawBans) {
+    for (const b of t1Bans) {
       if (!b.name || b.name.toLowerCase() === "none" || b.name.toLowerCase() === "unknown") continue;
       const bId = b.id ? parseInt(b.id, 10) : 0;
       if (bId) {
         if (!banMap.has(bId)) {
-          banMap.set(bId, { name: b.name, bans: 0 });
+          banMap.set(bId, { name: b.name, bans: 0, wins: 0 });
         }
-        banMap.get(bId)!.bans += 1;
+        const stat = banMap.get(bId)!;
+        stat.bans += 1;
+        if (t1Won) stat.wins += 1;
+      }
+    }
+
+    for (const b of t2Bans) {
+      if (!b.name || b.name.toLowerCase() === "none" || b.name.toLowerCase() === "unknown") continue;
+      const bId = b.id ? parseInt(b.id, 10) : 0;
+      if (bId) {
+        if (!banMap.has(bId)) {
+          banMap.set(bId, { name: b.name, bans: 0, wins: 0 });
+        }
+        const stat = banMap.get(bId)!;
+        stat.bans += 1;
+        if (t2Won) stat.wins += 1;
       }
     }
   }
@@ -470,8 +492,10 @@ export async function getMapBrawlerBans(
       brawlerId,
       brawlerName: st.name,
       bans: st.bans,
+      wins: st.wins,
       totalMatchesWithBans,
       banRate: totalMatchesWithBans > 0 ? (st.bans / totalMatchesWithBans) * 100 : 0,
+      winRate: st.bans > 0 ? (st.wins / st.bans) * 100 : 0,
     }))
     .sort((a, b) => b.bans - a.bans)
     .slice(0, limitNum);

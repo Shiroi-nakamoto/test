@@ -257,16 +257,16 @@ export default function BrawlersDashboard() {
             sidebarCollapsed ? "xl:w-14 w-full" : "xl:w-64 w-full"
           }`}
         >
-          <div className="border border-primary/20 rounded-[2rem] bg-primary/5 backdrop-blur-xl flex flex-col w-full">
-            <div className="flex items-center justify-between p-4 border-b border-primary/10">
+          <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl flex flex-col w-full shadow-xl">
+            <div className="flex items-center justify-between p-4 border-b border-white/10">
               {!sidebarCollapsed && (
-                <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">
+                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
                   Filters
                 </span>
               )}
               <button
                 onClick={() => setSidebarCollapsed((v) => !v)}
-                className="p-1.5 rounded-lg hover:bg-primary/10 text-gray-500 hover:text-primary transition-colors hidden xl:flex"
+                className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors hidden xl:flex"
               >
                 {sidebarCollapsed ? (
                   <ChevronRight className="w-4 h-4" />
@@ -280,11 +280,11 @@ export default function BrawlersDashboard() {
               <div className="p-4 space-y-5 overflow-y-auto">
                 {/* DATE & MODE — combined */}
                 <div>
-                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
                     Date Range &amp; Mode
                   </label>
                   <TimeRangeControl value={timeRange} onChange={setTimeRange} />
-                  <div className="flex rounded-xl p-1 border border-primary/20 shadow-inner mt-2 w-fit">
+                  <div className="flex rounded-xl p-1 border border-white/10 shadow-inner mt-2 w-fit bg-black/40">
                     {(["game", "set"] as const).map((mode) => (
                       <button
                         key={mode}
@@ -292,7 +292,7 @@ export default function BrawlersDashboard() {
                         className={`px-3 py-1 text-[10px] font-black rounded-lg transition-all ${
                           gameMode === mode
                             ? "bg-[var(--filter-active-bg,rgba(255,255,255,0.1))] text-[var(--filter-active-text,white)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border,rgba(255,255,255,0.2))]"
-                            : "text-gray-500 hover:text-white"
+                            : "text-gray-400 hover:text-white"
                         }`}
                       >
                         {mode === "game" ? "GAME" : "SET ★"}
@@ -303,7 +303,7 @@ export default function BrawlersDashboard() {
 
                 {/* MAP SELECTOR + PREVIEW */}
                 <div>
-                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
                     Select A Map
                   </label>
                   <MapSelector
@@ -313,7 +313,7 @@ export default function BrawlersDashboard() {
                     variant="compact"
                   />
 
-                  <div className="mt-3 relative aspect-[3/4] w-full rounded-[1.5rem] overflow-hidden border border-primary/20 bg-black/40 shadow-inner group">
+                  <div className="mt-3 relative aspect-[3/4] w-full rounded-xl overflow-hidden border border-white/10 bg-black/40 shadow-inner group">
                     {selectedMap ? (
                       <>
                         <img
@@ -331,7 +331,7 @@ export default function BrawlersDashboard() {
                         >
                           <Maximize2 className="w-4 h-4" />
                         </button>
-                        <div className="absolute bottom-3 left-3 right-3 backdrop-blur-md border border-primary/20 p-3 rounded-xl flex items-center justify-between">
+                        <div className="absolute bottom-3 left-3 right-3 backdrop-blur-md border border-white/10 p-3 rounded-xl flex items-center justify-between">
                           <div>
                             <div className="text-[9px] text-primary font-black uppercase tracking-widest">
                               {selectedMap.mode}
@@ -340,7 +340,7 @@ export default function BrawlersDashboard() {
                         </div>
                       </>
                     ) : (
-                      <div className="h-full w-full flex items-center justify-center text-gray-600 text-xs">
+                      <div className="h-full w-full flex items-center justify-center text-gray-500 text-xs">
                         Select a map
                       </div>
                     )}
@@ -349,10 +349,10 @@ export default function BrawlersDashboard() {
 
                 {/* REGION */}
                 <div>
-                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
                     Select Region
                   </label>
-                  <div className="flex rounded-xl p-1 border border-primary/20 shadow-inner flex-nowrap justify-between gap-0.5">
+                  <div className="flex rounded-xl p-1 border border-white/10 shadow-inner flex-nowrap justify-between gap-0.5 bg-black/40">
                     {REGIONS.map((r) => (
                       <button
                         key={r}
@@ -360,7 +360,7 @@ export default function BrawlersDashboard() {
                         className={`px-1.5 py-1 text-[9px] font-black rounded-lg transition-all flex-1 ${
                           regionFilter === r
                             ? "bg-[var(--filter-active-bg,rgba(255,255,255,0.1))] text-[var(--filter-active-text,white)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border,rgba(255,255,255,0.2))]"
-                            : "text-gray-500 hover:text-white"
+                            : "text-gray-400 hover:text-white"
                         }`}
                       >
                         {r}
@@ -371,7 +371,7 @@ export default function BrawlersDashboard() {
 
                 {/* BRAWLER SELECTOR */}
                 <div>
-                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
                     Select Brawler
                   </label>
                   <BrawlerSelector
@@ -473,7 +473,7 @@ export default function BrawlersDashboard() {
 
           {/* BOTTOM STATS (Centrado debajo, a la misma altura alineado) */}
           <div className="flex flex-col sm:flex-row justify-center gap-6">
-            <div className="w-full sm:w-[350px] rounded-2xl border border-primary/20 bg-primary/5 backdrop-blur-sm p-4 flex items-center justify-between shadow-inner">
+            <div className="w-full sm:w-[350px] rounded-xl border border-white/10 bg-[#0c1017]/70 backdrop-blur-xl p-4 flex items-center justify-between shadow-xl">
               <div>
                 <div className="text-[10px] text-primary font-black uppercase tracking-widest mb-1 opacity-80">
                   Win Rate on {selectedMap ? selectedMap.name : "All Maps"}
@@ -485,7 +485,7 @@ export default function BrawlersDashboard() {
               <Trophy className="w-8 h-8 text-white opacity-90" />
             </div>
 
-            <div className="w-full sm:w-[350px] rounded-2xl border border-primary/20 bg-primary/5 backdrop-blur-sm p-4 flex items-center justify-between shadow-inner">
+            <div className="w-full sm:w-[350px] rounded-xl border border-white/10 bg-[#0c1017]/70 backdrop-blur-xl p-4 flex items-center justify-between shadow-xl">
               <div>
                 <div className="text-[10px] text-primary font-black uppercase tracking-widest mb-1 opacity-80">
                   Games Played
@@ -584,8 +584,8 @@ function Panel({
   heightFull?: boolean;
 }) {
   return (
-    <div className={`rounded-2xl border border-primary/20 bg-primary/5 backdrop-blur-sm flex flex-col ${heightFull ? 'h-full' : ''}`}>
-      <div className="h-[52px] min-h-[52px] px-3 border-b border-primary/20 flex items-center justify-between gap-1">
+    <div className={`rounded-xl border border-white/10 bg-[#0c1017]/70 backdrop-blur-xl flex flex-col shadow-xl ${heightFull ? 'h-full' : ''}`}>
+      <div className="h-[52px] min-h-[52px] px-3 border-b border-white/10 flex items-center justify-between gap-1">
         <div className="flex items-center gap-1.5 min-w-0 flex-1">
           {icon}
           <div className="min-w-0 flex-1">

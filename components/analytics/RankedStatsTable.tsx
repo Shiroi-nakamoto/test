@@ -53,14 +53,14 @@ export default function RankedStatsTable({
   // Proporciones de columnas limpias y estables
   let gridCols = "";
   if (isBans) {
-    // Para bans: # | Brawler | BANS | BAN %
-    gridCols = "22px 1fr 42px 55px";
+    // Para bans: # | Brawler | BANS | WR
+    gridCols = "22px 1fr 42px 50px";
   } else if (isPairs) {
-    gridCols = "22px 1fr 30px 24px 50px";
+    gridCols = "22px 1fr 34px 28px 50px";
   } else if (hasPickRate) {
-    gridCols = "22px 1fr 32px 26px 50px 36px";
+    gridCols = "22px 1fr 34px 28px 48px 36px";
   } else {
-    gridCols = "22px 1fr 32px 26px 52px";
+    gridCols = "22px 1fr 34px 28px 52px";
   }
 
   const gridStyle = {
@@ -91,12 +91,12 @@ export default function RankedStatsTable({
         {isBans ? (
           <>
             <span className="text-center">BANS</span>
-            <span className="text-right pr-0.5">BAN %</span>
+            <span className="text-right pr-0.5">WR</span>
           </>
         ) : (
           <>
             <span className="text-center">{gamesLabel}</span>
-            <span className="text-center">Win</span>
+            <span className="text-center pl-1.5">Win</span>
             <span className="text-right pr-0.5">WR</span>
             {hasPickRate && <span className="text-center">PR</span>}
           </>
@@ -160,7 +160,7 @@ export default function RankedStatsTable({
                       <span className="text-center text-[11px] text-gray-200 font-bold">
                         {item.games.toLocaleString()}
                       </span>
-                      <span className="text-right pr-0.5 text-[11px] font-black tabular-nums text-red-400">
+                      <span className={`text-right pr-0.5 text-[11px] font-black tabular-nums ${getWinRateColor(item.winRate)}`}>
                         {item.winRate.toFixed(1)}%
                       </span>
                     </>
@@ -218,30 +218,32 @@ export default function RankedStatsTable({
       </div>
 
       {/* Paginación */}
-      <div className="flex items-center justify-between pt-3 mt-auto border-t border-gray-700/50">
-        <span className="text-[10px] text-gray-500 font-mono">
-          {data.length === 0 ? "0" : startIndex + 1}-{Math.min(startIndex + itemsPerPage, data.length)} / {data.length}
-        </span>
-        <div className="flex items-center space-x-1">
-          <button
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
-            className="p-1 hover:bg-gray-800 rounded disabled:opacity-30 transition-colors"
-          >
-            <ChevronLeft className="w-3.5 h-3.5 text-gray-400" />
-          </button>
-          <span className="text-[10px] text-gray-400 px-1 font-mono">
-            {currentPage}/{totalPages}
+      {!hidePagination && (
+        <div className="flex items-center justify-between pt-3 mt-auto border-t border-gray-700/50">
+          <span className="text-[10px] text-gray-500 font-mono">
+            {data.length === 0 ? "0" : startIndex + 1}-{Math.min(startIndex + itemsPerPage, data.length)} / {data.length}
           </span>
-          <button
-            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages}
-            className="p-1 hover:bg-gray-800 rounded disabled:opacity-30 transition-colors"
-          >
-            <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
-          </button>
+          <div className="flex items-center space-x-1">
+            <button
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="p-1 hover:bg-gray-800 rounded disabled:opacity-30 transition-colors"
+            >
+              <ChevronLeft className="w-3.5 h-3.5 text-gray-400" />
+            </button>
+            <span className="text-[10px] text-gray-400 px-1 font-mono">
+              {currentPage}/{totalPages}
+            </span>
+            <button
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="p-1 hover:bg-gray-800 rounded disabled:opacity-30 transition-colors"
+            >
+              <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

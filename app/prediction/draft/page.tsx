@@ -248,7 +248,7 @@ export default function DraftAssistantPage() {
       {/* ============================================================ */}
       {/* HEADER CONTROL BAR (Teams, Region, Map, Time Range)           */}
       {/* ============================================================ */}
-      <div className="bg-gray-900/80 border border-gray-800 rounded-3xl p-4 sm:p-6 backdrop-blur-xl shadow-2xl space-y-4 relative z-50">
+      <div className="bg-[#0c1017]/70 border border-white/10 rounded-xl p-4 sm:p-6 backdrop-blur-xl shadow-xl space-y-4 relative z-50">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* 1. Local Team */}
           <div>
@@ -329,7 +329,7 @@ export default function DraftAssistantPage() {
       {/* ============================================================ */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Local Bans (3) */}
-        <div className="bg-red-950/20 border border-red-500/30 rounded-3xl p-4 backdrop-blur-xl flex flex-col justify-between">
+        <div className="bg-[#0c1017]/70 border border-red-500/30 rounded-xl p-4 backdrop-blur-xl shadow-xl flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3 border-b border-red-500/20 pb-2">
             <h3 className="text-xs font-black uppercase tracking-wider text-red-400 flex items-center gap-2">
               <Shield className="w-4 h-4 text-red-400" />
@@ -354,10 +354,10 @@ export default function DraftAssistantPage() {
                       brawlerId
                     )
                   }
-                  className={`aspect-square rounded-2xl border flex flex-col items-center justify-center p-2 relative overflow-hidden transition-all group ${
+                  className={`aspect-square rounded-xl border flex flex-col items-center justify-center p-2 relative overflow-hidden transition-all group ${
                     brawler
                       ? "bg-red-900/30 border-red-500/60 shadow-[0_0_15px_rgba(239,68,68,0.2)]"
-                      : "bg-black/40 border-gray-800 hover:border-red-500/40 hover:bg-red-500/10"
+                      : "bg-black/40 border-white/10 hover:border-red-500/40 hover:bg-red-500/10"
                   }`}
                 >
                   {brawler ? (
@@ -365,7 +365,7 @@ export default function DraftAssistantPage() {
                       <img
                         src={`/brawlers/${brawler.id}.png`}
                         alt={brawler.name}
-                        className="w-full h-full object-cover rounded-xl"
+                        className="w-full h-full object-cover rounded-lg"
                         onError={(e) => {
                           (e.target as HTMLImageElement).src =
                             "/brawlers/default.png";
@@ -378,7 +378,7 @@ export default function DraftAssistantPage() {
                       </div>
                     </>
                   ) : (
-                    <span className="text-xs font-bold text-gray-500 group-hover:text-gray-300">
+                    <span className="text-xs font-bold text-gray-400 group-hover:text-gray-300">
                       Empty
                     </span>
                   )}
@@ -389,13 +389,13 @@ export default function DraftAssistantPage() {
         </div>
 
         {/* Global Bans (4) */}
-        <div className="bg-gray-900/80 border border-gray-800 rounded-3xl p-4 backdrop-blur-xl flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-3 border-b border-gray-800 pb-2">
+        <div className="bg-[#0c1017]/70 border border-white/10 rounded-xl p-4 backdrop-blur-xl shadow-xl flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-3 border-b border-white/10 pb-2">
             <h3 className="text-xs font-black uppercase tracking-wider text-gray-300 flex items-center gap-2">
               <Ban className="w-4 h-4 text-red-500" />
               Global Bans (4)
             </h3>
-            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
               Banned for both
             </span>
           </div>
@@ -414,10 +414,10 @@ export default function DraftAssistantPage() {
                       brawlerId
                     )
                   }
-                  className={`aspect-square rounded-2xl border flex flex-col items-center justify-center p-2 relative overflow-hidden transition-all group ${
+                  className={`aspect-square rounded-xl border flex flex-col items-center justify-center p-2 relative overflow-hidden transition-all group ${
                     brawler
                       ? "bg-gray-800 border-red-500/50 shadow-md"
-                      : "bg-black/40 border-gray-800/80 hover:border-gray-600 hover:bg-gray-800/40"
+                      : "bg-black/40 border-white/10 hover:border-gray-500 hover:bg-gray-800/40"
                   }`}
                 >
                   {brawler ? (
@@ -425,7 +425,7 @@ export default function DraftAssistantPage() {
                       <img
                         src={`/brawlers/${brawler.id}.png`}
                         alt={brawler.name}
-                        className="w-full h-full object-cover rounded-xl"
+                        className="w-full h-full object-cover rounded-lg"
                         onError={(e) => {
                           (e.target as HTMLImageElement).src =
                             "/brawlers/default.png";
@@ -438,7 +438,7 @@ export default function DraftAssistantPage() {
                       </div>
                     </>
                   ) : (
-                    <span className="text-xs font-bold text-gray-600 group-hover:text-gray-400">
+                    <span className="text-xs font-bold text-gray-400 group-hover:text-gray-300">
                       Empty
                     </span>
                   )}
@@ -449,7 +449,7 @@ export default function DraftAssistantPage() {
         </div>
 
         {/* Enemy Bans (3) */}
-        <div className="bg-purple-950/20 border border-purple-500/30 rounded-3xl p-4 backdrop-blur-xl flex flex-col justify-between">
+        <div className="bg-[#0c1017]/70 border border-purple-500/30 rounded-xl p-4 backdrop-blur-xl shadow-xl flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3 border-b border-purple-500/20 pb-2">
             <h3 className="text-xs font-black uppercase tracking-wider text-purple-400 flex items-center gap-2">
               <Swords className="w-4 h-4 text-purple-400" />
@@ -474,10 +474,10 @@ export default function DraftAssistantPage() {
                       brawlerId
                     )
                   }
-                  className={`aspect-square rounded-2xl border flex flex-col items-center justify-center p-2 relative overflow-hidden transition-all group ${
+                  className={`aspect-square rounded-xl border flex flex-col items-center justify-center p-2 relative overflow-hidden transition-all group ${
                     brawler
                       ? "bg-purple-900/30 border-purple-500/60 shadow-[0_0_15px_rgba(168,85,247,0.2)]"
-                      : "bg-black/40 border-gray-800 hover:border-purple-500/40 hover:bg-purple-500/10"
+                      : "bg-black/40 border-white/10 hover:border-purple-500/40 hover:bg-purple-500/10"
                   }`}
                 >
                   {brawler ? (
@@ -485,7 +485,7 @@ export default function DraftAssistantPage() {
                       <img
                         src={`/brawlers/${brawler.id}.png`}
                         alt={brawler.name}
-                        className="w-full h-full object-cover rounded-xl"
+                        className="w-full h-full object-cover rounded-lg"
                         onError={(e) => {
                           (e.target as HTMLImageElement).src =
                             "/brawlers/default.png";
@@ -498,7 +498,7 @@ export default function DraftAssistantPage() {
                       </div>
                     </>
                   ) : (
-                    <span className="text-xs font-bold text-gray-500 group-hover:text-gray-300">
+                    <span className="text-xs font-bold text-gray-400 group-hover:text-gray-300">
                       Empty
                     </span>
                   )}
@@ -515,8 +515,8 @@ export default function DraftAssistantPage() {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         {/* LEFT COLUMN: DRAFT PICKS (5 Cols on XL) */}
         <div className="xl:col-span-5 space-y-6">
-          <div className="bg-gray-900/80 border border-gray-800 rounded-3xl p-6 backdrop-blur-xl shadow-2xl space-y-6">
-            <div className="flex items-center justify-between border-b border-gray-800 pb-4">
+          <div className="bg-[#0c1017]/70 border border-white/10 rounded-xl p-6 backdrop-blur-xl shadow-xl space-y-6">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <Swords className="w-4 h-4 text-red-500" />
                 Draft Picks
@@ -527,7 +527,7 @@ export default function DraftAssistantPage() {
                 className={`px-3 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all border ${
                   interactiveMode
                     ? "bg-gradient-to-r from-red-600 to-orange-600 text-white border-red-500 shadow-[0_0_15px_rgba(239,68,68,0.3)]"
-                    : "bg-gray-800 text-gray-300 border-gray-700 hover:text-white"
+                    : "bg-white/5 text-gray-300 border-white/10 hover:text-white"
                 }`}
               >
                 Interactive Draft
@@ -557,10 +557,10 @@ export default function DraftAssistantPage() {
                           brawlerId
                         )
                       }
-                      className={`h-36 rounded-2xl border flex flex-col items-center justify-center p-2 relative overflow-hidden transition-all group ${
+                      className={`h-36 rounded-xl border flex flex-col items-center justify-center p-2 relative overflow-hidden transition-all group ${
                         brawler
                           ? "bg-red-950/40 border-red-500/60 shadow-[0_0_20px_rgba(239,68,68,0.2)]"
-                          : "bg-black/50 border-gray-800 hover:border-red-500/50 hover:bg-red-500/10"
+                          : "bg-black/50 border-white/10 hover:border-red-500/50 hover:bg-red-500/10"
                       }`}
                     >
                       {brawler ? (
@@ -568,7 +568,7 @@ export default function DraftAssistantPage() {
                           <img
                             src={`/brawlers/${brawler.id}.png`}
                             alt={brawler.name}
-                            className="w-20 h-20 object-cover rounded-xl mb-1"
+                            className="w-20 h-20 object-cover rounded-lg mb-1"
                             onError={(e) => {
                               (e.target as HTMLImageElement).src =
                                 "/brawlers/default.png";
@@ -580,10 +580,10 @@ export default function DraftAssistantPage() {
                         </>
                       ) : (
                         <div className="text-center">
-                          <span className="text-xs font-bold text-gray-500 group-hover:text-gray-300 block mb-1">
+                          <span className="text-xs font-bold text-gray-400 group-hover:text-gray-300 block mb-1">
                             Empty
                           </span>
-                          <span className="text-[9px] font-black uppercase tracking-widest text-gray-600">
+                          <span className="text-[9px] font-black uppercase tracking-widest text-gray-500">
                             PICK {idx + 1}
                           </span>
                         </div>
@@ -595,7 +595,7 @@ export default function DraftAssistantPage() {
             </div>
 
             {/* Enemy Team Picks */}
-            <div className="space-y-3 pt-4 border-t border-gray-800/80">
+            <div className="space-y-3 pt-4 border-t border-white/10">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
                   <Swords className="w-3.5 h-3.5" />
@@ -617,10 +617,10 @@ export default function DraftAssistantPage() {
                           brawlerId
                         )
                       }
-                      className={`h-36 rounded-2xl border flex flex-col items-center justify-center p-2 relative overflow-hidden transition-all group ${
+                      className={`h-36 rounded-xl border flex flex-col items-center justify-center p-2 relative overflow-hidden transition-all group ${
                         brawler
                           ? "bg-purple-950/40 border-purple-500/60 shadow-[0_0_20px_rgba(168,85,247,0.2)]"
-                          : "bg-black/50 border-gray-800 hover:border-purple-500/50 hover:bg-purple-500/10"
+                          : "bg-black/50 border-white/10 hover:border-purple-500/50 hover:bg-purple-500/10"
                       }`}
                     >
                       {brawler ? (
@@ -628,7 +628,7 @@ export default function DraftAssistantPage() {
                           <img
                             src={`/brawlers/${brawler.id}.png`}
                             alt={brawler.name}
-                            className="w-20 h-20 object-cover rounded-xl mb-1"
+                            className="w-20 h-20 object-cover rounded-lg mb-1"
                             onError={(e) => {
                               (e.target as HTMLImageElement).src =
                                 "/brawlers/default.png";
@@ -640,10 +640,10 @@ export default function DraftAssistantPage() {
                         </>
                       ) : (
                         <div className="text-center">
-                          <span className="text-xs font-bold text-gray-500 group-hover:text-gray-300 block mb-1">
+                          <span className="text-xs font-bold text-gray-400 group-hover:text-gray-300 block mb-1">
                             Empty
                           </span>
-                          <span className="text-[9px] font-black uppercase tracking-widest text-gray-600">
+                          <span className="text-[9px] font-black uppercase tracking-widest text-gray-500">
                             RIVAL {idx + 1}
                           </span>
                         </div>
@@ -658,14 +658,14 @@ export default function DraftAssistantPage() {
 
         {/* RIGHT COLUMN: AI RECOMMENDATIONS (7 Cols on XL) */}
         <div className="xl:col-span-7">
-          <div className="bg-gray-900/80 border border-gray-800 rounded-3xl p-6 backdrop-blur-xl shadow-2xl space-y-6 h-full flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-800 pb-4">
+          <div className="bg-[#0c1017]/70 border border-white/10 rounded-xl p-6 backdrop-blur-xl shadow-xl space-y-6 h-full flex flex-col">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4">
               <div>
                 <h3 className="text-base font-black uppercase tracking-wider text-white flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-red-500" />
                   AI Recommendations
                 </h3>
-                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mt-0.5">
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
                   Excluding active bans & picks • {totalAnalyzed} Analyzed Brawlers
                 </p>
               </div>
@@ -684,7 +684,7 @@ export default function DraftAssistantPage() {
               onWheel={(e) => e.stopPropagation()}
             >
               {recommendations.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-64 text-gray-500 gap-2">
+                <div className="flex flex-col items-center justify-center h-64 text-gray-400 gap-2">
                   <Sparkles className="w-8 h-8 opacity-40 text-red-500" />
                   <p className="text-sm font-semibold">
                     No recommendations available for current criteria.
@@ -699,14 +699,14 @@ export default function DraftAssistantPage() {
                   return (
                     <div
                       key={rec.brawlerId}
-                      className={`p-4 rounded-2xl border flex items-center justify-between gap-4 transition-all duration-300 ${
+                      className={`p-4 rounded-xl border flex items-center justify-between gap-4 transition-all duration-300 ${
                         isTop1
-                          ? "bg-gradient-to-r from-red-950/40 via-gray-900 to-gray-900/90 border-red-500/50 shadow-[0_0_20px_rgba(239,68,68,0.15)]"
+                          ? "bg-gradient-to-r from-red-950/40 via-[#0c1017] to-[#0c1017]/90 border-red-500/50 shadow-[0_0_20px_rgba(239,68,68,0.15)]"
                           : isTop2
-                          ? "bg-gradient-to-r from-orange-950/30 via-gray-900 to-gray-900/90 border-orange-500/40"
+                          ? "bg-gradient-to-r from-orange-950/30 via-[#0c1017] to-[#0c1017]/90 border-orange-500/40"
                           : isTop3
-                          ? "bg-gradient-to-r from-yellow-950/20 via-gray-900 to-gray-900/90 border-yellow-500/30"
-                          : "bg-gray-900/60 border-gray-800/80 hover:border-gray-700"
+                          ? "bg-gradient-to-r from-yellow-950/20 via-[#0c1017] to-[#0c1017]/90 border-yellow-500/30"
+                          : "bg-black/30 border-white/10 hover:border-white/20"
                       }`}
                     >
                       {/* Left: Rank Badge + Brawler Avatar + Info */}

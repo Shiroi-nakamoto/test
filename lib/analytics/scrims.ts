@@ -1,0 +1,635 @@
+import { supabase } from "@/lib/supabaseClient";
+import { getTeamFromTags, getAllTeams, Team } from "@/lib/teams";
+import brawlersData from "@/data/brawlers.json";
+
+export interface ScrimGame {
+  id: number;
+  gameNumber: number;
+  resultTeam1: string; // 'victory' | 'defeat' | 'draw'
+  resultTeam2: string;
+  t1Picks: { id: number | null; name: string; banId: number | null; banName: string }[];
+  t2Picks: { id: number | null; name: string; banId: number | null; banName: string }[];
+}
+
+export interface ScrimSet {
+  setId: string;
+  map: string;
+  mapId?: number;
+  mode: string;
+  time: string;
+  scoreT1: number;
+  scoreT2: number;
+  winner: 1 | 2 | 0; // 1 = T1, 2 = T2, 0 = draw
+  games: ScrimGame[];
+}
+
+export interface ScrimMatchup {
+  id: string;
+  date: string;
+  time: string;
+  team1Name: string;
+  team1Logo: string;
+  team2Name: string;
+  team2Logo: string;
+  scoreT1: number; // Sets won by team 1
+  scoreT2: number; // Sets won by team 2
+  sets: ScrimSet[];
+  predictedGlobalBans: { id: number; name: string }[];
+  gbStatus: "bans" | "no_gb" | "not_enough_sets";
+}
+
+export interface ScrimsFilterParams {
+  team?: string;
+  region?: string;
+  days?: number;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface MostActiveTeam {
+  name: string;
+  logo: string;
+  sets: number;
+  wins: number;
+  losses: number;
+}
+
+export interface ModeCount {
+  mode: string;
+  label: string;
+  iconUrl: string;
+  count: number;
+}
+
+export interface ScrimsDashboardData {
+  matchups: ScrimMatchup[];
+  mostActive: MostActiveTeam[];
+  modesPlayed: ModeCount[];
+  totalSets: number;
+  totalTeams: number;
+  totalMatchups: number;
+}
+
+export const MODE_CONFIG: Record<string, { label: string; iconUrl: string }> = {
+  brawlBall: {
+    label: "Brawl Ball",
+    iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000005.png",
+  },
+  brawlball: {
+    label: "Brawl Ball",
+    iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000005.png",
+  },
+  hotZone: {
+    label: "Hot Zone",
+    iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000017.png",
+  },
+  hotzone: {
+    label: "Hot Zone",
+    iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000017.png",
+  },
+  knockout: {
+    label: "Knockout",
+    iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000020.png",
+  },
+  heist: {
+    label: "Heist",
+    iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000002.png",
+  },
+  bounty: {
+    label: "Bounty",
+    iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000003.png",
+  },
+  gemGrab: {
+    label: "Gem Grab",
+    iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000000.png",
+  },
+  gemgrab: {
+    label: "Gem Grab",
+    iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000000.png",
+  },
+};
+
+/**
+ * Obtiene y agrupa todas las scrims por enfrentamientos (Matchups) y sets
+ */
+export async function getScrimsDashboardData(
+  params: ScrimsFilterParams = {}
+): Promise<ScrimsDashboardData> {
+  const allTeams = getAllTeams();
+
+  // Tier S y Tier A únicamente
+  const tierSAOnlyTeams = new Set<string>();
+  allTeams.forEach((t) => {
+    if (t.tier === "S" || t.tier === "A") {
+      tierSAOnlyTeams.add(t.name.toUpperCase());
+    }
+  });
+
+  let query = supabase
+    .from("DATABS")
+    .select(
+      "id, match_hash, set_id, set_game_number, set_total_games, set_score, is_decisive_game, date, time, map, map_id, mode, type, result_team1, result_team2, team1_name, team2_name, team1_player1_tag, team1_player2_tag, team1_player3_tag, team2_player1_tag, team2_player2_tag, team2_player3_tag, team1_player1_brawler, team1_player1_brawler_id, team1_player1_ban, team1_player1_ban_id, team1_player2_brawler, team1_player2_brawler_id, team1_player2_ban, team1_player2_ban_id, team1_player3_brawler, team1_player3_brawler_id, team1_player3_ban, team1_player3_ban_id, team2_player1_brawler, team2_player1_brawler_id, team2_player1_ban, team2_player1_ban_id, team2_player2_brawler, team2_player2_brawler_id, team2_player2_ban, team2_player2_ban_id, team2_player3_brawler, team2_player3_brawler_id, team2_player3_ban, team2_player3_ban_id, average_region_team1, average_region_team2"
+    )
+    .eq("type", "scrim")
+    .order("date", { ascending: false })
+    .order("time", { ascending: true });
+
+  if (params.startDate || params.endDate) {
+    if (params.startDate) query = query.gte("date", params.startDate);
+    if (params.endDate) query = query.lte("date", params.endDate);
+  } else if (typeof params.days === "number" && params.days > 0) {
+    const d = new Date();
+    d.setDate(d.getDate() - params.days);
+    query = query.gte("date", d.toISOString().split("T")[0]);
+  }
+
+  // Descargar bloques de scrims
+  const PAGE_SIZE = 1000;
+  let allRows: any[] = [];
+  let page = 0;
+  let hasMore = true;
+
+  while (hasMore && page < 6) {
+    const { data, error } = await query.range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+    if (error || !data) break;
+    allRows.push(...data);
+    hasMore = data.length === PAGE_SIZE;
+    page++;
+  }
+
+  // Helper para resolver el nombre de un equipo usando sheet.json (requiriendo al menos 2 jugadores del equipo)
+  const resolveTeam = (tags: string[], fallbackName: string) => {
+    const t = getTeamFromTags(tags, 2);
+    if (t && t !== "UKN" && t !== "?") return t;
+    if (
+      fallbackName &&
+      fallbackName.toLowerCase() !== "unknown" &&
+      fallbackName !== "?" &&
+      fallbackName !== "UKN"
+    ) {
+      return fallbackName;
+    }
+    return "UKN";
+  };
+
+  const getLogo = (teamName: string) => {
+    if (!teamName || teamName === "UKN" || teamName === "?") return "/team/default.png";
+    const found = allTeams.find((t) => t.name.toLowerCase() === teamName.toLowerCase());
+    if (found && found.logoUrl) return found.logoUrl;
+    return `/team/${teamName.toLowerCase().replace(/\s+/g, "_")}.png`;
+  };
+
+  // 1. Filtrar por región si aplica
+  if (params.region && params.region.toUpperCase() !== "ALL") {
+    const reg = params.region.toUpperCase();
+    allRows = allRows.filter((r) => {
+      const r1 = (r.average_region_team1 || "").toUpperCase();
+      const r2 = (r.average_region_team2 || "").toUpperCase();
+      return r1 === reg || r2 === reg;
+    });
+  }
+
+  // 2. Agrupar filas en Sets (por set_id) y DESCARTAR juegos sin bans
+  const setsMap = new Map<string, any[]>();
+  for (const row of allRows) {
+    if (!row.set_id) continue;
+
+    // REGLA: Los games sueltos sin draft/bans NO se consideran scrim competitiva
+    const hasAnyBan = !!(
+      row.team1_player1_ban ||
+      row.team1_player2_ban ||
+      row.team1_player3_ban ||
+      row.team2_player1_ban ||
+      row.team2_player2_ban ||
+      row.team2_player3_ban ||
+      row.team1_player1_ban_id ||
+      row.team2_player1_ban_id
+    );
+
+    if (!hasAnyBan) {
+      continue;
+    }
+
+    if (!setsMap.has(row.set_id)) {
+      setsMap.set(row.set_id, []);
+    }
+    setsMap.get(row.set_id)!.push(row);
+  }
+
+  // 3. Procesar cada set
+  interface ProcessedSet {
+    setId: string;
+    date: string;
+    time: string;
+    map: string;
+    mapId?: number;
+    mode: string;
+    t1Name: string;
+    t2Name: string;
+    scoreT1: number;
+    scoreT2: number;
+    winner: 1 | 2 | 0;
+    games: ScrimGame[];
+    allPicksAndBans: Set<string>;
+  }
+
+  const processedSets: ProcessedSet[] = [];
+
+  for (const [setId, games] of setsMap.entries()) {
+    games.sort((a, b) => (a.set_game_number || 0) - (b.set_game_number || 0) || a.id - b.id);
+
+    const first = games[0];
+    const t1Tags = [first.team1_player1_tag, first.team1_player2_tag, first.team1_player3_tag].filter(Boolean);
+    const t2Tags = [first.team2_player1_tag, first.team2_player2_tag, first.team2_player3_tag].filter(Boolean);
+
+    const t1Name = resolveTeam(t1Tags, first.team1_name);
+    const t2Name = resolveTeam(t2Tags, first.team2_name);
+
+    // Solo scrims donde AMBOS equipos sean válidos, no sean "?" y sean Tier A o Tier S
+    const t1Upper = t1Name.toUpperCase();
+    const t2Upper = t2Name.toUpperCase();
+    if (
+      t1Name === "UKN" ||
+      t2Name === "UKN" ||
+      t1Name === "?" ||
+      t2Name === "?" ||
+      !tierSAOnlyTeams.has(t1Upper) ||
+      !tierSAOnlyTeams.has(t2Upper)
+    ) {
+      continue;
+    }
+
+    let winsT1 = 0;
+    let winsT2 = 0;
+    const gameList: ScrimGame[] = [];
+    const setPicksBans = new Set<string>();
+
+    for (const g of games) {
+      // BO3: primero a 2 victorias. Si ya alguien tenía 2, ignorar cualquier partida extra
+      if (winsT1 >= 2 || winsT2 >= 2) {
+        continue;
+      }
+
+      const t1Won = g.result_team1 === "victory";
+      const t2Won = g.result_team2 === "victory";
+
+      if (t1Won) winsT1++;
+      else if (t2Won) winsT2++;
+
+      const t1P = [
+        {
+          id: g.team1_player1_brawler_id ? parseInt(g.team1_player1_brawler_id, 10) : null,
+          name: g.team1_player1_brawler || "",
+          banId: g.team1_player1_ban_id ? parseInt(g.team1_player1_ban_id, 10) : null,
+          banName: g.team1_player1_ban || "",
+        },
+        {
+          id: g.team1_player2_brawler_id ? parseInt(g.team1_player2_brawler_id, 10) : null,
+          name: g.team1_player2_brawler || "",
+          banId: g.team1_player2_ban_id ? parseInt(g.team1_player2_ban_id, 10) : null,
+          banName: g.team1_player2_ban || "",
+        },
+        {
+          id: g.team1_player3_brawler_id ? parseInt(g.team1_player3_brawler_id, 10) : null,
+          name: g.team1_player3_brawler || "",
+          banId: g.team1_player3_ban_id ? parseInt(g.team1_player3_ban_id, 10) : null,
+          banName: g.team1_player3_ban || "",
+        },
+      ];
+
+      const t2P = [
+        {
+          id: g.team2_player1_brawler_id ? parseInt(g.team2_player1_brawler_id, 10) : null,
+          name: g.team2_player1_brawler || "",
+          banId: g.team2_player1_ban_id ? parseInt(g.team2_player1_ban_id, 10) : null,
+          banName: g.team2_player1_ban || "",
+        },
+        {
+          id: g.team2_player2_brawler_id ? parseInt(g.team2_player2_brawler_id, 10) : null,
+          name: g.team2_player2_brawler || "",
+          banId: g.team2_player2_ban_id ? parseInt(g.team2_player2_ban_id, 10) : null,
+          banName: g.team2_player2_ban || "",
+        },
+        {
+          id: g.team2_player3_brawler_id ? parseInt(g.team2_player3_brawler_id, 10) : null,
+          name: g.team2_player3_brawler || "",
+          banId: g.team2_player3_ban_id ? parseInt(g.team2_player3_ban_id, 10) : null,
+          banName: g.team2_player3_ban || "",
+        },
+      ];
+
+      [...t1P, ...t2P].forEach((item) => {
+        if (item.name) setPicksBans.add(item.name.toUpperCase());
+        if (item.banName) setPicksBans.add(item.banName.toUpperCase());
+      });
+
+      gameList.push({
+        id: g.id,
+        gameNumber: g.set_game_number || gameList.length + 1,
+        resultTeam1: g.result_team1 || "draw",
+        resultTeam2: g.result_team2 || "draw",
+        t1Picks: t1P,
+        t2Picks: t2P,
+      });
+    }
+
+    // Un set competitivo válido debe haber tenido juegos
+    if (gameList.length === 0) continue;
+
+    const winner = winsT1 > winsT2 ? 1 : winsT2 > winsT1 ? 2 : 0;
+
+    processedSets.push({
+      setId,
+      date: first.date,
+      time: first.time || "00:00:00",
+      map: first.map,
+      mapId: first.map_id,
+      mode: first.mode,
+      t1Name,
+      t2Name,
+      scoreT1: winsT1,
+      scoreT2: winsT2,
+      winner,
+      games: gameList,
+      allPicksAndBans: setPicksBans,
+    });
+  }
+
+  // 4. Calcular el Meta de Top 15 Brawlers para cada fecha considerando ESE DÍA Y LOS 4 DÍAS ANTERIORES (5 días en total)
+  // De esta forma la muestra es representativa y precisa para cada momento histórico.
+  const dateTop15Meta = new Map<string, { id: number; name: string }[]>();
+
+  // Acumular conteos por fecha individual
+  const dateBrawlerCounts = new Map<string, Map<string, { id: number; name: string; count: number }>>();
+  for (const r of allRows) {
+    if (!r.date) continue;
+    if (!dateBrawlerCounts.has(r.date)) {
+      dateBrawlerCounts.set(r.date, new Map());
+    }
+    const dayMap = dateBrawlerCounts.get(r.date)!;
+    const bList = [
+      { id: r.team1_player1_brawler_id, name: r.team1_player1_brawler },
+      { id: r.team1_player2_brawler_id, name: r.team1_player2_brawler },
+      { id: r.team1_player3_brawler_id, name: r.team1_player3_brawler },
+      { id: r.team2_player1_brawler_id, name: r.team2_player1_brawler },
+      { id: r.team2_player2_brawler_id, name: r.team2_player2_brawler },
+      { id: r.team2_player3_brawler_id, name: r.team2_player3_brawler },
+    ];
+    for (const b of bList) {
+      if (!b.name) continue;
+      const key = b.name.toUpperCase();
+      if (!dayMap.has(key)) {
+        dayMap.set(key, {
+          id: b.id ? parseInt(b.id, 10) : 0,
+          name: key,
+          count: 0,
+        });
+      }
+      dayMap.get(key)!.count++;
+    }
+  }
+
+  // Helper para sumar conteos de la fecha dt y los 4 días anteriores
+  const uniqueDates = Array.from(dateBrawlerCounts.keys());
+  for (const targetDate of uniqueDates) {
+    const targetDt = new Date(targetDate);
+    const windowCounts = new Map<string, { id: number; name: string; count: number }>();
+
+    // Ventana de 5 días: targetDate y 4 días anteriores
+    for (let offset = 0; offset <= 4; offset++) {
+      const d = new Date(targetDt);
+      d.setDate(d.getDate() - offset);
+      const dateStr = d.toISOString().split("T")[0];
+
+      if (dateBrawlerCounts.has(dateStr)) {
+        const dayMap = dateBrawlerCounts.get(dateStr)!;
+        for (const [key, val] of dayMap.entries()) {
+          if (!windowCounts.has(key)) {
+            windowCounts.set(key, { id: val.id, name: val.name, count: 0 });
+          }
+          windowCounts.get(key)!.count += val.count;
+        }
+      }
+    }
+
+    const sorted15 = Array.from(windowCounts.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 15)
+      .map((x) => ({ id: x.id, name: x.name }));
+
+    dateTop15Meta.set(targetDate, sorted15);
+  }
+
+  // 5. Agrupar sets en sesiones de Scrim (Matchups)
+  processedSets.sort((a, b) => {
+    if (a.date !== b.date) return b.date.localeCompare(a.date);
+    return a.time.localeCompare(b.time);
+  });
+
+  const timeToMinutes = (t: string) => {
+    if (!t) return 0;
+    const [h, m] = t.split(":").map(Number);
+    return (h || 0) * 60 + (m || 0);
+  };
+
+  const areSameTeams = (a1: string, a2: string, b1: string, b2: string) => {
+    return (a1 === b1 && a2 === b2) || (a1 === b2 && a2 === b1);
+  };
+
+  const scrimSessions: ProcessedSet[][] = [];
+  const visited = new Set<string>();
+
+  for (let i = 0; i < processedSets.length; i++) {
+    const setA = processedSets[i];
+    if (visited.has(setA.setId)) continue;
+
+    const session: ProcessedSet[] = [setA];
+    visited.add(setA.setId);
+    let lastTime = timeToMinutes(setA.time);
+
+    for (let j = i + 1; j < processedSets.length; j++) {
+      const setB = processedSets[j];
+      if (visited.has(setB.setId)) continue;
+      if (setB.date !== setA.date) break;
+
+      if (areSameTeams(setA.t1Name, setA.t2Name, setB.t1Name, setB.t2Name)) {
+        const curTime = timeToMinutes(setB.time);
+        if (Math.abs(curTime - lastTime) <= 45 || curTime < lastTime) {
+          session.push(setB);
+          visited.add(setB.setId);
+          lastTime = curTime;
+        }
+      }
+    }
+
+    scrimSessions.push(session);
+  }
+
+  // 6. Construir los ScrimMatchups finales
+  const matchups: ScrimMatchup[] = [];
+
+  for (let idx = 0; idx < scrimSessions.length; idx++) {
+    const session = scrimSessions[idx];
+    const firstSet = session[0];
+
+    const team1 = firstSet.t1Name;
+    const team2 = firstSet.t2Name;
+
+    let totalScoreT1 = 0;
+    let totalScoreT2 = 0;
+    const sessionPicksAndBans = new Set<string>();
+
+    const normalizedSets: ScrimSet[] = session.map((st) => {
+      st.allPicksAndBans.forEach((b) => sessionPicksAndBans.add(b));
+
+      const isSwapped = st.t1Name === team2 && st.t2Name === team1;
+
+      const scoreT1 = isSwapped ? st.scoreT2 : st.scoreT1;
+      const scoreT2 = isSwapped ? st.scoreT1 : st.scoreT2;
+
+      let setWinner: 1 | 2 | 0 = 0;
+      if (scoreT1 > scoreT2) {
+        setWinner = 1;
+        totalScoreT1++;
+      } else if (scoreT2 > scoreT1) {
+        setWinner = 2;
+        totalScoreT2++;
+      }
+
+      const adaptedGames: ScrimGame[] = st.games.map((g) => ({
+        id: g.id,
+        gameNumber: g.gameNumber,
+        resultTeam1: isSwapped ? g.resultTeam2 : g.resultTeam1,
+        resultTeam2: isSwapped ? g.resultTeam1 : g.resultTeam2,
+        t1Picks: isSwapped ? g.t2Picks : g.t1Picks,
+        t2Picks: isSwapped ? g.t1Picks : g.t2Picks,
+      }));
+
+      return {
+        setId: st.setId,
+        map: st.map,
+        mapId: st.mapId,
+        mode: st.mode,
+        time: st.time,
+        scoreT1,
+        scoreT2,
+        winner: setWinner,
+        games: adaptedGames,
+      };
+    });
+
+    // PREDICCIÓN DE GLOBAL BANS:
+    // Reglas:
+    // 1. NO intentar adivinar Global Bans si hay 4 o menos sets (sets <= 4): gbStatus = 'not_enough_sets'.
+    // 2. Se toma el Top 15 del meta de ESE día (GLOBAL).
+    // 3. Los que no se hayan ni pickeado ni baneado en NINGÚN set son los Global Bans (hasta 4).
+    // 4. Si se jugó o baneó TODO el top 15: gbStatus = 'no_gb'.
+    let predictedGlobalBans: { id: number; name: string }[] = [];
+    let gbStatus: "bans" | "no_gb" | "not_enough_sets" = "not_enough_sets";
+
+    if (normalizedSets.length > 4) {
+      const dayTop15 = dateTop15Meta.get(firstSet.date) || [];
+      predictedGlobalBans = dayTop15
+        .filter((b) => !sessionPicksAndBans.has(b.name.toUpperCase()))
+        .slice(0, 4);
+
+      gbStatus = predictedGlobalBans.length > 0 ? "bans" : "no_gb";
+    }
+
+    matchups.push({
+      id: `${firstSet.date}-${team1}-${team2}-${idx}`,
+      date: firstSet.date,
+      time: firstSet.time,
+      team1Name: team1,
+      team1Logo: getLogo(team1),
+      team2Name: team2,
+      team2Logo: getLogo(team2),
+      scoreT1: totalScoreT1,
+      scoreT2: totalScoreT2,
+      sets: normalizedSets,
+      predictedGlobalBans,
+      gbStatus,
+    });
+  }
+
+  // Filtrar si el usuario seleccionó un equipo
+  let filteredMatchups = matchups;
+  if (params.team && params.team.toUpperCase() !== "ALL") {
+    const sel = params.team.toUpperCase();
+    filteredMatchups = matchups.filter(
+      (m) => m.team1Name.toUpperCase() === sel || m.team2Name.toUpperCase() === sel
+    );
+  }
+
+  filteredMatchups.sort((a, b) => {
+    if (a.date !== b.date) return b.date.localeCompare(a.date);
+    return b.time.localeCompare(a.time);
+  });
+
+  // 7. Calcular Most Active y Modes Played
+  const activeTeamsMap = new Map<string, { sets: number; wins: number; losses: number }>();
+  const modesMap = new Map<string, number>();
+  let totalSetsCount = 0;
+
+  for (const m of filteredMatchups) {
+    for (const s of m.sets) {
+      totalSetsCount++;
+      const mMode = s.mode || "other";
+      modesMap.set(mMode, (modesMap.get(mMode) || 0) + 1);
+
+      if (m.team1Name && m.team1Name !== "UKN") {
+        if (!activeTeamsMap.has(m.team1Name)) {
+          activeTeamsMap.set(m.team1Name, { sets: 0, wins: 0, losses: 0 });
+        }
+        const st = activeTeamsMap.get(m.team1Name)!;
+        st.sets++;
+        if (s.winner === 1) st.wins++;
+        else if (s.winner === 2) st.losses++;
+      }
+
+      if (m.team2Name && m.team2Name !== "UKN") {
+        if (!activeTeamsMap.has(m.team2Name)) {
+          activeTeamsMap.set(m.team2Name, { sets: 0, wins: 0, losses: 0 });
+        }
+        const st = activeTeamsMap.get(m.team2Name)!;
+        st.sets++;
+        if (s.winner === 2) st.wins++;
+        else if (s.winner === 1) st.losses++;
+      }
+    }
+  }
+
+  const mostActive: MostActiveTeam[] = Array.from(activeTeamsMap.entries())
+    .map(([name, stat]) => ({
+      name,
+      logo: getLogo(name),
+      sets: stat.sets,
+      wins: stat.wins,
+      losses: stat.losses,
+    }))
+    .sort((a, b) => b.sets - a.sets || b.wins - a.wins);
+
+  const modesPlayed: ModeCount[] = Array.from(modesMap.entries())
+    .map(([mode, count]) => {
+      const cfg = MODE_CONFIG[mode] || {
+        label: mode.charAt(0).toUpperCase() + mode.slice(1),
+        iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000000.png",
+      };
+      return {
+        mode,
+        label: cfg.label,
+        iconUrl: cfg.iconUrl,
+        count,
+      };
+    })
+    .sort((a, b) => b.count - a.count);
+
+  return {
+    matchups: filteredMatchups,
+    mostActive,
+    modesPlayed,
+    totalSets: totalSetsCount,
+    totalTeams: activeTeamsMap.size,
+    totalMatchups: filteredMatchups.length,
+  };
+}

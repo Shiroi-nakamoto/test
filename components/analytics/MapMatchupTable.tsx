@@ -78,7 +78,7 @@ export default function MapMatchupTable({
   }
 
   return (
-    <div className="space-y-1 flex flex-col h-full">
+    <div className="flex flex-col h-full justify-between">
       {title && (
         <div className="mb-2">
           <h3 className="text-sm font-bold text-gray-300 uppercase tracking-wider">{title}</h3>
