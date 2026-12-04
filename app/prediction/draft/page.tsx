@@ -1,162 +1,544 @@
 // app/prediction/draft/page.tsx
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
-  Sparkles,
-  Ban,
+  Users,
+  MapPin,
+  Loader2,
+  ChevronDown,
+  Search,
+  Check,
+  X as XIcon,
+  Calendar,
+  RefreshCw,
+  SlidersHorizontal,
+  Plus,
   Swords,
   Shield,
-  Layers,
-  Calendar,
-  Users,
-  Trophy,
-  Loader2,
-  RefreshCw,
-  Zap,
+  TrendingUp,
 } from "lucide-react";
-
 import { Team, getAllTeams, REGIONS } from "@/lib/teams";
-import { getAllBrawlers, SimpleBrawler, getBrawlerById } from "@/lib/brawlers";
+import { getAllBrawlers, SimpleBrawler } from "@/lib/brawlers";
 import { getAvailableMaps } from "@/lib/analytics/calculations";
+import { useAnalyticsFilters } from "@/context/AnalyticsContext";
 import type { Map as MapType } from "@/types/brawlers";
-
 import TeamSelector from "@/components/analytics/TeamSelector";
-import MapSelector from "@/components/analytics/MapSelector";
-import TimeRangeControl, {
-  TimeRangeValue,
-} from "@/components/analytics/TimeRangeControl";
 import BrawlerSelectModal from "@/components/analytics/BrawlerSelectModal";
-
+import { TimeRangeValue } from "@/components/analytics/TimeRangeControl";
 import {
-  calculateDraftRecommendations,
+  analyzeDraftState,
+  DraftAnalysisResult,
+  DraftPhase,
+  DraftSide,
   DraftRecommendation,
+  RecommendationTag,
+  getPickOrderNumbers,
 } from "@/lib/analytics/draftAssistant";
 
-const DEFAULT_TIME_RANGE: TimeRangeValue = {
-  mode: "days",
-  days: "30",
-  startDate: "",
-  endDate: "",
-};
+/**
+ * Icono vectorial limpio y monocromático de Ban (mismo diseño que Global Bans Predict).
+ */
+function CustomBanIcon({
+  className = "w-4 h-4 text-white/70",
+}: {
+  className?: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="9" />
+      <line x1="5.6" y1="5.6" x2="18.4" y2="18.4" />
+    </svg>
+  );
+}
 
-function daysFromRange(range: TimeRangeValue): number | undefined {
-  if (range.mode !== "days") return undefined;
-  const n = parseInt(range.days, 10);
-  return n > 0 ? n : undefined;
+function BrawlerImage({
+  id,
+  name,
+  className = "",
+}: {
+  id: number;
+  name: string;
+  className?: string;
+}) {
+  return (
+    <img
+      src={`/brawlers/${id}.png`}
+      alt={name}
+      className={`object-contain ${className}`}
+      onError={(e) => {
+        e.currentTarget.src = "/brawlers/default.png";
+      }}
+    />
+  );
+}
+
+/**
+ * Selector compacto de Mapa con buscador y preview debajo (igual que Global Bans Predict),
+ * respetando los mapas configurados en Settings (Comp).
+ */
+function CompactMapPicker({
+  maps,
+  selectedMap,
+  onSelectMap,
+}: {
+  maps: MapType[];
+  selectedMap: MapType | null;
+  onSelectMap: (map: MapType | null) => void;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const portalRootRef = useRef<HTMLDivElement | null>(null);
+  const [dropdownStyle, setDropdownStyle] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const el = document.createElement("div");
+    portalRootRef.current = el;
+    document.body.appendChild(el);
+    return () => {
+      if (el.parentNode) el.parentNode.removeChild(el);
+      portalRootRef.current = null;
+    };
+  }, []);
+
+  const openDropdown = () => {
+    if (buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setDropdownStyle({
+        top: rect.bottom + window.scrollY,
+        left: rect.left + window.scrollX,
+        width: Math.max(rect.width, 260),
+      });
+      setIsOpen(true);
+    }
+  };
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Node;
+      if (
+        buttonRef.current &&
+        !buttonRef.current.contains(target) &&
+        portalRootRef.current &&
+        !portalRootRef.current.contains(target)
+      ) {
+        setIsOpen(false);
+        setSearchTerm("");
+      }
+    }
+    if (isOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isOpen]);
+
+  const filtered = useMemo(() => {
+    if (!searchTerm.trim()) return maps;
+    const q = searchTerm.toLowerCase();
+    return maps.filter(
+      (m) =>
+        m.name.toLowerCase().includes(q) ||
+        (m.mode && m.mode.toLowerCase().includes(q))
+    );
+  }, [maps, searchTerm]);
+
+  return (
+    <div className="flex flex-col gap-1.5 w-full">
+      <div className="relative w-full">
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={() => (isOpen ? setIsOpen(false) : openDropdown())}
+          className={`flex items-center justify-between w-full h-9 px-3 rounded-xl border text-left transition-all ${
+            selectedMap
+              ? "bg-[#0c1017] border-white/15 text-white hover:border-white/25"
+              : "bg-black/40 border-white/10 text-gray-400 hover:border-white/20"
+          }`}
+        >
+          <div className="flex items-center gap-2 truncate">
+            <span className="text-xs font-bold truncate">
+              {selectedMap ? selectedMap.name : "All Maps"}
+            </span>
+            {selectedMap?.mode && (
+              <span className="text-[9px] font-black uppercase tracking-wider text-gray-400 px-1.5 py-0.5 rounded bg-white/5 shrink-0">
+                {selectedMap.mode}
+              </span>
+            )}
+          </div>
+          <ChevronDown
+            className={`w-3.5 h-3.5 text-gray-400 shrink-0 transition-transform ${
+              isOpen ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+
+        {isOpen &&
+          portalRootRef.current &&
+          dropdownStyle &&
+          createPortal(
+            <div
+              style={{
+                position: "absolute",
+                top: dropdownStyle.top,
+                left: dropdownStyle.left,
+                width: dropdownStyle.width,
+                zIndex: 2147483647,
+              }}
+            >
+              <div className="mt-1.5 rounded-xl bg-[#0d1117] border border-white/10 shadow-2xl overflow-hidden">
+                <div className="p-2 border-b border-white/10 bg-gray-900/90 flex items-center gap-1.5">
+                  <Search className="w-3.5 h-3.5 text-gray-400 ml-1 shrink-0" />
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search map or mode..."
+                    className="w-full bg-transparent text-xs text-white placeholder-gray-500 focus:outline-none"
+                    autoFocus
+                  />
+                </div>
+
+                <div className="max-h-60 overflow-y-auto p-1 space-y-0.5 custom-scrollbar">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectMap(null);
+                      setIsOpen(false);
+                      setSearchTerm("");
+                    }}
+                    className={`flex items-center justify-between w-full px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                      !selectedMap
+                        ? "bg-primary/20 text-primary border border-primary/30"
+                        : "text-gray-400 hover:bg-white/5 hover:text-white"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="w-5 h-5 rounded overflow-hidden bg-black shrink-0 border border-white/10">
+                        <img
+                          src="/maps/all.png"
+                          alt="All Maps"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <span>All Maps</span>
+                    </div>
+                    {!selectedMap && (
+                      <Check className="w-3.5 h-3.5 text-primary ml-1" />
+                    )}
+                  </button>
+
+                  {filtered.map((map) => {
+                    const isSelected = selectedMap?.id === map.id;
+                    return (
+                      <button
+                        key={map.id || map.name}
+                        type="button"
+                        onClick={() => {
+                          onSelectMap(map);
+                          setIsOpen(false);
+                          setSearchTerm("");
+                        }}
+                        className={`flex items-center justify-between w-full px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                          isSelected
+                            ? "bg-primary/20 text-primary border border-primary/30"
+                            : "text-gray-300 hover:bg-white/5 hover:text-white"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <div className="w-5 h-5 rounded overflow-hidden bg-black shrink-0 border border-white/10">
+                            <img
+                              src={map.imageUrl || `/maps/${map.id}.png`}
+                              alt={map.name}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src =
+                                  "/maps/default.jpg";
+                              }}
+                            />
+                          </div>
+                          <span className="truncate">{map.name}</span>
+                          {map.mode && (
+                            <span className="text-[9px] text-gray-500 uppercase">
+                              ({map.mode})
+                            </span>
+                          )}
+                        </div>
+                        {isSelected && (
+                          <Check className="w-3.5 h-3.5 text-primary ml-1 shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>,
+            portalRootRef.current
+          )}
+      </div>
+
+      {/* Preview compacta del mapa */}
+      <div className="relative w-full h-16 rounded-xl overflow-hidden border border-white/10 bg-black/40 flex items-center justify-center shadow-inner group">
+        <img
+          src={
+            selectedMap
+              ? selectedMap.imageUrl || `/maps/${selectedMap.id}.png`
+              : "/maps/all.png"
+          }
+          alt={selectedMap ? selectedMap.name : "All Maps"}
+          className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform"
+          onError={(e) => {
+            (e.target as HTMLImageElement).src = "/maps/default.jpg";
+          }}
+        />
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-2.5 py-1 flex items-center justify-between">
+          <span className="text-[10px] font-black text-white uppercase tracking-wider truncate">
+            {selectedMap ? selectedMap.name : "All Maps"}
+          </span>
+          {selectedMap?.mode && (
+            <span className="text-[9px] font-bold text-primary uppercase">
+              {selectedMap.mode}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function getTagBadgeStyle(tag: RecommendationTag): string {
+  switch (tag) {
+    case "BAN UNLOCKED":
+      return "bg-emerald-500/20 text-emerald-300 border-emerald-500/30";
+    case "LAST PICK COUNTER":
+    case "HARD COUNTER":
+      return "bg-red-500/20 text-red-300 border-red-500/30";
+    case "SAFE FP":
+      return "bg-sky-500/20 text-sky-300 border-sky-500/30";
+    case "TRIO COMP":
+      return "bg-purple-500/20 text-purple-300 border-purple-500/30";
+    case "DENY PICK":
+    case "DENY FP":
+      return "bg-amber-500/20 text-amber-300 border-amber-500/30";
+    case "TARGET BAN":
+    case "META MUST-BAN":
+    case "ANTI-LOCAL":
+      return "bg-red-500/20 text-red-300 border-red-500/30";
+    case "RISING META":
+      return "bg-primary/20 text-primary border-primary/30";
+    case "HIGH RISK":
+      return "bg-orange-500/20 text-orange-300 border-orange-500/30";
+    default:
+      return "bg-white/10 text-gray-300 border-white/15";
+  }
 }
 
 export default function DraftAssistantPage() {
-  const [teams, setTeams] = useState<Team[]>([]);
-  const [maps, setMaps] = useState<MapType[]>([]);
-  const [allBrawlers, setAllBrawlers] = useState<SimpleBrawler[]>([]);
+  const { hiddenMaps } = useAnalyticsFilters();
 
-  // Selection Inputs
+  // Reference Data
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [allMaps, setAllMaps] = useState<MapType[]>([]);
+  const [allBrawlers, setAllBrawlers] = useState<SimpleBrawler[]>([]);
+  const [isInitializing, setIsInitializing] = useState(true);
+
+  // Console Parameters (Default 7D as requested for daily fresh meta)
   const [localTeam, setLocalTeam] = useState<Team | null>(null);
   const [opponentTeam, setOpponentTeam] = useState<Team | null>(null);
   const [region, setRegion] = useState<string>("ALL");
   const [selectedMap, setSelectedMap] = useState<MapType | null>(null);
-  const [timeRange, setTimeRange] = useState<TimeRangeValue>(DEFAULT_TIME_RANGE);
+  const [draftSide, setDraftSide] = useState<DraftSide>("FP");
+  const [phase, setPhase] = useState<DraftPhase>("picks");
+  const [viewMode, setViewMode] = useState<"local" | "enemy">("local");
 
-  // Bans Slots
-  const [localBans, setLocalBans] = useState<(number | null)[]>([null, null, null]);
-  const [globalBans, setGlobalBans] = useState<(number | null)[]>([null, null, null, null]);
-  const [enemyBans, setEnemyBans] = useState<(number | null)[]>([null, null, null]);
+  const [timeRange, setTimeRange] = useState<TimeRangeValue>({
+    mode: "days",
+    days: "7",
+    startDate: new Date(Date.now() - 7 * 86400000).toISOString().split("T")[0],
+    endDate: new Date().toISOString().split("T")[0],
+  });
 
-  // Draft Picks Slots
-  const [localPicks, setLocalPicks] = useState<(number | null)[]>([null, null, null]);
-  const [enemyPicks, setEnemyPicks] = useState<(number | null)[]>([null, null, null]);
+  // Draft Board State
+  const [globalBans, setGlobalBans] = useState<(number | null)[]>([
+    null,
+    null,
+    null,
+    null,
+  ]);
+  const [localBans, setLocalBans] = useState<(number | null)[]>([
+    null,
+    null,
+    null,
+  ]);
+  const [enemyBans, setEnemyBans] = useState<(number | null)[]>([
+    null,
+    null,
+    null,
+  ]);
+  const [localPicks, setLocalPicks] = useState<(number | null)[]>([
+    null,
+    null,
+    null,
+  ]);
+  const [enemyPicks, setEnemyPicks] = useState<(number | null)[]>([
+    null,
+    null,
+    null,
+  ]);
 
-  // Interactive Turn state
-  const [interactiveMode, setInteractiveMode] = useState(false);
-  const [currentPickStep, setCurrentPickStep] = useState<number>(0); // 0 to 5
-
-  // Calculations & Output
-  const [recommendations, setRecommendations] = useState<DraftRecommendation[]>([]);
-  const [totalAnalyzed, setTotalAnalyzed] = useState<number>(94);
-  const [isCalculating, setIsCalculating] = useState(false);
-  const [isInitializing, setIsInitializing] = useState(true);
+  // Analysis Output
+  const [analysis, setAnalysis] = useState<DraftAnalysisResult | null>(null);
+  const [isCalculating, setIsCalculating] = useState<boolean>(false);
 
   // Modal State
   const [modalConfig, setModalConfig] = useState<{
     isOpen: boolean;
-    title: string;
     targetType: "localBan" | "globalBan" | "enemyBan" | "localPick" | "enemyPick";
     index: number;
+    title: string;
     currentSelectedId: number | null;
   }>({
     isOpen: false,
-    title: "",
-    targetType: "localBan",
+    targetType: "localPick",
     index: 0,
+    title: "",
     currentSelectedId: null,
   });
 
-  // 1. Initial Load
+  // Respect Competitive Maps setting from Settings (hiddenMaps stores map.id strings)
+  const availableCompMaps = useMemo(() => {
+    return allMaps.filter((m) => !hiddenMaps.includes(m.id.toString()));
+  }, [allMaps, hiddenMaps]);
+
+  // If the selected map is hidden by Settings once loaded, switch to first visible map
+  useEffect(() => {
+    if (
+      selectedMap &&
+      availableCompMaps.length > 0 &&
+      hiddenMaps.includes(selectedMap.id.toString())
+    ) {
+      setSelectedMap(availableCompMaps[0]);
+    }
+  }, [hiddenMaps, availableCompMaps, selectedMap]);
+
+  // Init
   useEffect(() => {
     async function init() {
-      setIsInitializing(true);
-      const availableTeams = getAllTeams();
-      const availableMaps = await getAvailableMaps();
-      const brawlerList = getAllBrawlers();
+      try {
+        const [loadedTeams, loadedMaps] = await Promise.all([
+          getAllTeams(),
+          getAvailableMaps(),
+        ]);
+        const brawlers = getAllBrawlers();
+        setTeams(loadedTeams);
+        setAllMaps(loadedMaps);
+        setAllBrawlers(brawlers);
 
-      setTeams(availableTeams);
-      setMaps(availableMaps);
-      setAllBrawlers(brawlerList);
+        // Set sensible defaults
+        const defLocal =
+          loadedTeams.find(
+            (t) =>
+              t.name.toUpperCase() === "TH" ||
+              t.name.toUpperCase() === "TEAM HERETICS"
+          ) || loadedTeams[0];
+        const defOpp =
+          loadedTeams.find(
+            (t) =>
+              t.name.toUpperCase() === "TTM" ||
+              t.name.toUpperCase() === "HMB" ||
+              t.name.toUpperCase() === "SK"
+          ) || loadedTeams[1];
 
-      if (availableTeams.length >= 2) {
-        setLocalTeam(availableTeams[0]);
-        setOpponentTeam(availableTeams[1]);
-      } else if (availableTeams.length > 0) {
-        setLocalTeam(availableTeams[0]);
+        if (defLocal) setLocalTeam(defLocal);
+        if (defOpp) setOpponentTeam(defOpp);
+
+        if (loadedMaps.length > 0) {
+          const compList = loadedMaps.filter(
+            (m) => !hiddenMaps.includes(m.id.toString())
+          );
+          const firstMap =
+            compList.find((m) => m.name.toLowerCase().includes("hard rock")) ||
+            compList[0] ||
+            loadedMaps[0];
+          setSelectedMap(firstMap);
+        }
+      } catch (e) {
+        console.error("Error initializing Draft Assistant", e);
+      } finally {
+        setIsInitializing(false);
       }
-
-      if (availableMaps.length > 0) {
-        setSelectedMap(availableMaps[0]);
-      }
-
-      setIsInitializing(false);
     }
     init();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 2. Run Recommendation Analysis
-  const runDraftAnalysis = useCallback(async () => {
-    if (!localTeam || !opponentTeam) return;
+  // Recompute whenever any filter, phase, side, or draft slot changes
+  // (Instant in-memory recalc for ban/pick/side/phase changes thanks to context cache!)
+  useEffect(() => {
+    if (isInitializing) return;
+    let active = true;
 
-    setIsCalculating(true);
-    try {
-      const timeParams = {
-        days: daysFromRange(timeRange),
-        startDate: timeRange.mode === "custom" ? timeRange.startDate : undefined,
-        endDate: timeRange.mode === "custom" ? timeRange.endDate : undefined,
-      };
+    async function runAnalysis() {
+      setIsCalculating(true);
+      try {
+        const timeParams =
+          timeRange.mode === "custom"
+            ? { startDate: timeRange.startDate, endDate: timeRange.endDate }
+            : { days: Number(timeRange.days) };
 
-      const result = await calculateDraftRecommendations({
-        localTeam,
-        opponentTeam,
-        region,
-        mapName: selectedMap?.name || "all",
-        timeParams,
-        localBans,
-        globalBans,
-        enemyBans,
-        localPicks,
-        enemyPicks,
-      });
+        const res = await analyzeDraftState({
+          localTeam,
+          opponentTeam,
+          region,
+          mapName: selectedMap?.name || "all",
+          dataSource: "all",
+          draftSide,
+          phase,
+          timeParams,
+          localBans,
+          globalBans,
+          enemyBans,
+          localPicks,
+          enemyPicks,
+        });
 
-      setRecommendations(result.recommendations);
-      setTotalAnalyzed(result.totalAnalyzed);
-    } catch (err) {
-      console.error("Draft Assistant calculation error:", err);
-    } finally {
-      setIsCalculating(false);
+        if (active) {
+          setAnalysis(res);
+        }
+      } catch (err) {
+        console.error("Draft analysis failed", err);
+      } finally {
+        if (active) setIsCalculating(false);
+      }
     }
+
+    runAnalysis();
+    return () => {
+      active = false;
+    };
   }, [
+    isInitializing,
     localTeam,
     opponentTeam,
     region,
     selectedMap,
+    draftSide,
+    phase,
     timeRange,
     localBans,
     globalBans,
@@ -165,26 +547,28 @@ export default function DraftAssistantPage() {
     enemyPicks,
   ]);
 
-  useEffect(() => {
-    if (!isInitializing && localTeam && opponentTeam) {
-      runDraftAnalysis();
-    }
-  }, [isInitializing, runDraftAnalysis]);
+  const brawlerById = useMemo(() => {
+    const map = new Map<number, SimpleBrawler>();
+    allBrawlers.forEach((b) => map.set(b.id, b));
+    return map;
+  }, [allBrawlers]);
 
-  // Set of all currently selected brawlers (for disabling in modal)
-  const allUsedBrawlerIds = new Set<number>();
-  const collectUsed = (arr: (number | null)[]) => {
-    arr.forEach((id) => {
-      if (id !== null && id > 0) allUsedBrawlerIds.add(id);
+  const allUsedBrawlerIds = useMemo(() => {
+    const set = new Set<number>();
+    [
+      ...globalBans,
+      ...localBans,
+      ...enemyBans,
+      ...localPicks,
+      ...enemyPicks,
+    ].forEach((id) => {
+      if (id && id > 0) set.add(id);
     });
-  };
-  collectUsed(localBans);
-  collectUsed(globalBans);
-  collectUsed(enemyBans);
-  collectUsed(localPicks);
-  collectUsed(enemyPicks);
+    return set;
+  }, [globalBans, localBans, enemyBans, localPicks, enemyPicks]);
 
-  // Slot Click Handlers
+  const pickOrders = useMemo(() => getPickOrderNumbers(draftSide), [draftSide]);
+
   const openModalForSlot = (
     targetType: "localBan" | "globalBan" | "enemyBan" | "localPick" | "enemyPick",
     index: number,
@@ -193,595 +577,1069 @@ export default function DraftAssistantPage() {
   ) => {
     setModalConfig({
       isOpen: true,
-      title,
       targetType,
       index,
+      title,
       currentSelectedId,
     });
   };
 
-  const handleModalSelect = (selectedId: number | null) => {
-    const { targetType, index } = modalConfig;
-
+  const assignToSlot = (
+    targetType: "localBan" | "globalBan" | "enemyBan" | "localPick" | "enemyPick",
+    index: number,
+    brawlerId: number | null
+  ) => {
     if (targetType === "localBan") {
-      const next = [...localBans];
-      next[index] = selectedId;
-      setLocalBans(next);
+      setLocalBans((prev) => {
+        const next = [...prev];
+        next[index] = brawlerId;
+        return next;
+      });
     } else if (targetType === "globalBan") {
-      const next = [...globalBans];
-      next[index] = selectedId;
-      setGlobalBans(next);
+      setGlobalBans((prev) => {
+        const next = [...prev];
+        next[index] = brawlerId;
+        return next;
+      });
     } else if (targetType === "enemyBan") {
-      const next = [...enemyBans];
-      next[index] = selectedId;
-      setEnemyBans(next);
+      setEnemyBans((prev) => {
+        const next = [...prev];
+        next[index] = brawlerId;
+        return next;
+      });
     } else if (targetType === "localPick") {
-      const next = [...localPicks];
-      next[index] = selectedId;
-      setLocalPicks(next);
+      setLocalPicks((prev) => {
+        const next = [...prev];
+        next[index] = brawlerId;
+        return next;
+      });
     } else if (targetType === "enemyPick") {
-      const next = [...enemyPicks];
-      next[index] = selectedId;
-      setEnemyPicks(next);
+      setEnemyPicks((prev) => {
+        const next = [...prev];
+        next[index] = brawlerId;
+        return next;
+      });
     }
   };
 
-  // Quick Clear All (Preserves Global Bans)
-  const handleResetDraft = () => {
+  // 1-Click Quick Assign from Recommendation Card
+  const handleQuickAssign = (brawlerId: number) => {
+    if (phase === "bans") {
+      if (viewMode === "local") {
+        const idx = localBans.findIndex((x) => !x);
+        if (idx !== -1) assignToSlot("localBan", idx, brawlerId);
+      } else {
+        const idx = enemyBans.findIndex((x) => !x);
+        if (idx !== -1) assignToSlot("enemyBan", idx, brawlerId);
+      }
+    } else {
+      if (viewMode === "local") {
+        const idx = localPicks.findIndex((x) => !x);
+        if (idx !== -1) assignToSlot("localPick", idx, brawlerId);
+      } else {
+        const idx = enemyPicks.findIndex((x) => !x);
+        if (idx !== -1) assignToSlot("enemyPick", idx, brawlerId);
+      }
+    }
+  };
+
+  const canQuickAssign = useMemo(() => {
+    if (phase === "bans") {
+      return viewMode === "local"
+        ? localBans.some((x) => !x)
+        : enemyBans.some((x) => !x);
+    }
+    return viewMode === "local"
+      ? localPicks.some((x) => !x)
+      : enemyPicks.some((x) => !x);
+  }, [phase, viewMode, localBans, enemyBans, localPicks, enemyPicks]);
+
+  const handleResetMapDraft = () => {
     setLocalBans([null, null, null]);
     setEnemyBans([null, null, null]);
     setLocalPicks([null, null, null]);
     setEnemyPicks([null, null, null]);
   };
 
+  const handleClearEverything = () => {
+    setGlobalBans([null, null, null, null]);
+    handleResetMapDraft();
+  };
+
+  const activeList: DraftRecommendation[] = useMemo(() => {
+    if (!analysis) return [];
+    if (phase === "bans") {
+      return viewMode === "local"
+        ? analysis.localBanRecs
+        : analysis.enemyBanRecs;
+    }
+    return viewMode === "local"
+      ? analysis.localPickRecs
+      : analysis.enemyPickRecs;
+  }, [analysis, phase, viewMode]);
+
+  const localName = localTeam?.name || "LOCAL";
+  const enemyName = opponentTeam?.name || "OPPONENT";
+
   if (isInitializing) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[500px] text-gray-400 gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-red-500" />
-        <p className="text-sm font-semibold">Loading Draft Assistant...</p>
+      <div className="flex flex-col items-center justify-center min-h-[450px] text-gray-400 gap-3">
+        <Loader2 className="w-7 h-7 animate-spin text-primary" />
+        <p className="text-xs font-bold uppercase tracking-wider">
+          Loading Draft Assistant...
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 pb-12 animate-in fade-in duration-500 max-w-[1600px] mx-auto p-2 sm:p-4">
+    <div className="w-full space-y-4 animate-in fade-in duration-500">
       {/* ============================================================ */}
-      {/* HEADER CONTROL BAR (Teams, Region, Map, Time Range)           */}
+      {/* 1. HEADER                                                    */}
       {/* ============================================================ */}
-      <div className="bg-[#0c1017]/70 border border-white/10 rounded-xl p-4 sm:p-6 backdrop-blur-xl shadow-xl space-y-4 relative z-50">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* 1. Local Team */}
-          <div>
-            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5 text-red-400" />
-              Your Team (Local)
-            </label>
+      <div>
+        <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white flex items-center gap-2">
+          <span className="text-primary">Draft</span> Assistant
+        </h1>
+      </div>
+
+      {/* ============================================================ */}
+      {/* 2. MAIN LAYOUT: CONSOLE (LEFT) | BOARD + RECS (RIGHT)        */}
+      {/* ============================================================ */}
+      <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] xl:grid-cols-[440px_1fr] gap-5 items-start">
+        {/* ============ LEFT COLUMN: FILTERS CONSOLE ============ */}
+        <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl p-5 shadow-xl space-y-4">
+          <div className="border-b border-white/10 pb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 text-white/70" />
+              <span className="text-xs font-black uppercase tracking-wider text-white">
+                Filters
+              </span>
+            </div>
+          </div>
+
+          {/* 1. DRAFT SIDE (FP/LP) & DRAFT PHASE (BANS/PICKS) */}
+          <div className="grid grid-cols-2 gap-3">
+            {/* Side: First Pick (Dark Blue) vs Last Pick (Red) */}
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
+                Your Side
+              </span>
+              <div className="flex rounded-xl p-1 border border-white/10 shadow-inner bg-black/40 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setDraftSide("FP")}
+                  className={`flex-1 py-1.5 text-[10px] font-black rounded-lg transition-all focus:outline-none ${
+                    draftSide === "FP"
+                      ? "bg-blue-950/90 text-blue-300 shadow-lg shadow-blue-950/50 border border-blue-500/50"
+                      : "text-gray-400 hover:text-blue-300"
+                  }`}
+                >
+                  FP (1st)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDraftSide("LP")}
+                  className={`flex-1 py-1.5 text-[10px] font-black rounded-lg transition-all focus:outline-none ${
+                    draftSide === "LP"
+                      ? "bg-red-950/90 text-red-300 shadow-lg shadow-red-950/50 border border-red-500/50"
+                      : "text-gray-400 hover:text-red-300"
+                  }`}
+                >
+                  LP (6th)
+                </button>
+              </div>
+            </div>
+
+            {/* Phase: Bans vs Picks */}
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
+                Draft Phase
+              </span>
+              <div className="flex rounded-xl p-1 border border-white/10 shadow-inner bg-black/40 gap-1">
+                {(
+                  [
+                    { id: "bans", label: "Bans" },
+                    { id: "picks", label: "Picks" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setPhase(opt.id);
+                      setViewMode("local");
+                    }}
+                    className={`flex-1 py-1.5 text-[10px] font-black uppercase rounded-lg transition-all focus:outline-none ${
+                      phase === opt.id
+                        ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
+                        : "text-gray-400 hover:text-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* 2. TIME RANGE (COMPACTO EN UNA SOLA FILA CON CUSTOM AL LADO) */}
+          <div className="space-y-1.5">
+            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
+              Time Range
+            </span>
+            <div className="flex items-center gap-1.5">
+              <div className="flex rounded-xl p-1 border border-white/10 shadow-inner bg-black/40 items-center gap-1 shrink-0">
+                {[
+                  { label: "7D", value: "7" },
+                  { label: "14D", value: "14" },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() =>
+                      setTimeRange({
+                        ...timeRange,
+                        mode: "days",
+                        days: opt.value,
+                      })
+                    }
+                    className={`px-2.5 py-1.5 text-[10px] font-black rounded-lg transition-all focus:outline-none ${
+                      timeRange.mode === "days" && timeRange.days === opt.value
+                        ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
+                        : "text-gray-400 hover:text-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTimeRange({
+                      ...timeRange,
+                      mode: timeRange.mode === "custom" ? "days" : "custom",
+                    })
+                  }
+                  className={`px-2 py-1.5 rounded-lg transition-all flex items-center justify-center focus:outline-none ${
+                    timeRange.mode === "custom"
+                      ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
+                      : "text-gray-400 hover:text-white"
+                  }`}
+                  title="Custom Date Range"
+                >
+                  <Calendar className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {timeRange.mode === "custom" && (
+                <div className="flex-1 min-w-0 flex items-center justify-between rounded-xl px-2 py-1.5 border border-white/10 shadow-inner bg-black/40 gap-1">
+                  <input
+                    type="date"
+                    value={timeRange.startDate}
+                    onChange={(e) =>
+                      setTimeRange({ ...timeRange, startDate: e.target.value })
+                    }
+                    className="text-[10px] text-white font-bold focus:outline-none [color-scheme:dark] w-[94px] bg-transparent"
+                  />
+                  <span className="text-[9px] font-black text-gray-500 shrink-0">
+                    -
+                  </span>
+                  <input
+                    type="date"
+                    value={timeRange.endDate}
+                    onChange={(e) =>
+                      setTimeRange({ ...timeRange, endDate: e.target.value })
+                    }
+                    className="text-[10px] text-white font-bold focus:outline-none [color-scheme:dark] w-[94px] bg-transparent"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 3. REGION DATA */}
+          <div className="space-y-1.5">
+            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
+              Region Data
+            </span>
+            <div className="flex rounded-xl p-1 border border-white/10 shadow-inner bg-black/40 flex-wrap gap-1">
+              {REGIONS.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setRegion(r)}
+                  className={`flex-1 min-w-[50px] py-1.5 text-[10px] font-black rounded-lg transition-all ${
+                    region === r
+                      ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
+                      : "text-gray-400 hover:text-white"
+                  }`}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 4. TEAM LOCAL & TEAM OPPONENT */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-primary" />
+                Team Local
+              </span>
+              {localTeam && (
+                <button
+                  type="button"
+                  onClick={() => setLocalTeam(null)}
+                  className="text-[10px] text-primary hover:underline font-bold"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
             <TeamSelector
               teams={teams}
               selectedTeam={localTeam}
               onSelectTeam={setLocalTeam}
+              variant="compact"
             />
           </div>
 
-          {/* 2. Opponent Team */}
-          <div>
-            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
-              <Swords className="w-3.5 h-3.5 text-purple-400" />
-              Opponent Team
-            </label>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-red-400" />
+                Team Opponent
+              </span>
+              {opponentTeam && (
+                <button
+                  type="button"
+                  onClick={() => setOpponentTeam(null)}
+                  className="text-[10px] text-red-400 hover:underline font-bold"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
             <TeamSelector
               teams={teams}
               selectedTeam={opponentTeam}
               onSelectTeam={setOpponentTeam}
-            />
-          </div>
-
-          {/* 3. Region / Server */}
-          <div>
-            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
-              <Shield className="w-3.5 h-3.5 text-red-400" />
-              Region / Server
-            </label>
-            <select
-              value={region}
-              onChange={(e) => setRegion(e.target.value)}
-              className="w-full h-[56px] px-4 bg-gradient-to-br from-gray-800/60 to-gray-900/60 border border-gray-700/50 rounded-xl text-white font-bold text-sm focus:outline-none focus:border-red-500/60 transition-all cursor-pointer"
-            >
-              {REGIONS.map((r) => (
-                <option key={r} value={r} className="bg-gray-900 text-white">
-                  {r === "ALL" ? "All Regions" : r}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* 4. Match Map */}
-          <div>
-            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-orange-400" />
-              Match Map
-            </label>
-            <MapSelector
-              maps={maps}
-              selectedMap={selectedMap}
-              onSelectMap={setSelectedMap}
               variant="compact"
             />
           </div>
-        </div>
 
-        {/* Bottom Time Range & Reset Controls */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3 border-t border-gray-800/80">
-          <TimeRangeControl value={timeRange} onChange={setTimeRange} />
-
-          <button
-            onClick={handleResetDraft}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700/80 border border-gray-700/50 rounded-xl text-xs font-bold text-gray-300 hover:text-white transition-all ml-auto"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Reset All Bans & Picks
-          </button>
-        </div>
-      </div>
-
-      {/* ============================================================ */}
-      {/* BANS SECTION (Local Bans (3), Global Bans (4), Enemy Bans (3)) */}
-      {/* ============================================================ */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Local Bans (3) */}
-        <div className="bg-[#0c1017]/70 border border-red-500/30 rounded-xl p-4 backdrop-blur-xl shadow-xl flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-3 border-b border-red-500/20 pb-2">
-            <h3 className="text-xs font-black uppercase tracking-wider text-red-400 flex items-center gap-2">
-              <Shield className="w-4 h-4 text-red-400" />
-              Local Bans (3)
-            </h3>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/30">
-              {localTeam?.name || "LOCAL"}
+          {/* 5. MATCH MAP (CON BUSCADOR + PREVIEW SOLO COMP MAPS) */}
+          <div className="space-y-1.5">
+            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-green-400" />
+              Match Map
             </span>
+            <CompactMapPicker
+              maps={availableCompMaps}
+              selectedMap={selectedMap}
+              onSelectMap={setSelectedMap}
+            />
           </div>
 
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            {localBans.map((brawlerId, idx) => {
-              const brawler = brawlerId ? getBrawlerById(brawlerId) : null;
-              return (
-                <button
-                  key={`local-ban-${idx}`}
-                  onClick={() =>
-                    openModalForSlot(
-                      "localBan",
-                      idx,
-                      `Local Ban #${idx + 1} (${localTeam?.name || "LOCAL"})`,
-                      brawlerId
-                    )
-                  }
-                  className={`aspect-square rounded-xl border flex flex-col items-center justify-center p-2 relative overflow-hidden transition-all group ${
-                    brawler
-                      ? "bg-red-900/30 border-red-500/60 shadow-[0_0_15px_rgba(239,68,68,0.2)]"
-                      : "bg-black/40 border-white/10 hover:border-red-500/40 hover:bg-red-500/10"
-                  }`}
-                >
-                  {brawler ? (
-                    <>
-                      <img
-                        src={`/brawlers/${brawler.id}.png`}
-                        alt={brawler.name}
-                        className="w-full h-full object-cover rounded-lg"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src =
-                            "/brawlers/default.png";
-                        }}
-                      />
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-1 text-center">
-                        <span className="text-[9px] font-black uppercase text-white truncate block">
-                          {brawler.name}
-                        </span>
-                      </div>
-                    </>
-                  ) : (
-                    <span className="text-xs font-bold text-gray-400 group-hover:text-gray-300">
-                      Empty
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Global Bans (4) */}
-        <div className="bg-[#0c1017]/70 border border-white/10 rounded-xl p-4 backdrop-blur-xl shadow-xl flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-3 border-b border-white/10 pb-2">
-            <h3 className="text-xs font-black uppercase tracking-wider text-gray-300 flex items-center gap-2">
-              <Ban className="w-4 h-4 text-red-500" />
-              Global Bans (4)
-            </h3>
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-              Banned for both
-            </span>
-          </div>
-
-          <div className="grid grid-cols-4 gap-2 sm:gap-3">
-            {globalBans.map((brawlerId, idx) => {
-              const brawler = brawlerId ? getBrawlerById(brawlerId) : null;
-              return (
-                <button
-                  key={`global-ban-${idx}`}
-                  onClick={() =>
-                    openModalForSlot(
-                      "globalBan",
-                      idx,
-                      `Global Ban #${idx + 1}`,
-                      brawlerId
-                    )
-                  }
-                  className={`aspect-square rounded-xl border flex flex-col items-center justify-center p-2 relative overflow-hidden transition-all group ${
-                    brawler
-                      ? "bg-gray-800 border-red-500/50 shadow-md"
-                      : "bg-black/40 border-white/10 hover:border-gray-500 hover:bg-gray-800/40"
-                  }`}
-                >
-                  {brawler ? (
-                    <>
-                      <img
-                        src={`/brawlers/${brawler.id}.png`}
-                        alt={brawler.name}
-                        className="w-full h-full object-cover rounded-lg"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src =
-                            "/brawlers/default.png";
-                        }}
-                      />
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-1 text-center">
-                        <span className="text-[9px] font-black uppercase text-white truncate block">
-                          {brawler.name}
-                        </span>
-                      </div>
-                    </>
-                  ) : (
-                    <span className="text-xs font-bold text-gray-400 group-hover:text-gray-300">
-                      Empty
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Enemy Bans (3) */}
-        <div className="bg-[#0c1017]/70 border border-purple-500/30 rounded-xl p-4 backdrop-blur-xl shadow-xl flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-3 border-b border-purple-500/20 pb-2">
-            <h3 className="text-xs font-black uppercase tracking-wider text-purple-400 flex items-center gap-2">
-              <Swords className="w-4 h-4 text-purple-400" />
-              Enemy Bans (3)
-            </h3>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
-              {opponentTeam?.name || "ENEMY"}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            {enemyBans.map((brawlerId, idx) => {
-              const brawler = brawlerId ? getBrawlerById(brawlerId) : null;
-              return (
-                <button
-                  key={`enemy-ban-${idx}`}
-                  onClick={() =>
-                    openModalForSlot(
-                      "enemyBan",
-                      idx,
-                      `Enemy Ban #${idx + 1} (${opponentTeam?.name || "ENEMY"})`,
-                      brawlerId
-                    )
-                  }
-                  className={`aspect-square rounded-xl border flex flex-col items-center justify-center p-2 relative overflow-hidden transition-all group ${
-                    brawler
-                      ? "bg-purple-900/30 border-purple-500/60 shadow-[0_0_15px_rgba(168,85,247,0.2)]"
-                      : "bg-black/40 border-white/10 hover:border-purple-500/40 hover:bg-purple-500/10"
-                  }`}
-                >
-                  {brawler ? (
-                    <>
-                      <img
-                        src={`/brawlers/${brawler.id}.png`}
-                        alt={brawler.name}
-                        className="w-full h-full object-cover rounded-lg"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src =
-                            "/brawlers/default.png";
-                        }}
-                      />
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-1 text-center">
-                        <span className="text-[9px] font-black uppercase text-white truncate block">
-                          {brawler.name}
-                        </span>
-                      </div>
-                    </>
-                  ) : (
-                    <span className="text-xs font-bold text-gray-400 group-hover:text-gray-300">
-                      Empty
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* ============================================================ */}
-      {/* BOTTOM SECTION: Left (Draft Picks) | Right (AI Recommendations) */}
-      {/* ============================================================ */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        {/* LEFT COLUMN: DRAFT PICKS (5 Cols on XL) */}
-        <div className="xl:col-span-5 space-y-6">
-          <div className="bg-[#0c1017]/70 border border-white/10 rounded-xl p-6 backdrop-blur-xl shadow-xl space-y-6">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
-              <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-                <Swords className="w-4 h-4 text-red-500" />
-                Draft Picks
-              </h3>
-
-              <button
-                onClick={() => setInteractiveMode((prev) => !prev)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all border ${
-                  interactiveMode
-                    ? "bg-gradient-to-r from-red-600 to-orange-600 text-white border-red-500 shadow-[0_0_15px_rgba(239,68,68,0.3)]"
-                    : "bg-white/5 text-gray-300 border-white/10 hover:text-white"
-                }`}
-              >
-                Interactive Draft
-              </button>
-            </div>
-
-            {/* Local Team Picks */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider text-red-400 flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5" />
-                  {localTeam?.name || "TH"} (Picks)
-                </span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                {localPicks.map((brawlerId, idx) => {
-                  const brawler = brawlerId ? getBrawlerById(brawlerId) : null;
-                  return (
-                    <button
-                      key={`local-pick-${idx}`}
-                      onClick={() =>
-                        openModalForSlot(
-                          "localPick",
-                          idx,
-                          `${localTeam?.name || "LOCAL"} Pick #${idx + 1}`,
-                          brawlerId
-                        )
-                      }
-                      className={`h-36 rounded-xl border flex flex-col items-center justify-center p-2 relative overflow-hidden transition-all group ${
-                        brawler
-                          ? "bg-red-950/40 border-red-500/60 shadow-[0_0_20px_rgba(239,68,68,0.2)]"
-                          : "bg-black/50 border-white/10 hover:border-red-500/50 hover:bg-red-500/10"
-                      }`}
-                    >
-                      {brawler ? (
-                        <>
-                          <img
-                            src={`/brawlers/${brawler.id}.png`}
-                            alt={brawler.name}
-                            className="w-20 h-20 object-cover rounded-lg mb-1"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src =
-                                "/brawlers/default.png";
-                            }}
-                          />
-                          <span className="text-[10px] font-black uppercase text-white tracking-wider truncate max-w-full">
-                            {brawler.name}
-                          </span>
-                        </>
-                      ) : (
-                        <div className="text-center">
-                          <span className="text-xs font-bold text-gray-400 group-hover:text-gray-300 block mb-1">
-                            Empty
-                          </span>
-                          <span className="text-[9px] font-black uppercase tracking-widest text-gray-500">
-                            PICK {idx + 1}
-                          </span>
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Enemy Team Picks */}
-            <div className="space-y-3 pt-4 border-t border-white/10">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
-                  <Swords className="w-3.5 h-3.5" />
-                  {opponentTeam?.name || "HMB"} (Picks)
-                </span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                {enemyPicks.map((brawlerId, idx) => {
-                  const brawler = brawlerId ? getBrawlerById(brawlerId) : null;
-                  return (
-                    <button
-                      key={`enemy-pick-${idx}`}
-                      onClick={() =>
-                        openModalForSlot(
-                          "enemyPick",
-                          idx,
-                          `${opponentTeam?.name || "ENEMY"} Pick #${idx + 1}`,
-                          brawlerId
-                        )
-                      }
-                      className={`h-36 rounded-xl border flex flex-col items-center justify-center p-2 relative overflow-hidden transition-all group ${
-                        brawler
-                          ? "bg-purple-950/40 border-purple-500/60 shadow-[0_0_20px_rgba(168,85,247,0.2)]"
-                          : "bg-black/50 border-white/10 hover:border-purple-500/50 hover:bg-purple-500/10"
-                      }`}
-                    >
-                      {brawler ? (
-                        <>
-                          <img
-                            src={`/brawlers/${brawler.id}.png`}
-                            alt={brawler.name}
-                            className="w-20 h-20 object-cover rounded-lg mb-1"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src =
-                                "/brawlers/default.png";
-                            }}
-                          />
-                          <span className="text-[10px] font-black uppercase text-white tracking-wider truncate max-w-full">
-                            {brawler.name}
-                          </span>
-                        </>
-                      ) : (
-                        <div className="text-center">
-                          <span className="text-xs font-bold text-gray-400 group-hover:text-gray-300 block mb-1">
-                            Empty
-                          </span>
-                          <span className="text-[9px] font-black uppercase tracking-widest text-gray-500">
-                            RIVAL {idx + 1}
-                          </span>
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT COLUMN: AI RECOMMENDATIONS (7 Cols on XL) */}
-        <div className="xl:col-span-7">
-          <div className="bg-[#0c1017]/70 border border-white/10 rounded-xl p-6 backdrop-blur-xl shadow-xl space-y-6 h-full flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4">
-              <div>
-                <h3 className="text-base font-black uppercase tracking-wider text-white flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-red-500" />
-                  AI Recommendations
-                </h3>
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">
-                  Excluding active bans & picks • {totalAnalyzed} Analyzed Brawlers
-                </p>
-              </div>
-
-              {isCalculating && (
-                <div className="flex items-center gap-2 text-xs font-bold text-red-400">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Calculating optimal draft...
-                </div>
-              )}
-            </div>
-
-            {/* Recommendations List */}
-            <div
-              className="space-y-3 flex-1 overflow-y-auto max-h-[680px] min-h-[400px] pr-1 touch-pan-y overscroll-contain"
-              onWheel={(e) => e.stopPropagation()}
+          {/* 6. RESET BUTTONS */}
+          <div className="pt-1 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={handleResetMapDraft}
+              className="h-9 px-3 rounded-xl bg-black/50 hover:bg-white/10 border border-white/10 text-[11px] font-black uppercase tracking-wider text-gray-300 hover:text-white transition-all flex items-center justify-center gap-1.5"
+              title="Reset map bans & picks while keeping Global Bans"
             >
-              {recommendations.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-64 text-gray-400 gap-2">
-                  <Sparkles className="w-8 h-8 opacity-40 text-red-500" />
-                  <p className="text-sm font-semibold">
-                    No recommendations available for current criteria.
-                  </p>
-                </div>
-              ) : (
-                recommendations.slice(0, 30).map((rec) => {
-                  const isTop1 = rec.rank === 1;
-                  const isTop2 = rec.rank === 2;
-                  const isTop3 = rec.rank === 3;
+              <RefreshCw className="w-3.5 h-3.5" />
+              Reset Map
+            </button>
+            <button
+              type="button"
+              onClick={handleClearEverything}
+              className="h-9 px-3 rounded-xl bg-primary hover:bg-primary/90 text-[var(--color-on-primary)] text-[11px] font-black uppercase tracking-wider transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-1.5"
+              title="Reset everything including Global Bans"
+            >
+              Clear All
+            </button>
+          </div>
+        </div>
 
+        {/* ============ RIGHT COLUMN: DRAFT BOARD (TOP) + RECS (BOTTOM) ============ */}
+        <div className="space-y-3 w-full min-w-0">
+          {/* ---------- TOP: COMPACT LIVE DRAFT BOARD ---------- */}
+          <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl p-4 shadow-xl space-y-3">
+            {/* Turn Banner */}
+            <div className="flex items-center gap-2 border-b border-white/10 pb-2.5">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  analysis?.turnInfo.activeActor === "local"
+                    ? "bg-primary animate-pulse"
+                    : analysis?.turnInfo.activeActor === "enemy"
+                    ? "bg-red-500 animate-pulse"
+                    : "bg-emerald-400"
+                }`}
+              />
+              <span className="text-xs font-black uppercase tracking-wider text-white">
+                {analysis?.turnInfo.label || "Draft Board"}
+              </span>
+            </div>
+
+            {/* GLOBAL BANS CENTERED TOP ROW */}
+            <div className="flex flex-col items-center gap-1.5">
+              <div className="flex items-center gap-1.5">
+                <CustomBanIcon className="w-3.5 h-3.5 text-white/60" />
+                <span className="text-[10px] font-black uppercase tracking-widest text-gray-300">
+                  Global Bans
+                </span>
+              </div>
+              <div className="grid grid-cols-4 gap-2 w-full max-w-[340px]">
+                {globalBans.map((bId, idx) => {
+                  const brawler = bId ? brawlerById.get(bId) : null;
                   return (
-                    <div
-                      key={rec.brawlerId}
-                      className={`p-4 rounded-xl border flex items-center justify-between gap-4 transition-all duration-300 ${
-                        isTop1
-                          ? "bg-gradient-to-r from-red-950/40 via-[#0c1017] to-[#0c1017]/90 border-red-500/50 shadow-[0_0_20px_rgba(239,68,68,0.15)]"
-                          : isTop2
-                          ? "bg-gradient-to-r from-orange-950/30 via-[#0c1017] to-[#0c1017]/90 border-orange-500/40"
-                          : isTop3
-                          ? "bg-gradient-to-r from-yellow-950/20 via-[#0c1017] to-[#0c1017]/90 border-yellow-500/30"
-                          : "bg-black/30 border-white/10 hover:border-white/20"
-                      }`}
-                    >
-                      {/* Left: Rank Badge + Brawler Avatar + Info */}
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        {/* Rank Badge */}
-                        <div
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm shrink-0 border ${
-                            isTop1
-                              ? "bg-gradient-to-br from-amber-400 to-yellow-600 text-black border-amber-300 shadow-md"
-                              : isTop2
-                              ? "bg-gradient-to-br from-gray-300 to-gray-500 text-black border-gray-200"
-                              : isTop3
-                              ? "bg-gradient-to-br from-amber-600 to-amber-800 text-white border-amber-500"
-                              : "bg-gray-800 text-gray-400 border-gray-700"
-                          }`}
-                        >
-                          #{rec.rank}
-                        </div>
-
-                        {/* Brawler Icon */}
-                        <div className="w-12 h-12 rounded-2xl overflow-hidden bg-black/50 shrink-0 border border-gray-700/60">
-                          <img
-                            src={`/brawlers/${rec.brawlerId}.png`}
-                            alt={rec.brawlerName}
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src =
-                                "/brawlers/default.png";
-                            }}
+                    <div key={`gban-${idx}`} className="relative group">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openModalForSlot(
+                            "globalBan",
+                            idx,
+                            `Global Ban #${idx + 1}`,
+                            bId
+                          )
+                        }
+                        className={`w-full h-11 rounded-lg border flex items-center justify-center overflow-hidden transition-all ${
+                          brawler
+                            ? "bg-black/70 border-white/20"
+                            : "bg-black/40 border-white/10 hover:border-white/25"
+                        }`}
+                        title={
+                          brawler
+                            ? `Global Ban: ${brawler.name}`
+                            : `Global Ban #${idx + 1}`
+                        }
+                      >
+                        {brawler ? (
+                          <BrawlerImage
+                            id={brawler.id}
+                            name={brawler.name}
+                            className="w-8 h-8 grayscale opacity-80"
                           />
-                        </div>
-
-                        {/* Name & Reason */}
-                        <div className="min-w-0">
-                          <h4 className="text-sm font-black text-white uppercase tracking-wide truncate">
-                            {rec.brawlerName}
-                          </h4>
-                          <p className="text-xs text-gray-300 leading-snug mt-0.5 line-clamp-2">
-                            {rec.reason}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Right: Sub-stats & AI Score Pill */}
-                      <div className="flex items-center gap-4 shrink-0">
-                        <div className="text-right hidden sm:block">
-                          <div className="text-[11px] font-bold text-gray-400">
-                            Pick Rate:{" "}
-                            <span className="text-red-400">
-                              {rec.pickRate}%
-                            </span>
-                          </div>
-                          <div className="text-[11px] font-bold text-gray-400">
-                            Map WR:{" "}
-                            <span className="text-green-400">
-                              {rec.mapWinRate}%
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* AI Score Pill */}
-                        <div className="px-3 py-1.5 rounded-2xl bg-black/60 border border-red-500/40 flex flex-col items-center justify-center min-w-[76px] shadow-[0_0_12px_rgba(239,68,68,0.2)]">
-                          <span className="text-sm font-black text-red-400 leading-none">
-                            {rec.aiScore}
+                        ) : (
+                          <span className="text-[9px] font-black text-gray-600">
+                            G{idx + 1}
                           </span>
-                          <span className="text-[8px] font-extrabold uppercase tracking-widest text-gray-400 leading-none mt-1">
-                            AI SCORE
-                          </span>
-                        </div>
-                      </div>
+                        )}
+                      </button>
+                      {brawler && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            assignToSlot("globalBan", idx, null);
+                          }}
+                          className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-black border border-white/20 text-gray-300 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <XIcon className="w-2.5 h-2.5" />
+                        </button>
+                      )}
                     </div>
                   );
-                })
-              )}
+                })}
+              </div>
             </div>
+
+            {/* 4 VERTICAL COLUMNS: BANS TEAM 1 | PICKS TEAM 1 | PICKS TEAM 2 | BANS TEAM 2 */}
+            <div className="grid grid-cols-2 md:grid-cols-[0.68fr_1.32fr_1.32fr_0.68fr] gap-2.5 items-stretch">
+              {/* COL 1: BANS TEAM 1 (Smaller) */}
+              <div className="rounded-xl bg-black/35 border border-white/10 p-2 flex flex-col gap-1.5">
+                <div className="flex items-center justify-center gap-1 pb-1 border-b border-white/10">
+                  <span className="text-[9px] font-black uppercase tracking-wider text-gray-400 truncate">
+                    Bans {localName}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1.5 flex-1 justify-between">
+                  {localBans.map((bId, idx) => {
+                    const brawler = bId ? brawlerById.get(bId) : null;
+                    const isActiveSlot =
+                      analysis?.turnInfo.activeSlotType === "localBan" &&
+                      analysis?.turnInfo.activeSlotIndex === idx;
+                    return (
+                      <div key={`lban-${idx}`} className="relative group flex-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openModalForSlot(
+                              "localBan",
+                              idx,
+                              `${localName} Ban #${idx + 1}`,
+                              bId
+                            )
+                          }
+                          className={`w-full h-11 rounded-lg border flex items-center justify-center gap-1.5 px-1.5 transition-all ${
+                            brawler
+                              ? "bg-black/65 border-white/20"
+                              : isActiveSlot
+                              ? "bg-primary/10 border-primary/60 animate-pulse"
+                              : "bg-black/30 border-white/10 hover:border-white/25"
+                          }`}
+                        >
+                          {brawler ? (
+                            <>
+                              <BrawlerImage
+                                id={brawler.id}
+                                name={brawler.name}
+                                className="w-7 h-7 grayscale opacity-75 shrink-0"
+                              />
+                              <span className="text-[9px] font-bold text-gray-300 truncate hidden xl:inline">
+                                {brawler.name}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-[10px] font-black text-gray-600">
+                              {idx + 1}
+                            </span>
+                          )}
+                        </button>
+                        {brawler && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              assignToSlot("localBan", idx, null);
+                            }}
+                            className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-black border border-white/20 text-gray-300 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <XIcon className="w-2.5 h-2.5" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* COL 2: PICKS TEAM 1 (Larger) */}
+              <div className="rounded-xl bg-black/40 border border-primary/30 p-2.5 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between pb-1 border-b border-primary/20">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-primary flex items-center gap-1.5 truncate">
+                    <Shield className="w-3.5 h-3.5 shrink-0" />
+                    Picks {localName}
+                  </span>
+                  <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 shrink-0">
+                    {draftSide === "FP" ? "FP" : "LP"}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1.5 flex-1 justify-between">
+                  {localPicks.map((bId, idx) => {
+                    const brawler = bId ? brawlerById.get(bId) : null;
+                    const orderNum = pickOrders.localOrder[idx];
+                    const isActiveSlot =
+                      analysis?.turnInfo.activeSlotType === "localPick" &&
+                      analysis?.turnInfo.activeSlotIndex === idx;
+                    return (
+                      <div key={`lpick-${idx}`} className="relative group flex-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openModalForSlot(
+                              "localPick",
+                              idx,
+                              `${localName} Pick #${orderNum}`,
+                              bId
+                            )
+                          }
+                          className={`w-full h-12 rounded-lg border flex items-center justify-between px-2.5 gap-2 transition-all ${
+                            brawler
+                              ? "bg-primary/10 border-primary/45"
+                              : isActiveSlot
+                              ? "bg-primary/15 border-primary shadow-[0_0_12px_rgba(var(--primary-color),0.25)]"
+                              : "bg-black/35 border-white/10 hover:border-primary/40"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`text-[10px] font-black w-5 text-center shrink-0 ${
+                                isActiveSlot || brawler
+                                  ? "text-primary"
+                                  : "text-gray-500"
+                              }`}
+                            >
+                              #{orderNum}
+                            </span>
+                            {brawler ? (
+                              <>
+                                <BrawlerImage
+                                  id={brawler.id}
+                                  name={brawler.name}
+                                  className="w-9 h-9 shrink-0"
+                                />
+                                <span className="text-xs font-black uppercase text-white truncate">
+                                  {brawler.name}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                                Pick {idx + 1}
+                              </span>
+                            )}
+                          </div>
+                          {!brawler && (orderNum === 1 || orderNum === 6) && (
+                            <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-white/5 text-gray-400">
+                              {orderNum === 1 ? "FP" : "LP"}
+                            </span>
+                          )}
+                        </button>
+                        {brawler && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              assignToSlot("localPick", idx, null);
+                            }}
+                            className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-black border border-white/20 text-gray-300 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <XIcon className="w-2.5 h-2.5" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* COL 3: PICKS TEAM 2 (Larger) */}
+              <div className="rounded-xl bg-black/40 border border-red-500/30 p-2.5 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between pb-1 border-b border-red-500/20">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-red-400 flex items-center gap-1.5 truncate">
+                    <Swords className="w-3.5 h-3.5 shrink-0" />
+                    Picks {enemyName}
+                  </span>
+                  <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-red-500/15 text-red-300 border border-red-500/30 shrink-0">
+                    {draftSide === "FP" ? "LP" : "FP"}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1.5 flex-1 justify-between">
+                  {enemyPicks.map((bId, idx) => {
+                    const brawler = bId ? brawlerById.get(bId) : null;
+                    const orderNum = pickOrders.enemyOrder[idx];
+                    const isActiveSlot =
+                      analysis?.turnInfo.activeSlotType === "enemyPick" &&
+                      analysis?.turnInfo.activeSlotIndex === idx;
+                    return (
+                      <div key={`epick-${idx}`} className="relative group flex-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openModalForSlot(
+                              "enemyPick",
+                              idx,
+                              `${enemyName} Pick #${orderNum}`,
+                              bId
+                            )
+                          }
+                          className={`w-full h-12 rounded-lg border flex items-center justify-between px-2.5 gap-2 transition-all ${
+                            brawler
+                              ? "bg-red-950/30 border-red-500/45"
+                              : isActiveSlot
+                              ? "bg-red-500/15 border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.2)]"
+                              : "bg-black/35 border-white/10 hover:border-red-500/40"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`text-[10px] font-black w-5 text-center shrink-0 ${
+                                isActiveSlot || brawler
+                                  ? "text-red-400"
+                                  : "text-gray-500"
+                              }`}
+                            >
+                              #{orderNum}
+                            </span>
+                            {brawler ? (
+                              <>
+                                <BrawlerImage
+                                  id={brawler.id}
+                                  name={brawler.name}
+                                  className="w-9 h-9 shrink-0"
+                                />
+                                <span className="text-xs font-black uppercase text-white truncate">
+                                  {brawler.name}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                                Pick {idx + 1}
+                              </span>
+                            )}
+                          </div>
+                          {!brawler && (orderNum === 1 || orderNum === 6) && (
+                            <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-white/5 text-gray-400">
+                              {orderNum === 1 ? "FP" : "LP"}
+                            </span>
+                          )}
+                        </button>
+                        {brawler && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              assignToSlot("enemyPick", idx, null);
+                            }}
+                            className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-black border border-white/20 text-gray-300 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <XIcon className="w-2.5 h-2.5" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* COL 4: BANS TEAM 2 (Smaller) */}
+              <div className="rounded-xl bg-black/35 border border-white/10 p-2 flex flex-col gap-1.5">
+                <div className="flex items-center justify-center gap-1 pb-1 border-b border-white/10">
+                  <span className="text-[9px] font-black uppercase tracking-wider text-gray-400 truncate">
+                    Bans {enemyName}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1.5 flex-1 justify-between">
+                  {enemyBans.map((bId, idx) => {
+                    const brawler = bId ? brawlerById.get(bId) : null;
+                    const isActiveSlot =
+                      analysis?.turnInfo.activeSlotType === "enemyBan" &&
+                      analysis?.turnInfo.activeSlotIndex === idx;
+                    return (
+                      <div key={`eban-${idx}`} className="relative group flex-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openModalForSlot(
+                              "enemyBan",
+                              idx,
+                              `${enemyName} Ban #${idx + 1}`,
+                              bId
+                            )
+                          }
+                          className={`w-full h-11 rounded-lg border flex items-center justify-center gap-1.5 px-1.5 transition-all ${
+                            brawler
+                              ? "bg-black/65 border-white/20"
+                              : isActiveSlot
+                              ? "bg-red-500/10 border-red-500/60 animate-pulse"
+                              : "bg-black/30 border-white/10 hover:border-white/25"
+                          }`}
+                        >
+                          {brawler ? (
+                            <>
+                              <BrawlerImage
+                                id={brawler.id}
+                                name={brawler.name}
+                                className="w-7 h-7 grayscale opacity-75 shrink-0"
+                              />
+                              <span className="text-[9px] font-bold text-gray-300 truncate hidden xl:inline">
+                                {brawler.name}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-[10px] font-black text-gray-600">
+                              {idx + 1}
+                            </span>
+                          )}
+                        </button>
+                        {brawler && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              assignToSlot("enemyBan", idx, null);
+                            }}
+                            className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-black border border-white/20 text-gray-300 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <XIcon className="w-2.5 h-2.5" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* LIVE WIN PROBABILITY BAR */}
+            {analysis && (
+              <div className="pt-1 space-y-1.5">
+                <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider">
+                  <span className="text-primary">
+                    {localName} {analysis.winProbability.localWinPct}%
+                  </span>
+                  <span className="text-[9px] font-black uppercase tracking-widest text-gray-400">
+                    MATCHUP %
+                  </span>
+                  <span className="text-red-400">
+                    {analysis.winProbability.enemyWinPct}% {enemyName}
+                  </span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-red-500/35 overflow-hidden border border-white/10 flex">
+                  <div
+                    className="h-full bg-primary transition-all duration-500"
+                    style={{
+                      width: `${analysis.winProbability.localWinPct}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ---------- BOTTOM: RECOMMENDATIONS PANEL (MISMO FORMATO QUE GLOBAL BANS) ---------- */}
+          <div className="space-y-2.5">
+            {/* Header + Tabs (Clearly separates YOUR recs vs ENEMY predictions!) */}
+            <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl px-4 py-2.5 shadow-xl flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {phase === "bans" ? (
+                  <CustomBanIcon className="w-4 h-4 text-white/70 shrink-0" />
+                ) : (
+                  <TrendingUp className="w-4 h-4 text-primary shrink-0" />
+                )}
+                <h2 className="text-sm font-black uppercase tracking-wider text-white">
+                  {phase === "bans"
+                    ? viewMode === "local"
+                      ? `Best Map Bans for ${localName}`
+                      : `Predicted Bans by ${enemyName}`
+                    : viewMode === "local"
+                    ? `Best Picks for ${localName}`
+                    : `Predicted Next Pick by ${enemyName}`}
+                </h2>
+                {isCalculating && (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-primary ml-1" />
+                )}
+              </div>
+
+              {/* Clean View Toggle: Assistant (Local) / Predictor (Opponent) */}
+              <div className="flex rounded-xl p-1 border border-white/10 bg-black/40 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("local")}
+                  className={`px-3 py-1 text-[10px] font-black uppercase rounded-lg transition-all focus:outline-none ${
+                    viewMode === "local"
+                      ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] border border-[var(--filter-active-border)] shadow"
+                      : "text-gray-400 hover:text-white"
+                  }`}
+                >
+                  Assistant ({localName})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("enemy")}
+                  className={`px-3 py-1 text-[10px] font-black uppercase rounded-lg transition-all focus:outline-none ${
+                    viewMode === "enemy"
+                      ? "bg-red-500/20 text-red-300 border border-red-500/40 shadow"
+                      : "text-gray-400 hover:text-white"
+                  }`}
+                >
+                  Predictor ({enemyName})
+                </button>
+              </div>
+            </div>
+
+            {/* 2-COLUMN COMPACT GRID: LEFT (1-9) | RIGHT (10-18) */}
+            {activeList.length > 0 ? (
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 items-start">
+                {[activeList.slice(0, 9), activeList.slice(9, 18)].map(
+                  (colItems, colIdx) => (
+                    <div key={`rec-col-${colIdx}`} className="space-y-1.5">
+                      {colItems.map((rec, rowIdx) => {
+                        const globalIdx = colIdx * 9 + rowIdx;
+                        const isTop1 = globalIdx === 0;
+                        const isTop2 = globalIdx === 1;
+                        const isEnemyView = viewMode === "enemy";
+
+                        return (
+                          <div
+                            key={rec.brawlerId}
+                            className={`relative overflow-hidden rounded-xl border px-3 py-2 shadow-md backdrop-blur-xl transition-all flex items-center justify-between gap-2.5 ${
+                              isTop1 || isTop2
+                                ? isEnemyView
+                                  ? "bg-[#0c1017]/90 border-red-500/40 shadow-red-500/10"
+                                  : "bg-[#0c1017]/90 border-primary/40 shadow-primary/10"
+                                : "bg-[#0c1017]/70 border-white/10 hover:border-white/20"
+                            }`}
+                          >
+                            {/* LEFT: Avatar + Rank/Name + Ultra-compact inline metrics */}
+                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                              <div
+                                className={`w-10 h-10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center p-0.5 border shadow-inner ${
+                                  isTop1 || isTop2
+                                    ? isEnemyView
+                                      ? "bg-red-950/40 border-red-500/50"
+                                      : "bg-primary/15 border-primary/45"
+                                    : "bg-black/50 border-white/10"
+                                }`}
+                              >
+                                <BrawlerImage
+                                  id={rec.brawlerId}
+                                  name={rec.brawlerName}
+                                  className="w-full h-full object-contain drop-shadow"
+                                />
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                {/* Top line: Rank + Name only */}
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <span
+                                    className={`text-[10px] font-black shrink-0 ${
+                                      isTop1 || isTop2
+                                        ? isEnemyView
+                                          ? "text-red-400"
+                                          : "text-primary"
+                                        : "text-gray-500"
+                                    }`}
+                                  >
+                                    #{globalIdx + 1}
+                                  </span>
+                                  <h3 className="text-sm font-black text-white uppercase tracking-tight truncate leading-tight">
+                                    {rec.brawlerName}
+                                  </h3>
+                                </div>
+
+                                {/* Bottom line: Mini inline metrics */}
+                                <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 mt-1 text-[9.5px] font-bold leading-none">
+                                  {phase === "picks" ? (
+                                    <>
+                                      <span className="text-gray-500">
+                                        {rec.vsEnemyWR !== null
+                                          ? "VS "
+                                          : "WR MAP "}
+                                        <span
+                                          className={`font-black ${
+                                            rec.vsEnemyWR !== null
+                                              ? rec.vsEnemyWR >= 52
+                                                ? "text-emerald-400"
+                                                : rec.vsEnemyWR <= 47
+                                                ? "text-red-400"
+                                                : "text-white"
+                                              : "text-emerald-400"
+                                          }`}
+                                        >
+                                          {rec.vsEnemyWR !== null
+                                            ? `${rec.vsEnemyWR.toFixed(1)}%`
+                                            : `${rec.mapWinRate.toFixed(1)}%`}
+                                        </span>
+                                      </span>
+
+                                      {rec.synergyWR !== null && (
+                                        <span className="text-gray-500">
+                                          SYN{" "}
+                                          <span className="font-black text-emerald-400">
+                                            {rec.synergyWR.toFixed(1)}%
+                                          </span>
+                                        </span>
+                                      )}
+
+                                      <span className="text-gray-500">
+                                        {isEnemyView
+                                          ? `${enemyName} PR `
+                                          : `${localName} PR `}
+                                        <span
+                                          className={`font-black ${
+                                            isEnemyView
+                                              ? "text-red-400"
+                                              : "text-yellow-400"
+                                          }`}
+                                        >
+                                          {rec.teamPickRate.toFixed(1)}%
+                                        </span>
+                                      </span>
+
+                                      <span className="text-gray-500">
+                                        PR MAP{" "}
+                                        <span className="font-black text-primary">
+                                          {rec.pickRate.toFixed(1)}%
+                                        </span>
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <span className="text-gray-500">
+                                        {isEnemyView
+                                          ? `${localName} PR `
+                                          : `${enemyName} PR `}
+                                        <span className="font-black text-red-400">
+                                          {rec.teamPickRate.toFixed(1)}%
+                                        </span>
+                                      </span>
+
+                                      <span className="text-gray-500">
+                                        BAN{" "}
+                                        <span className="font-black text-yellow-400">
+                                          {rec.banRate.toFixed(1)}%
+                                        </span>
+                                      </span>
+
+                                      <span className="text-gray-500">
+                                        WR MAP{" "}
+                                        <span className="font-black text-emerald-400">
+                                          {rec.mapWinRate.toFixed(1)}%
+                                        </span>
+                                      </span>
+
+                                      <span className="text-gray-500">
+                                        PR MAP{" "}
+                                        <span className="font-black text-primary">
+                                          {rec.pickRate.toFixed(1)}%
+                                        </span>
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* RIGHT: Compact 1-Click Assign Button */}
+                            <button
+                              type="button"
+                              disabled={!canQuickAssign}
+                              onClick={() => handleQuickAssign(rec.brawlerId)}
+                              className={`h-8 px-2.5 rounded-lg border text-[9.5px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 disabled:opacity-30 disabled:cursor-not-allowed ${
+                                isEnemyView
+                                  ? "bg-red-500/15 hover:bg-red-500/25 border-red-500/40 text-red-300"
+                                  : "bg-primary/15 hover:bg-primary/25 border-primary/40 text-primary"
+                              }`}
+                              title={
+                                phase === "bans"
+                                  ? `Assign to next ${
+                                      isEnemyView ? enemyName : localName
+                                    } Ban slot`
+                                  : `Assign to next ${
+                                      isEnemyView ? enemyName : localName
+                                    } Pick slot`
+                              }
+                            >
+                              <Plus className="w-3 h-3" />
+                              <span>{phase === "bans" ? "Ban" : "Pick"}</span>
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )
+                )}
+              </div>
+            ) : isCalculating ? (
+              <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl p-12 text-center space-y-2">
+                <Loader2 className="w-7 h-7 mx-auto animate-spin text-primary" />
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                  Calculating...
+                </p>
+              </div>
+            ) : (
+              <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl p-12 text-center">
+                <p className="text-xs font-bold text-gray-400">
+                  No data for current filters
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -789,17 +1647,16 @@ export default function DraftAssistantPage() {
       {/* BRAWLER SELECT MODAL */}
       <BrawlerSelectModal
         isOpen={modalConfig.isOpen}
-        onClose={() =>
-          setModalConfig((prev) => ({ ...prev, isOpen: false }))
-        }
+        onClose={() => setModalConfig((prev) => ({ ...prev, isOpen: false }))}
         title={modalConfig.title}
         allBrawlers={allBrawlers}
         disabledBrawlerIds={allUsedBrawlerIds}
         currentSelectedId={modalConfig.currentSelectedId}
-        onSelect={handleModalSelect}
+        onSelect={(brawlerId) => {
+          assignToSlot(modalConfig.targetType, modalConfig.index, brawlerId);
+          setModalConfig((prev) => ({ ...prev, isOpen: false }));
+        }}
       />
     </div>
   );
 }
-
-// update v1.1

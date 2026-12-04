@@ -238,13 +238,10 @@ export default function BrawlersDashboard() {
       {/* Header aligned like Teams Dashboard */}
       <div className="mt-0 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold mb-2">
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary uppercase">
-              Brawler
-            </span>{" "}
-            <span className="text-white uppercase">Data</span>
+          <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white flex items-center gap-2">
+            <span className="text-primary">Brawler</span> Data
           </h1>
-          <p className="text-gray-400 text-sm">
+          <p className="text-xs text-gray-400 mt-0.5">
             Deep dive analytics for individual brawlers
           </p>
         </div>

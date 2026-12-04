@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useCallback } from 'react'
 import { DrawingTool, ElementType, DrawingElement, DrawingStyle, PenStroke, EraserStroke, BrawlerIcon } from '@/types/strategy'
-import { ZoomIn, ZoomOut } from 'lucide-react'
+import { ZoomIn, ZoomOut, RotateCcw } from 'lucide-react'
 
 // Helper to generate IDs
 const generateId = () => Math.random().toString(36).substr(2, 9)
@@ -79,6 +79,7 @@ export default function StrategyCanvas({
     const updateMapDimensions = useCallback((img: HTMLImageElement) => {
         if (!containerRef.current) return
         const { clientWidth, clientHeight } = containerRef.current
+        if (clientWidth <= 0 || clientHeight <= 0) return
 
         // Update canvas size
         if (canvasRef.current) {
@@ -86,7 +87,10 @@ export default function StrategyCanvas({
             canvasRef.current.height = clientHeight
         }
 
-        const scale = Math.min(clientWidth / img.width, clientHeight / img.height)
+        const padding = 16
+        const availW = Math.max(100, clientWidth - padding * 2)
+        const availH = Math.max(100, clientHeight - padding * 2)
+        const scale = Math.min(availW / img.width, availH / img.height)
         const scaledWidth = img.width * scale
         const scaledHeight = img.height * scale
 
@@ -105,7 +109,22 @@ export default function StrategyCanvas({
             if (mapImage) updateMapDimensions(mapImage)
         }
         window.addEventListener('resize', handleResize)
-        return () => window.removeEventListener('resize', handleResize)
+
+        let observer: ResizeObserver | null = null
+        if (containerRef.current && typeof ResizeObserver !== 'undefined') {
+            observer = new ResizeObserver(() => {
+                if (mapImage) updateMapDimensions(mapImage)
+            })
+            observer.observe(containerRef.current)
+        }
+
+        // Trigger once immediately when mapImage or fullscreen changes
+        if (mapImage) updateMapDimensions(mapImage)
+
+        return () => {
+            window.removeEventListener('resize', handleResize)
+            if (observer) observer.disconnect()
+        }
     }, [mapImage, updateMapDimensions, isFullscreen])
 
     // Coordinate Conversion Helpers
@@ -793,8 +812,13 @@ export default function StrategyCanvas({
         return () => window.removeEventListener('keydown', handleKeyDown)
     }, [selectedElementId, elements, onElementsChange])
 
+    const handleResetView = () => {
+        setZoom(1)
+        setPan({ x: 0, y: 0 })
+    }
+
     return (
-        <div ref={containerRef} className={`relative w-full h-full overflow-hidden bg-black/40 rounded-3xl ${isFullscreen ? 'fixed inset-0 z-50 rounded-none' : ''}`}>
+        <div ref={containerRef} className={`relative w-full h-full overflow-hidden bg-black/40 border border-white/10 rounded-xl ${isFullscreen ? 'fixed inset-0 z-50 rounded-none border-0' : ''}`}>
             <canvas
                 ref={canvasRef}
                 className={`block w-full h-full touch-none select-none 
@@ -808,28 +832,39 @@ export default function StrategyCanvas({
             />
 
             {/* Zoom Controls */}
-            <div className={`absolute ${isFullscreen ? 'bottom-8 right-8' : 'bottom-4 right-4'} flex flex-col gap-2 z-[60]`}>
+            <div className={`absolute ${isFullscreen ? 'bottom-8 right-8' : 'bottom-3 right-3'} flex flex-col gap-1.5 z-[60]`}>
                 <button
+                    type="button"
                     onClick={handleZoomIn}
-                    className="p-2 bg-black/60 backdrop-blur-md border border-white/20 rounded-xl text-white hover:bg-white/10 transition-all"
-                    title="Zoom avant"
+                    className="p-2 bg-[#0c1017]/90 backdrop-blur-md border border-white/15 rounded-lg text-gray-300 hover:text-white hover:border-white/30 transition-all"
+                    title="Zoom in"
                 >
-                    <ZoomIn className="w-5 h-5" />
+                    <ZoomIn className="w-4 h-4" />
                 </button>
                 <button
+                    type="button"
                     onClick={handleZoomOut}
-                    className="p-2 bg-black/60 backdrop-blur-md border border-white/20 rounded-xl text-white hover:bg-white/10 transition-all"
-                    title="Zoom arrière"
+                    className="p-2 bg-[#0c1017]/90 backdrop-blur-md border border-white/15 rounded-lg text-gray-300 hover:text-white hover:border-white/30 transition-all"
+                    title="Zoom out"
                 >
-                    <ZoomOut className="w-5 h-5" />
+                    <ZoomOut className="w-4 h-4" />
+                </button>
+                <button
+                    type="button"
+                    onClick={handleResetView}
+                    className="p-2 bg-[#0c1017]/90 backdrop-blur-md border border-white/15 rounded-lg text-gray-300 hover:text-white hover:border-white/30 transition-all"
+                    title="Reset view"
+                >
+                    <RotateCcw className="w-4 h-4" />
                 </button>
             </div>
 
             {isFullscreen && onToggleFullscreen && (
                 <button
+                    type="button"
                     onClick={onToggleFullscreen}
-                    className="absolute top-4 right-4 p-3 backdrop-blur-md border border-white/20 rounded-xl text-white hover:bg-white/10 transition-all z-[60]"
-                    title="Quitter le mode plein écran (Esc)"
+                    className="absolute top-4 right-4 p-2.5 bg-[#0c1017]/90 backdrop-blur-md border border-white/15 rounded-xl text-white hover:bg-white/10 transition-all z-[60]"
+                    title="Exit fullscreen (Esc)"
                 >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

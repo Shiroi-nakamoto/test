@@ -76,7 +76,6 @@ export default function Navbar() {
   const strategyItems = [
     { name: 'Positions', href: '/strategy', icon: <Target className="w-4 h-4" /> },
     { name: 'Grids', href: '/strategy/grille', icon: <Grid3X3 className="w-4 h-4" /> },
-    { name: 'Draft Simulator', href: '/strategy/draft', icon: <Sword className="w-4 h-4" /> },
   ]
 
 

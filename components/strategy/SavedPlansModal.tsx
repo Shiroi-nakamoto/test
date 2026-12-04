@@ -42,7 +42,7 @@ export default function SavedPlansModal({
             URL.revokeObjectURL(url)
         } catch (error) {
             console.error('Error exporting plan:', error)
-            alert('Erreur lors de l\'export du plan')
+            alert('Error exporting plan')
         }
     }
 
@@ -62,7 +62,7 @@ export default function SavedPlansModal({
                     onPlansChange()
                 } catch (error) {
                     console.error('Error importing plan:', error)
-                    alert('Erreur lors de l\'import du plan')
+                    alert('Error importing plan')
                 }
             }
             reader.readAsText(file)
@@ -72,106 +72,110 @@ export default function SavedPlansModal({
 
     return (
         <div
-            className="fixed inset-0 z-[100] backdrop-blur-xl flex items-center justify-center p-4 animate-in fade-in duration-300"
+            className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
             onClick={onClose}
         >
             <div
-                className="w-full max-w-4xl max-h-[80vh] backdrop-blur-md border border-white/20 rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-300"
+                className="w-full max-w-4xl max-h-[80vh] bg-[#0c1017] border border-white/10 rounded-xl shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-200"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header */}
-                <div className="p-6 border-b border-white/20 flex items-center justify-between">
+                <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between bg-black/30">
                     <div>
-                        <h2 className="text-2xl font-black text-white tracking-tight">
-                            PLANS <span className="text-primary">SAUVEGARDÉS</span>
+                        <h2 className="text-lg font-black text-white uppercase tracking-tight">
+                            Saved <span className="text-primary">Plans</span>
                         </h2>
-                        <p className="text-xs text-gray-500 mt-1 font-bold uppercase tracking-widest">
-                            {plans.length} plan{plans.length !== 1 ? 's' : ''} disponible{plans.length !== 1 ? 's' : ''}
+                        <p className="text-[10px] text-gray-400 mt-0.5 font-bold uppercase tracking-widest">
+                            {plans.length} plan{plans.length !== 1 ? 's' : ''} available
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
                         <button
+                            type="button"
                             onClick={handleImport}
-                            className="p-2 rounded-xl bg-primary/20 text-primary hover:bg-primary/30 border border-primary/30 transition-all"
-                            title="Importer un plan"
+                            className="px-3 py-1.5 rounded-xl bg-primary/15 text-primary hover:bg-primary/25 border border-primary/30 transition-all text-xs font-black uppercase flex items-center gap-1.5"
+                            title="Import plan"
                         >
-                            <Upload className="w-5 h-5" />
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>Import</span>
                         </button>
                         <button
+                            type="button"
                             onClick={onClose}
-                            className="p-2 rounded-xl bg-black/20 text-white hover:bg-black/40 border border-white/10 transition-all"
+                            className="p-2 rounded-xl bg-black/40 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10 transition-all"
                         >
-                            <X className="w-5 h-5" />
+                            <X className="w-4 h-4" />
                         </button>
                     </div>
                 </div>
 
                 {/* Plans List */}
-                <div className="flex-1 overflow-y-auto p-6">
+                <div className="flex-1 overflow-y-auto p-5">
                     {plans.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center h-full text-gray-500 gap-4">
-                            <FileText className="w-16 h-16 opacity-20" />
-                            <p className="text-sm">Aucun plan sauvegardé</p>
+                        <div className="flex flex-col items-center justify-center py-16 text-gray-500 gap-3">
+                            <FileText className="w-12 h-12 opacity-25" />
+                            <p className="text-xs font-bold uppercase tracking-wider">No saved plans yet</p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                             {plans.map(plan => (
                                 <div
                                     key={plan.id}
-                                    className="backdrop-blur-sm border border-white/20 rounded-2xl p-4 hover:border-primary/50 transition-all group"
+                                    className="bg-black/40 border border-white/10 rounded-xl p-3.5 hover:border-primary/40 transition-all group"
                                 >
-                                    {/* Thumbnail placeholder */}
-                                    <div className="w-full h-32 bg-black/40 rounded-xl mb-3 flex items-center justify-center overflow-hidden">
+                                    <div className="w-full h-28 bg-black/50 border border-white/5 rounded-lg mb-3 flex items-center justify-center overflow-hidden">
                                         {plan.thumbnail ? (
                                             <img src={plan.thumbnail} alt={plan.name} className="w-full h-full object-cover" />
                                         ) : (
-                                            <FileText className="w-12 h-12 text-gray-700" />
+                                            <FileText className="w-10 h-10 text-gray-700" />
                                         )}
                                     </div>
 
-                                    {/* Plan Info */}
-                                    <h3 className="font-bold text-white mb-1 truncate">{plan.name}</h3>
-                                    <p className="text-xs text-gray-500 mb-1 truncate">{plan.mapName}</p>
-                                    <p className="text-[10px] text-gray-600">
-                                        {new Date(plan.updatedAt).toLocaleDateString('fr-FR', {
+                                    <h3 className="text-sm font-black text-white truncate">{plan.name}</h3>
+                                    <p className="text-[11px] text-primary font-bold truncate mt-0.5">{plan.mapName}</p>
+                                    <p className="text-[10px] text-gray-500 mt-0.5">
+                                        {new Date(plan.updatedAt).toLocaleDateString('en-US', {
                                             day: '2-digit',
                                             month: 'short',
                                             year: 'numeric'
                                         })}
                                     </p>
 
-                                    {/* Actions */}
-                                    <div className="mt-3 flex gap-2">
+                                    <div className="mt-3 flex gap-1.5">
                                         <button
+                                            type="button"
                                             onClick={() => {
                                                 onLoadPlan(plan)
                                                 onClose()
                                             }}
-                                            className="flex-1 px-3 py-2 rounded-lg bg-primary text-[var(--color-on-primary)] text-xs font-bold hover:bg-primary/80 transition-all"
+                                            className="flex-1 px-3 py-1.5 rounded-lg bg-primary text-[var(--color-on-primary)] text-[11px] font-black uppercase hover:bg-primary/90 transition-all"
                                         >
-                                            Charger
+                                            Load
                                         </button>
                                         <button
+                                            type="button"
                                             onClick={() => handleExport(plan.id)}
-                                            className="px-3 py-2 rounded-lg bg-black/20 text-gray-400 hover:text-white hover:bg-black/40 transition-all"
-                                            title="Exporter"
+                                            className="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/10 text-gray-400 hover:text-white hover:bg-white/10 transition-all"
+                                            title="Export"
                                         >
-                                            <Download className="w-4 h-4" />
+                                            <Download className="w-3.5 h-3.5" />
                                         </button>
                                         {confirmDelete === plan.id ? (
                                             <button
+                                                type="button"
                                                 onClick={() => handleDelete(plan.id)}
-                                                className="px-3 py-2 rounded-lg bg-red-500 text-white text-xs font-bold hover:bg-red-600 transition-all"
+                                                className="px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-[10px] font-black uppercase hover:bg-red-500 transition-all"
                                             >
-                                                Confirmer
+                                                Confirm
                                             </button>
                                         ) : (
                                             <button
+                                                type="button"
                                                 onClick={() => setConfirmDelete(plan.id)}
-                                                className="px-3 py-2 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-all"
+                                                className="px-2.5 py-1.5 rounded-lg bg-red-500/15 border border-red-500/30 text-red-400 hover:bg-red-500/25 transition-all"
                                                 title="Delete"
                                             >
-                                                <Trash2 className="w-4 h-4" />
+                                                <Trash2 className="w-3.5 h-3.5" />
                                             </button>
                                         )}
                                     </div>
@@ -184,5 +188,3 @@ export default function SavedPlansModal({
         </div>
     )
 }
-
-// update v1.1

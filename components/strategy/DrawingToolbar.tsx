@@ -12,8 +12,6 @@ import {
     Trash2,
     Save,
     FolderOpen,
-    Download,
-    Upload,
     MousePointer2,
     Hand
 } from 'lucide-react'
@@ -34,14 +32,14 @@ interface DrawingToolbarProps {
 }
 
 const tools = [
-    { id: DrawingTool.SELECT, icon: MousePointer2, label: 'Sélectionner (V)' },
-    { id: DrawingTool.HAND, icon: Hand, label: 'Déplacer (H)' },
-    { id: DrawingTool.PEN, icon: Pen, label: 'Stylo (P)' },
-    { id: DrawingTool.ERASER, icon: Eraser, label: 'Gomme' },
+    { id: DrawingTool.SELECT, icon: MousePointer2, label: 'Select (V)' },
+    { id: DrawingTool.HAND, icon: Hand, label: 'Pan (H)' },
+    { id: DrawingTool.PEN, icon: Pen, label: 'Pen (P)' },
+    { id: DrawingTool.ERASER, icon: Eraser, label: 'Eraser' },
     { id: DrawingTool.RECTANGLE, icon: Square, label: 'Rectangle' },
-    { id: DrawingTool.CIRCLE, icon: Circle, label: 'Cercle' },
-    { id: DrawingTool.LINE, icon: Minus, label: 'Ligne' },
-    { id: DrawingTool.ARROW, icon: ArrowUp, label: 'Flèche' }
+    { id: DrawingTool.CIRCLE, icon: Circle, label: 'Circle' },
+    { id: DrawingTool.LINE, icon: Minus, label: 'Line' },
+    { id: DrawingTool.ARROW, icon: ArrowUp, label: 'Arrow' }
 ]
 
 const colorPresets = [
@@ -72,33 +70,29 @@ export default function DrawingToolbar({
     canRedo
 }: DrawingToolbarProps) {
     return (
-        <div className="flex flex-col gap-4">
-            {/* Tool Selection */}
-            <div className="backdrop-blur-md border border-white/20 rounded-2xl p-3 shadow-xl">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-3 block">
-                    Outils
+        <div className="flex flex-col gap-3">
+            {/* Tools */}
+            <div className="bg-black/40 border border-white/10 rounded-xl p-2.5">
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
+                    Tools
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-4 gap-1.5">
                     {tools.map(tool => {
                         const Icon = tool.icon
                         const isActive = selectedTool === tool.id
                         return (
                             <button
                                 key={tool.id}
+                                type="button"
                                 onClick={() => onToolChange(tool.id)}
-                                className={`
-                  p-3 rounded-xl transition-all duration-200 group relative
-                  ${isActive
-                                        ? 'bg-primary text-[var(--color-on-primary)] shadow-lg shadow-primary/20 border border-primary/50'
-                                        : 'bg-black/20 text-gray-400 hover:text-white hover:bg-black/40 border border-white/10'
-                                    }
-                `}
+                                className={`h-9 rounded-lg transition-all flex items-center justify-center border ${
+                                    isActive
+                                        ? 'bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] border-[var(--filter-active-border)] shadow-md shadow-primary/20'
+                                        : 'bg-black/30 text-gray-400 hover:text-white hover:bg-white/5 border-white/10'
+                                }`}
                                 title={tool.label}
                             >
-                                <Icon className="w-5 h-5 mx-auto" />
-                                <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-[9px] font-bold opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                                    {tool.label}
-                                </span>
+                                <Icon className="w-4 h-4" />
                             </button>
                         )
                     })}
@@ -106,56 +100,63 @@ export default function DrawingToolbar({
             </div>
 
             {/* Color Picker */}
-            <div className="backdrop-blur-md border border-white/20 rounded-2xl p-3 shadow-xl">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-3 block">
-                    Couleur
+            <div className="bg-black/40 border border-white/10 rounded-xl p-2.5">
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
+                    Color
                 </label>
-                <div className="grid grid-cols-5 gap-2 mb-3">
+                <div className="grid grid-cols-5 gap-1.5 mb-2">
                     {colorPresets.map(color => (
                         <button
                             key={color}
+                            type="button"
                             onClick={() => onStyleChange({ color })}
-                            className={`
-                w-10 h-10 rounded-lg transition-all duration-200
-                ${currentStyle.color === color
-                                    ? 'ring-2 ring-primary ring-offset-2 ring-offset-black/40 scale-110'
-                                    : 'hover:scale-105'
-                                }
-              `}
+                            className={`h-7 rounded-lg transition-all border ${
+                                currentStyle.color === color
+                                    ? 'border-white ring-2 ring-primary scale-105'
+                                    : 'border-white/15 hover:scale-105'
+                            }`}
                             style={{ backgroundColor: color }}
                             title={color}
                         />
                     ))}
+                    <label
+                        className="h-7 rounded-lg border border-white/15 bg-black/50 flex items-center justify-center cursor-pointer overflow-hidden hover:border-white/30"
+                        title="Custom color"
+                    >
+                        <input
+                            type="color"
+                            value={currentStyle.color}
+                            onChange={(e) => onStyleChange({ color: e.target.value })}
+                            className="w-8 h-8 cursor-pointer bg-transparent border-0 p-0"
+                        />
+                    </label>
                 </div>
-                <input
-                    type="color"
-                    value={currentStyle.color}
-                    onChange={(e) => onStyleChange({ color: e.target.value })}
-                    className="w-full h-8 rounded-lg cursor-pointer bg-black/40 border border-white/20"
-                />
             </div>
 
             {/* Stroke Width */}
-            <div className="backdrop-blur-md border border-white/20 rounded-2xl p-3 shadow-xl">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-3 block">
-                    Épaisseur
+            <div className="bg-black/40 border border-white/10 rounded-xl p-2.5">
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
+                    Stroke Width
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-1.5">
                     {strokeWidths.map(width => (
                         <button
                             key={width}
+                            type="button"
                             onClick={() => onStyleChange({ strokeWidth: width })}
-                            className={`
-                p-2 rounded-lg transition-all duration-200 flex items-center justify-center
-                ${currentStyle.strokeWidth === width
-                                    ? 'bg-primary text-[var(--color-on-primary)] border border-primary/50'
-                                    : 'bg-black/20 text-gray-400 hover:text-white hover:bg-black/40 border border-white/10'
-                                }
-              `}
+                            className={`h-8 rounded-lg transition-all flex items-center justify-center border ${
+                                currentStyle.strokeWidth === width
+                                    ? 'bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] border-[var(--filter-active-border)]'
+                                    : 'bg-black/30 text-gray-400 hover:text-white hover:bg-white/5 border-white/10'
+                            }`}
+                            title={`${width}px`}
                         >
                             <div
                                 className="rounded-full bg-current"
-                                style={{ width: `${width}px`, height: `${width}px` }}
+                                style={{
+                                    width: `${Math.min(width, 14)}px`,
+                                    height: `${Math.min(width, 14)}px`
+                                }}
                             />
                         </button>
                     ))}
@@ -163,71 +164,74 @@ export default function DrawingToolbar({
             </div>
 
             {/* Actions */}
-            <div className="backdrop-blur-md border border-white/20 rounded-2xl p-3 shadow-xl">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-3 block">
+            <div className="bg-black/40 border border-white/10 rounded-xl p-2.5">
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
                     Actions
                 </label>
-                <div className="flex flex-col gap-2">
-                    <div className="grid grid-cols-2 gap-2">
+                <div className="flex flex-col gap-1.5">
+                    <div className="grid grid-cols-2 gap-1.5">
                         <button
+                            type="button"
                             onClick={onUndo}
                             disabled={!canUndo}
-                            className={`
-                p-2 rounded-lg transition-all duration-200 flex items-center justify-center gap-2
-                ${canUndo
-                                    ? 'bg-black/20 text-white hover:bg-black/40 border border-white/10'
-                                    : 'bg-black/10 text-gray-600 border border-white/5 cursor-not-allowed'
-                                }
-              `}
-                            title="Annuler"
+                            className={`h-8 rounded-lg transition-all flex items-center justify-center gap-1.5 text-[10px] font-black uppercase border ${
+                                canUndo
+                                    ? 'bg-black/40 text-white hover:bg-white/10 border-white/10'
+                                    : 'bg-black/20 text-gray-600 border-white/5 cursor-not-allowed'
+                            }`}
+                            title="Undo"
                         >
-                            <Undo2 className="w-4 h-4" />
+                            <Undo2 className="w-3.5 h-3.5" />
+                            <span>Undo</span>
                         </button>
                         <button
+                            type="button"
                             onClick={onRedo}
                             disabled={!canRedo}
-                            className={`
-                p-2 rounded-lg transition-all duration-200 flex items-center justify-center gap-2
-                ${canRedo
-                                    ? 'bg-black/20 text-white hover:bg-black/40 border border-white/10'
-                                    : 'bg-black/10 text-gray-600 border border-white/5 cursor-not-allowed'
-                                }
-              `}
-                            title="Refaire"
+                            className={`h-8 rounded-lg transition-all flex items-center justify-center gap-1.5 text-[10px] font-black uppercase border ${
+                                canRedo
+                                    ? 'bg-black/40 text-white hover:bg-white/10 border-white/10'
+                                    : 'bg-black/20 text-gray-600 border-white/5 cursor-not-allowed'
+                            }`}
+                            title="Redo"
                         >
-                            <Redo2 className="w-4 h-4" />
+                            <Redo2 className="w-3.5 h-3.5" />
+                            <span>Redo</span>
+                        </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                            type="button"
+                            onClick={onSave}
+                            className="h-8 rounded-lg transition-all flex items-center justify-center gap-1.5 bg-primary hover:bg-primary/90 text-[var(--color-on-primary)] text-[10px] font-black uppercase shadow-md shadow-primary/20"
+                            title="Save Plan"
+                        >
+                            <Save className="w-3.5 h-3.5" />
+                            <span>Save</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onLoad}
+                            className="h-8 rounded-lg transition-all flex items-center justify-center gap-1.5 bg-black/40 text-gray-300 hover:text-white hover:bg-white/10 border border-white/10 text-[10px] font-black uppercase"
+                            title="Load Plan"
+                        >
+                            <FolderOpen className="w-3.5 h-3.5" />
+                            <span>Load</span>
                         </button>
                     </div>
 
                     <button
+                        type="button"
                         onClick={onClear}
-                        className="p-2 rounded-lg transition-all duration-200 flex items-center justify-center gap-2 bg-red-500/20 text-red-400 hover:bg-red-500/30 border border-red-500/30"
-                        title="Effacer tout"
+                        className="h-8 rounded-lg transition-all flex items-center justify-center gap-1.5 bg-red-500/15 text-red-400 hover:bg-red-500/25 border border-red-500/30 text-[10px] font-black uppercase"
+                        title="Clear Canvas"
                     >
-                        <Trash2 className="w-4 h-4" />
-                        <span className="text-xs font-bold">Effacer</span>
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Clear All</span>
                     </button>
-
-                    <div className="grid grid-cols-2 gap-2">
-                        <button
-                            onClick={onSave}
-                            className="p-2 rounded-lg transition-all duration-200 flex items-center justify-center gap-1.5 bg-primary/20 text-primary hover:bg-primary/30 border border-primary/30"
-                            title="Sauvegarder"
-                        >
-                            <Save className="w-4 h-4" />
-                        </button>
-                        <button
-                            onClick={onLoad}
-                            className="p-2 rounded-lg transition-all duration-200 flex items-center justify-center gap-1.5 bg-primary/20 text-primary hover:bg-primary/30 border border-primary/30"
-                            title="Charger"
-                        >
-                            <FolderOpen className="w-4 h-4" />
-                        </button>
-                    </div>
                 </div>
             </div>
         </div>
     )
 }
-
-// update v1.1
