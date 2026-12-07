@@ -16,7 +16,6 @@ import { useAppContext } from '../context/Appcontext'
 import { useAnalyticsFilters } from '@/context/AnalyticsContext'
 import { getAvailableMaps } from '@/lib/analytics/calculations'
 import type { Map } from '@/types/brawlers'
-import ThemeToggle from '../../components/ThemeToggle'
 import { useEffect, useState, useMemo } from 'react'
 import { useAuth } from '@/context/AuthProvider'
 
@@ -356,14 +355,6 @@ export default function SettingsPage() {
               <h2 className="text-xs font-black uppercase tracking-wider text-white">
                 Appearance
               </h2>
-            </div>
-
-            {/* Theme Toggle */}
-            <div className="space-y-2">
-              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
-                Theme
-              </span>
-              <ThemeToggle />
             </div>
 
             {/* Color Scheme */}

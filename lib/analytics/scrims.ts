@@ -125,36 +125,70 @@ export async function getScrimsDashboardData(
     }
   });
 
-  let query = supabase
-    .from("DATABS")
-    .select(
-      "id, match_hash, set_id, set_game_number, set_total_games, set_score, is_decisive_game, date, time, map, map_id, mode, type, result_team1, result_team2, team1_name, team2_name, team1_player1_tag, team1_player2_tag, team1_player3_tag, team2_player1_tag, team2_player2_tag, team2_player3_tag, team1_player1_brawler, team1_player1_brawler_id, team1_player1_ban, team1_player1_ban_id, team1_player2_brawler, team1_player2_brawler_id, team1_player2_ban, team1_player2_ban_id, team1_player3_brawler, team1_player3_brawler_id, team1_player3_ban, team1_player3_ban_id, team2_player1_brawler, team2_player1_brawler_id, team2_player1_ban, team2_player1_ban_id, team2_player2_brawler, team2_player2_brawler_id, team2_player2_ban, team2_player2_ban_id, team2_player3_brawler, team2_player3_brawler_id, team2_player3_ban, team2_player3_ban_id, average_region_team1, average_region_team2"
-    )
-    .eq("type", "scrim")
-    .order("date", { ascending: false })
-    .order("time", { ascending: true });
+  const buildBaseQuery = () => {
+    let q = supabase
+      .from("DATABS")
+      .select(
+        "id, match_hash, set_id, set_game_number, set_total_games, set_score, is_decisive_game, date, time, map, map_id, mode, type, result_team1, result_team2, team1_name, team2_name, team1_player1_tag, team1_player2_tag, team1_player3_tag, team2_player1_tag, team2_player2_tag, team2_player3_tag, team1_player1_brawler, team1_player1_brawler_id, team1_player1_ban, team1_player1_ban_id, team1_player2_brawler, team1_player2_brawler_id, team1_player2_ban, team1_player2_ban_id, team1_player3_brawler, team1_player3_brawler_id, team1_player3_ban, team1_player3_ban_id, team2_player1_brawler, team2_player1_brawler_id, team2_player1_ban, team2_player1_ban_id, team2_player2_brawler, team2_player2_brawler_id, team2_player2_ban, team2_player2_ban_id, team2_player3_brawler, team2_player3_brawler_id, team2_player3_ban, team2_player3_ban_id, average_region_team1, average_region_team2"
+      )
+      .eq("type", "scrim")
+      .not("set_id", "is", null)
+      .neq("average_region_team1", "unknown")
+      .neq("average_region_team2", "unknown")
+      .order("date", { ascending: false })
+      .order("time", { ascending: false })
+      .order("id", { ascending: false });
 
-  if (params.startDate || params.endDate) {
-    if (params.startDate) query = query.gte("date", params.startDate);
-    if (params.endDate) query = query.lte("date", params.endDate);
-  } else if (typeof params.days === "number" && params.days > 0) {
-    const d = new Date();
-    d.setDate(d.getDate() - params.days);
-    query = query.gte("date", d.toISOString().split("T")[0]);
-  }
+    if (params.region && params.region.toUpperCase() !== "ALL") {
+      const reg = params.region.toLowerCase();
+      q = q.or(`average_region_team1.ilike.${reg},average_region_team2.ilike.${reg}`);
+    }
 
-  // Descargar bloques de scrims
+    if (params.startDate || params.endDate) {
+      if (params.startDate) q = q.gte("date", params.startDate);
+      if (params.endDate) q = q.lte("date", params.endDate);
+    } else if (typeof params.days === "number" && params.days > 0) {
+      const d = new Date();
+      d.setDate(d.getDate() - params.days);
+      q = q.gte("date", d.toISOString().split("T")[0]);
+    }
+
+    return q;
+  };
+
+  // Descargar todos los bloques de scrims competitivos en lotes paralelos (hasta 30,000 filas)
   const PAGE_SIZE = 1000;
+  const MAX_PAGES = 30;
+  const BATCH_SIZE = 3;
   let allRows: any[] = [];
   let page = 0;
   let hasMore = true;
 
-  while (hasMore && page < 6) {
-    const { data, error } = await query.range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
-    if (error || !data) break;
-    allRows.push(...data);
-    hasMore = data.length === PAGE_SIZE;
-    page++;
+  while (hasMore && page < MAX_PAGES) {
+    const batchPages: number[] = [];
+    for (let i = 0; i < BATCH_SIZE && page + i < MAX_PAGES; i++) {
+      batchPages.push(page + i);
+    }
+
+    const batchResults = await Promise.all(
+      batchPages.map((p) =>
+        buildBaseQuery().range(p * PAGE_SIZE, (p + 1) * PAGE_SIZE - 1)
+      )
+    );
+
+    for (const res of batchResults) {
+      if (res.error || !res.data) {
+        hasMore = false;
+        break;
+      }
+      allRows.push(...res.data);
+      if (res.data.length < PAGE_SIZE) {
+        hasMore = false;
+        break;
+      }
+    }
+
+    page += batchPages.length;
   }
 
   // Helper para resolver el nombre de un equipo usando sheet.json (requiriendo al menos 2 jugadores del equipo)
