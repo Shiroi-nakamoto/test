@@ -758,9 +758,16 @@
   {
     "NAME": "MELIH",
     "TAG": "Q92PG0RG8",
-    "TIER": "B",
+    "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": "BIG"
+    "TEAM": "MTZ"
+  },
+  {
+    "NAME": "MELIH 2",
+    "TAG": "GLPJRCLYL",
+    "TIER": "A",
+    "REGION": "EMEA",
+    "TEAM": "MTZ"
   },
   {
     "NAME": "",
@@ -1171,9 +1178,9 @@
   {
     "NAME": "Natrix",
     "TAG": "CJ9YRGGC",
-    "TIER": "B",
+    "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": "REV EU"
+    "TEAM": "MTZ"
   },
   {
     "NAME": "ElCarlily",
@@ -1416,16 +1423,30 @@
   {
     "NAME": "COVERZZ",
     "TAG": "2VUG0JU8Y",
-    "TIER": "B",
+    "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": ""
+    "TEAM": "MTZ"
   },
   {
     "NAME": "Coverzz2",
     "TAG": "2CGRU0JLGR",
-    "TIER": "B",
+    "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": ""
+    "TEAM": "MTZ"
+  },
+  {
+    "NAME": "Coverzuwu",
+    "TAG": "8020PQL2JV",
+    "TIER": "A",
+    "REGION": "EMEA",
+    "TEAM": "MTZ"
+  },
+  {
+    "NAME": "Coverzmc",
+    "TAG": "ULLLPUPLQ",
+    "TIER": "A",
+    "REGION": "EMEA",
+    "TEAM": "MTZ"
   },
   {
     "NAME": "SECONDBEST",
@@ -2174,13 +2195,13 @@
     "TAG": "889P9GJ98",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "MT"
+    "TEAM": "?"
   },
   {
     "NAME": "Jungle",
     "TAG": "2GGJ2PYGUQ",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "MT"
+    "TEAM": "?"
   }
 ]

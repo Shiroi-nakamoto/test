@@ -133,8 +133,6 @@ export async function getScrimsDashboardData(
       )
       .eq("type", "scrim")
       .not("set_id", "is", null)
-      .neq("average_region_team1", "unknown")
-      .neq("average_region_team2", "unknown")
       .order("date", { ascending: false })
       .order("time", { ascending: false })
       .order("id", { ascending: false });
@@ -142,6 +140,9 @@ export async function getScrimsDashboardData(
     if (params.region && params.region.toUpperCase() !== "ALL") {
       const reg = params.region.toLowerCase();
       q = q.or(`average_region_team1.ilike.${reg},average_region_team2.ilike.${reg}`);
+    } else {
+      // Excluir solo filas donde AMBOS lados son unknown
+      q = q.or("average_region_team1.neq.unknown,average_region_team2.neq.unknown");
     }
 
     if (params.startDate || params.endDate) {
@@ -279,17 +280,13 @@ export async function getScrimsDashboardData(
     const t1Name = resolveTeam(t1Tags, first.team1_name);
     const t2Name = resolveTeam(t2Tags, first.team2_name);
 
-    // Solo scrims donde AMBOS equipos sean válidos, no sean "?" y sean Tier A o Tier S
+    // Incluir scrims donde AL MENOS UNO de los dos equipos sea Tier S o Tier A
+    // (así entran también scrims de equipos Tier S/A contra rosters mixtos, tryouts o UKN)
     const t1Upper = t1Name.toUpperCase();
     const t2Upper = t2Name.toUpperCase();
-    if (
-      t1Name === "UKN" ||
-      t2Name === "UKN" ||
-      t1Name === "?" ||
-      t2Name === "?" ||
-      !tierSAOnlyTeams.has(t1Upper) ||
-      !tierSAOnlyTeams.has(t2Upper)
-    ) {
+    const t1IsSA = t1Name !== "UKN" && t1Name !== "?" && tierSAOnlyTeams.has(t1Upper);
+    const t2IsSA = t2Name !== "UKN" && t2Name !== "?" && tierSAOnlyTeams.has(t2Upper);
+    if (!t1IsSA && !t2IsSA) {
       continue;
     }
 
@@ -611,7 +608,7 @@ export async function getScrimsDashboardData(
       const mMode = s.mode || "other";
       modesMap.set(mMode, (modesMap.get(mMode) || 0) + 1);
 
-      if (m.team1Name && m.team1Name !== "UKN") {
+      if (m.team1Name && m.team1Name !== "UKN" && m.team1Name !== "?" && tierSAOnlyTeams.has(m.team1Name.toUpperCase())) {
         if (!activeTeamsMap.has(m.team1Name)) {
           activeTeamsMap.set(m.team1Name, { sets: 0, wins: 0, losses: 0 });
         }
@@ -621,7 +618,7 @@ export async function getScrimsDashboardData(
         else if (s.winner === 2) st.losses++;
       }
 
-      if (m.team2Name && m.team2Name !== "UKN") {
+      if (m.team2Name && m.team2Name !== "UKN" && m.team2Name !== "?" && tierSAOnlyTeams.has(m.team2Name.toUpperCase())) {
         if (!activeTeamsMap.has(m.team2Name)) {
           activeTeamsMap.set(m.team2Name, { sets: 0, wins: 0, losses: 0 });
         }
