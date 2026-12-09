@@ -1572,7 +1572,7 @@
     "TAG": "8CC2CL8Q",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "EX-NOVA"
+    "TEAM": "Legacy"
   },
   {
     "NAME": "SQUEEZY",
@@ -1607,7 +1607,7 @@
     "TAG": "2P9CJVGJ8",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "Legacy"
+    "TEAM": "?"
   },
   {
     "NAME": "Ducky",
@@ -1621,14 +1621,14 @@
     "TAG": "GCJCRVQ8",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "Amnesia"
+    "TEAM": "Legacy"
   },
   {
     "NAME": "VEGETA",
     "TAG": "JJ09PC0P",
     "TIER": "S",
     "REGION": "NA",
-    "TEAM": "Amnesia"
+    "TEAM": "Vatic"
   },
   {
     "NAME": "CHINO",
@@ -1656,7 +1656,7 @@
     "TAG": "LYR0Q9C",
     "TIER": "S",
     "REGION": "NA",
-    "TEAM": "Legacy"
+    "TEAM": "Vatic"
   },
   {
     "NAME": "Lukie",
@@ -1796,7 +1796,7 @@
     "TAG": "82RCQCVG",
     "TIER": "S",
     "REGION": "NA",
-    "TEAM": "TRB"
+    "TEAM": "?"
   },
   {
     "NAME": "RBM",
@@ -1817,14 +1817,14 @@
     "TAG": "QURVLPG",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "Vatic"
+    "TEAM": "?"
   },
   {
     "NAME": "Duckie",
     "TAG": "22JR2JLYC",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "Vatic"
+    "TEAM": "TRB"
   },
   {
     "NAME": "TUFA",

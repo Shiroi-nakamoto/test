@@ -6765,6 +6765,22 @@
           "name": "TELESCOPE TRAP"
         }
       ]
+    },
+    {
+      "id": 16000110,
+      "name": "VINCE",
+      "starPowers": [],
+      "hyperCharges": [],
+      "gears": [],
+      "gadgets": []
+    },
+    {
+      "id": 16000111,
+      "name": "THUNDER FROGS",
+      "starPowers": [],
+      "hyperCharges": [],
+      "gears": [],
+      "gadgets": []
     }
   ],
   "paging": {

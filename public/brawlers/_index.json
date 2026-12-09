@@ -427,9 +427,17 @@
     {
       "name": "COSMO",
       "id": 16000109
+    },
+    {
+      "name": "VINCE",
+      "id": 16000110
+    },
+    {
+      "name": "THUNDER FROGS",
+      "id": 16000111
     }
   ],
-  "total": 107,
+  "total": 109,
   "generatedAt": "2026-10-01T15:30:00.000Z",
   "__update": "v1.1"
 }
