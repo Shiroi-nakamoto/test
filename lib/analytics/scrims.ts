@@ -396,7 +396,8 @@ export async function getScrimsDashboardData(
   // De esta forma la muestra es representativa y precisa para cada momento histórico.
   const dateTop15Meta = new Map<string, { id: number; name: string }[]>();
 
-  // Acumular conteos por fecha individual
+  // Acumular presencia real (Picks + Bans únicos por partida) por fecha individual
+  // Así brawlers perma-baneados como VINCE o THUNDER FROGS entran en el Top 15 Meta aunque casi nunca los dejen abiertos para pickear
   const dateBrawlerCounts = new Map<string, Map<string, { id: number; name: string; count: number }>>();
   for (const r of allRows) {
     if (!r.date) continue;
@@ -404,6 +405,8 @@ export async function getScrimsDashboardData(
       dateBrawlerCounts.set(r.date, new Map());
     }
     const dayMap = dateBrawlerCounts.get(r.date)!;
+
+    // 1. Picks
     const bList = [
       { id: r.team1_player1_brawler_id, name: r.team1_player1_brawler },
       { id: r.team1_player2_brawler_id, name: r.team1_player2_brawler },
@@ -415,14 +418,46 @@ export async function getScrimsDashboardData(
     for (const b of bList) {
       if (!b.name) continue;
       const key = b.name.toUpperCase();
+      const parsedId = b.id ? parseInt(b.id, 10) : 0;
       if (!dayMap.has(key)) {
         dayMap.set(key, {
-          id: b.id ? parseInt(b.id, 10) : 0,
+          id: parsedId,
           name: key,
           count: 0,
         });
+      } else if (!dayMap.get(key)!.id && parsedId) {
+        dayMap.get(key)!.id = parsedId;
       }
-      dayMap.get(key)!.count++;
+      dayMap.get(key)!.count += 1;
+    }
+
+    // 2. Bans únicos de la partida (presencia real: si está perma-baneado es prioridad de Global Ban)
+    const banList = [
+      { id: r.team1_player1_ban_id, name: r.team1_player1_ban },
+      { id: r.team1_player2_ban_id, name: r.team1_player2_ban },
+      { id: r.team1_player3_ban_id, name: r.team1_player3_ban },
+      { id: r.team2_player1_ban_id, name: r.team2_player1_ban },
+      { id: r.team2_player2_ban_id, name: r.team2_player2_ban },
+      { id: r.team2_player3_ban_id, name: r.team2_player3_ban },
+    ];
+    const seenBansInMatch = new Set<string>();
+    for (const ban of banList) {
+      if (!ban.name) continue;
+      const key = ban.name.toUpperCase();
+      if (seenBansInMatch.has(key)) continue;
+      seenBansInMatch.add(key);
+
+      const parsedId = ban.id ? parseInt(ban.id, 10) : 0;
+      if (!dayMap.has(key)) {
+        dayMap.set(key, {
+          id: parsedId,
+          name: key,
+          count: 0,
+        });
+      } else if (!dayMap.get(key)!.id && parsedId) {
+        dayMap.get(key)!.id = parsedId;
+      }
+      dayMap.get(key)!.count += 1;
     }
   }
 
