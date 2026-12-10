@@ -261,12 +261,16 @@ export async function getScrimsDashboardData(
     mode: string;
     t1Name: string;
     t2Name: string;
+    t1Tags: string[];
+    t2Tags: string[];
     scoreT1: number;
     scoreT2: number;
     winner: 1 | 2 | 0;
     games: ScrimGame[];
     allPicksAndBans: Set<string>;
   }
+
+  const normTag = (t: string) => String(t || "").toUpperCase().replace("#", "").trim();
 
   const processedSets: ProcessedSet[] = [];
 
@@ -378,6 +382,8 @@ export async function getScrimsDashboardData(
       mode: first.mode,
       t1Name,
       t2Name,
+      t1Tags: t1Tags.map(normTag).filter(Boolean),
+      t2Tags: t2Tags.map(normTag).filter(Boolean),
       scoreT1: winsT1,
       scoreT2: winsT2,
       winner,
@@ -463,8 +469,34 @@ export async function getScrimsDashboardData(
     return (h || 0) * 60 + (m || 0);
   };
 
-  const areSameTeams = (a1: string, a2: string, b1: string, b2: string) => {
-    return (a1 === b1 && a2 === b2) || (a1 === b2 && a2 === b1);
+  // Compara si dos lados son el mismo equipo:
+  // - Si es un equipo conocido: compara nombre exacto
+  // - Si es UKN / ?: compara sus player tags (requiere >=2 tags en común) para NO mezclar rivales desconocidos distintos
+  const areSameSide = (
+    nameA: string,
+    tagsA: string[],
+    nameB: string,
+    tagsB: string[]
+  ): boolean => {
+    const isUnknownA = nameA === "UKN" || nameA === "?";
+    const isUnknownB = nameB === "UKN" || nameB === "?";
+    if (isUnknownA !== isUnknownB) return false;
+    if (!isUnknownA) return nameA === nameB;
+
+    if (tagsA.length === 0 || tagsB.length === 0) return false;
+    const setB = new Set(tagsB);
+    const overlap = tagsA.filter((t) => setB.has(t)).length;
+    return overlap >= Math.min(2, tagsA.length, tagsB.length);
+  };
+
+  const areSameMatchup = (a: ProcessedSet, b: ProcessedSet): boolean => {
+    const direct =
+      areSameSide(a.t1Name, a.t1Tags, b.t1Name, b.t1Tags) &&
+      areSameSide(a.t2Name, a.t2Tags, b.t2Name, b.t2Tags);
+    const swapped =
+      areSameSide(a.t1Name, a.t1Tags, b.t2Name, b.t2Tags) &&
+      areSameSide(a.t2Name, a.t2Tags, b.t1Name, b.t1Tags);
+    return direct || swapped;
   };
 
   const scrimSessions: ProcessedSet[][] = [];
@@ -483,7 +515,7 @@ export async function getScrimsDashboardData(
       if (visited.has(setB.setId)) continue;
       if (setB.date !== setA.date) break;
 
-      if (areSameTeams(setA.t1Name, setA.t2Name, setB.t1Name, setB.t2Name)) {
+      if (areSameMatchup(setA, setB)) {
         const curTime = timeToMinutes(setB.time);
         if (Math.abs(curTime - lastTime) <= 45 || curTime < lastTime) {
           session.push(setB);
@@ -513,7 +545,9 @@ export async function getScrimsDashboardData(
     const normalizedSets: ScrimSet[] = session.map((st) => {
       st.allPicksAndBans.forEach((b) => sessionPicksAndBans.add(b));
 
-      const isSwapped = st.t1Name === team2 && st.t2Name === team1;
+      const isSwapped =
+        areSameSide(st.t1Name, st.t1Tags, firstSet.t2Name, firstSet.t2Tags) &&
+        areSameSide(st.t2Name, st.t2Tags, firstSet.t1Name, firstSet.t1Tags);
 
       const scoreT1 = isSwapped ? st.scoreT2 : st.scoreT1;
       const scoreT2 = isSwapped ? st.scoreT1 : st.scoreT2;

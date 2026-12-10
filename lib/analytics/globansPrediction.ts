@@ -184,7 +184,7 @@ export async function calculateGlobansPrediction(
   // Sort by score descending
   results.sort((a, b) => b.score - a.score);
 
-  return results.slice(0, 10);
+  return results.slice(0, 12);
 }
 
 // update v1.1

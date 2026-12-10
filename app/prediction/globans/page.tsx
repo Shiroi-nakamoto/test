@@ -687,15 +687,15 @@ export default function GlobansPredictPage() {
             <div className="flex items-center gap-2.5">
               <CustomBanIcon className="w-4 h-4 text-white/70 shrink-0" />
               <h2 className="text-sm font-black uppercase tracking-wider text-white">
-                Ban Suggestions (Rank 1 - 9)
+                Ban Suggestions (Rank 1 - 12)
               </h2>
             </div>
           </div>
 
-          {/* LIST OF BANS (TOP 9 CON UN POCO MÁS DE MARGEN VERTICAL - FOTO 1) */}
+          {/* LIST OF BANS (TOP 12) */}
           {results.length > 0 ? (
             <div className="space-y-2">
-              {results.slice(0, 9).map((res, idx) => {
+              {results.slice(0, 12).map((res, idx) => {
                 const isTop1 = idx === 0;
                 const isTop2 = idx === 1;
 
@@ -823,7 +823,7 @@ export default function GlobansPredictPage() {
               </h3>
               <p className="text-xs text-gray-400 max-w-md mx-auto">
                 Select your team, the opponent team, and optionally 1 to 5 draft maps, then click{" "}
-                <strong className="text-white">Analyze Bans</strong> to see the top 10 recommended bans.
+                <strong className="text-white">Analyze Bans</strong> to see the top 12 recommended bans.
               </p>
             </div>
           )}
