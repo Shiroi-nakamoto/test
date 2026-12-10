@@ -392,12 +392,12 @@ export async function getScrimsDashboardData(
     });
   }
 
-  // 4. Calcular el Meta de Top 15 Brawlers para cada fecha considerando ESE DÍA Y LOS 4 DÍAS ANTERIORES (5 días en total)
+  // 4. Calcular el Meta de Top 10 Brawlers para cada fecha considerando ESE DÍA Y LOS 4 DÍAS ANTERIORES (5 días en total)
   // De esta forma la muestra es representativa y precisa para cada momento histórico.
-  const dateTop15Meta = new Map<string, { id: number; name: string }[]>();
+  const dateTop10Meta = new Map<string, { id: number; name: string }[]>();
 
   // Acumular presencia real (Picks + Bans únicos por partida) por fecha individual
-  // Así brawlers perma-baneados como VINCE o THUNDER FROGS entran en el Top 15 Meta aunque casi nunca los dejen abiertos para pickear
+  // Así brawlers perma-baneados como VINCE o THUNDER FROGS entran en el Top 10 Meta aunque casi nunca los dejen abiertos para pickear
   const dateBrawlerCounts = new Map<string, Map<string, { id: number; name: string; count: number }>>();
   for (const r of allRows) {
     if (!r.date) continue;
@@ -484,12 +484,12 @@ export async function getScrimsDashboardData(
       }
     }
 
-    const sorted15 = Array.from(windowCounts.values())
+    const sorted10 = Array.from(windowCounts.values())
       .sort((a, b) => b.count - a.count)
-      .slice(0, 15)
+      .slice(0, 10)
       .map((x) => ({ id: x.id, name: x.name }));
 
-    dateTop15Meta.set(targetDate, sorted15);
+    dateTop10Meta.set(targetDate, sorted10);
   }
 
   // 5. Agrupar sets en sesiones de Scrim (Matchups)
@@ -621,15 +621,15 @@ export async function getScrimsDashboardData(
     // PREDICCIÓN DE GLOBAL BANS:
     // Reglas:
     // 1. NO intentar adivinar Global Bans si hay 4 o menos sets (sets <= 4): gbStatus = 'not_enough_sets'.
-    // 2. Se toma el Top 15 del meta de ESE día (GLOBAL).
+    // 2. Se toma el Top 10 del meta de ESE día (GLOBAL).
     // 3. Los que no se hayan ni pickeado ni baneado en NINGÚN set son los Global Bans (hasta 4).
-    // 4. Si se jugó o baneó TODO el top 15: gbStatus = 'no_gb'.
+    // 4. Si se jugó o baneó TODO el top 10: gbStatus = 'no_gb'.
     let predictedGlobalBans: { id: number; name: string }[] = [];
     let gbStatus: "bans" | "no_gb" | "not_enough_sets" = "not_enough_sets";
 
     if (normalizedSets.length > 4) {
-      const dayTop15 = dateTop15Meta.get(firstSet.date) || [];
-      predictedGlobalBans = dayTop15
+      const dayTop10 = dateTop10Meta.get(firstSet.date) || [];
+      predictedGlobalBans = dayTop10
         .filter((b) => !sessionPicksAndBans.has(b.name.toUpperCase()))
         .slice(0, 4);
 

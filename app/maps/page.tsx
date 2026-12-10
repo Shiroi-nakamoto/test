@@ -98,7 +98,9 @@ export default function MapsPage() {
       setMaps(availableMaps);
       
       const savedMapId = localStorage.getItem("maps_selectedMapId");
-      if (savedMapId && availableMaps.length > 0) {
+      if (savedMapId === "all") {
+        setSelectedMap(null);
+      } else if (savedMapId && availableMaps.length > 0) {
         const found = availableMaps.find(m => m.id === Number(savedMapId));
         if (found) setSelectedMap(found);
         else setSelectedMap(availableMaps[0]);
@@ -122,8 +124,9 @@ export default function MapsPage() {
 
   // Save to local storage
   useEffect(() => {
-    if (selectedMap) localStorage.setItem("maps_selectedMapId", String(selectedMap.id));
-  }, [selectedMap]);
+    if (isInitializing) return;
+    localStorage.setItem("maps_selectedMapId", selectedMap ? String(selectedMap.id) : "all");
+  }, [selectedMap, isInitializing]);
 
   useEffect(() => {
     localStorage.setItem("maps_regionFilter", regionFilter);
@@ -251,18 +254,20 @@ export default function MapsPage() {
             variant="compact"
           />
 
-          {selectedMap && (
-            <div className="mt-2 relative aspect-[3/4] w-full rounded-xl overflow-hidden border border-white/10 bg-black/40 shadow-inner group">
-              <img
-                src={selectedMap.imageUrl || `/maps/${selectedMap.id}.png`}
-                alt={selectedMap.name}
-                className="w-full h-full object-cover opacity-80 group-hover:scale-110 transition-transform duration-700"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = "/maps/default.jpg";
-                }}
-              />
-            </div>
-          )}
+          <div className="mt-2 relative aspect-[3/4] w-full rounded-xl overflow-hidden border border-white/10 bg-black/40 shadow-inner group">
+            <img
+              src={
+                selectedMap && selectedMap.name.toLowerCase().trim() !== "all"
+                  ? selectedMap.imageUrl || `/maps/${selectedMap.id}.png`
+                  : "/maps/all.png"
+              }
+              alt={selectedMap ? selectedMap.name : "All Maps"}
+              className="w-full h-full object-cover opacity-80 group-hover:scale-110 transition-transform duration-700"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = "/maps/default.jpg";
+              }}
+            />
+          </div>
 
           <div className="text-center font-black text-red-500/80 uppercase tracking-widest text-[10px] border-b border-white/10 pb-2 pt-2">
             EXCLUDE BRAWLERS

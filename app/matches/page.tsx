@@ -136,7 +136,9 @@ export default function MatchesPage() {
         setSelectedTeam(teams[0]);
       }
 
-      if (cachedMapId) {
+      if (cachedMapId === "all") {
+        setSelectedMap(null);
+      } else if (cachedMapId) {
         const foundMap = maps.find((m) => String(m.id) === cachedMapId || m.name === cachedMapId);
         if (foundMap) setSelectedMap(foundMap);
         else if (maps.length > 0) setSelectedMap(maps[0]);
@@ -181,8 +183,9 @@ export default function MatchesPage() {
   }, [selectedTeam]);
 
   useEffect(() => {
-    if (selectedMap) localStorage.setItem("matches_map", String(selectedMap.id));
-  }, [selectedMap]);
+    if (isInitializing) return;
+    localStorage.setItem("matches_map", selectedMap ? String(selectedMap.id) : "all");
+  }, [selectedMap, isInitializing]);
 
   useEffect(() => {
     localStorage.setItem("matches_region", selectedRegion);
@@ -912,18 +915,20 @@ export default function MatchesPage() {
                     <span className="text-3xl font-black text-primary uppercase tracking-tighter drop-shadow-md">
                       {selectedMap?.name || "ALL MAPS"}
                     </span>
-                    {selectedMap && (
-                      <div className="w-12 h-12 rounded-xl bg-gray-900 border border-primary/30 overflow-hidden shadow-lg">
-                        <img
-                          src={selectedMap.imageUrl || `/maps/${selectedMap.id}.png`}
-                          alt={selectedMap.name}
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = "/maps/default.jpg";
-                          }}
-                        />
-                      </div>
-                    )}
+                    <div className="w-12 h-12 rounded-xl bg-gray-900 border border-primary/30 overflow-hidden shadow-lg">
+                      <img
+                        src={
+                          selectedMap && selectedMap.name.toLowerCase().trim() !== "all"
+                            ? selectedMap.imageUrl || `/maps/${selectedMap.id}.png`
+                            : "/maps/all.png"
+                        }
+                        alt={selectedMap ? selectedMap.name : "All Maps"}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = "/maps/default.jpg";
+                        }}
+                      />
+                    </div>
 
                     {/* Toggle Light/Print Theme for Bans & Notes Column */}
                     <button

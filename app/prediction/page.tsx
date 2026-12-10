@@ -311,39 +311,37 @@ export default function PredictionDashboardPage() {
                   />
 
                   <div className="mt-3 relative aspect-[4/5] max-h-[240px] w-full rounded-xl overflow-hidden border border-white/10 bg-black/40 shadow-inner group flex justify-center">
-                    {selectedMap ? (
-                      <>
-                        <img
-                          src={
-                            selectedMap.imageUrl || `/maps/${selectedMap.id}.png`
-                          }
-                          alt={selectedMap.name}
-                          className="h-full w-full object-contain p-2"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src =
-                              "/maps/default.jpg";
-                          }}
-                        />
-                        <button
-                          className="absolute top-3 right-3 z-30 p-2 backdrop-blur-md border border-white/20 rounded-xl text-white opacity-0 group-hover:opacity-100 transition-all hover:border-primary shadow-xl"
-                          onClick={() => setIsMapMaximized(true)}
-                          title="Expand map"
-                        >
-                          <Maximize2 className="w-4 h-4" />
-                        </button>
-                        <div className="absolute bottom-3 left-3 right-3 backdrop-blur-md border border-primary/20 p-3 rounded-xl flex items-center justify-between">
-                          <div>
-                            <div className="text-[9px] text-primary font-black uppercase tracking-widest">
-                              {selectedMap.mode}
-                            </div>
-                          </div>
+                    <img
+                      src={
+                        selectedMap && selectedMap.name.toLowerCase().trim() !== "all"
+                          ? selectedMap.imageUrl || `/maps/${selectedMap.id}.png`
+                          : "/maps/all.png"
+                      }
+                      alt={selectedMap ? selectedMap.name : "All Maps"}
+                      className={`h-full w-full ${
+                        selectedMap && selectedMap.name.toLowerCase().trim() !== "all"
+                          ? "object-contain p-2"
+                          : "object-cover opacity-85"
+                      }`}
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src =
+                          "/maps/default.jpg";
+                      }}
+                    />
+                    <button
+                      className="absolute top-3 right-3 z-30 p-2 backdrop-blur-md border border-white/20 rounded-xl text-white opacity-0 group-hover:opacity-100 transition-all hover:border-primary shadow-xl"
+                      onClick={() => setIsMapMaximized(true)}
+                      title="Expand map"
+                    >
+                      <Maximize2 className="w-4 h-4" />
+                    </button>
+                    <div className="absolute bottom-3 left-3 right-3 backdrop-blur-md border border-primary/20 p-3 rounded-xl bg-black/40 flex items-center justify-between">
+                      <div>
+                        <div className="text-[9px] text-primary font-black uppercase tracking-widest">
+                          {selectedMap ? selectedMap.mode : "All Modes"}
                         </div>
-                      </>
-                    ) : (
-                      <div className="h-full w-full flex items-center justify-center text-gray-600 text-xs">
-                        Select a map
                       </div>
-                    )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -474,7 +472,7 @@ export default function PredictionDashboardPage() {
       </div>
 
       {/* Map zoom */}
-      {isMapMaximized && selectedMap && (
+      {isMapMaximized && (
         <div
           className="fixed inset-0 z-[100] backdrop-blur-xl flex items-center justify-center p-4 md:p-12 bg-black/70"
           onClick={() => setIsMapMaximized(false)}
@@ -486,8 +484,12 @@ export default function PredictionDashboardPage() {
             <CloseIcon className="w-6 h-6 text-white group-hover:scale-110 transition-transform" />
           </button>
           <img
-            src={selectedMap.imageUrl || `/maps/${selectedMap.id}.png`}
-            alt={selectedMap.name}
+            src={
+              selectedMap && selectedMap.name.toLowerCase().trim() !== "all"
+                ? selectedMap.imageUrl || `/maps/${selectedMap.id}.png`
+                : "/maps/all.png"
+            }
+            alt={selectedMap ? selectedMap.name : "All Maps"}
             className="w-full h-full max-w-6xl object-contain drop-shadow-2xl"
             onError={(e) => {
               (e.target as HTMLImageElement).src = "/maps/default.jpg";

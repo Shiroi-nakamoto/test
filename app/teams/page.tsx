@@ -120,7 +120,9 @@ function GeneralDataView({
         setSelectedTeam(allTeams[0]);
       }
 
-      if (cachedMapId) {
+      if (cachedMapId === "all") {
+        setSelectedMap(null);
+      } else if (cachedMapId) {
         const map = availableMaps.find(m => String(m.id) === cachedMapId || m.name === cachedMapId);
         if (map) setSelectedMap(map);
         else if (availableMaps.length > 0) setSelectedMap(availableMaps[0]);
@@ -153,10 +155,9 @@ function GeneralDataView({
   }, [selectedTeam]);
 
   useEffect(() => {
-    if (selectedMap) {
-      localStorage.setItem("teams_selectedMapId", String(selectedMap.id));
-    }
-  }, [selectedMap]);
+    if (isInitializing) return;
+    localStorage.setItem("teams_selectedMapId", selectedMap ? String(selectedMap.id) : "all");
+  }, [selectedMap, isInitializing]);
 
   useEffect(() => {
     localStorage.setItem("teams_timeRange", JSON.stringify(timeRange));
@@ -354,37 +355,37 @@ function GeneralDataView({
                 />
 
                 <div className="mt-3 relative aspect-[3/4] w-full rounded-xl overflow-hidden border border-white/10 bg-black/40 shadow-inner group">
-                  {selectedMap ? (
-                    <>
-                      <img
-                        src={selectedMap.imageUrl || `/maps/${selectedMap.id}.png`}
-                        alt={selectedMap.name}
-                        className="h-full w-full object-contain p-2"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = "/maps/default.jpg";
-                        }}
-                      />
-                      <button
-                        className="absolute top-3 right-3 z-30 p-2 backdrop-blur-md border border-white/20 rounded-xl text-white opacity-0 group-hover:opacity-100 transition-all hover:border-primary shadow-xl"
-                        onClick={() => setIsMapMaximized(true)}
-                        title="Expand map"
-                      >
-                        <Maximize2 className="w-4 h-4" />
-                      </button>
-                      <div className="absolute bottom-3 left-3 right-3 backdrop-blur-md border border-primary/20 p-3 rounded-xl">
-                        <div className="text-xs font-bold text-white uppercase tracking-tight">
-                          {selectedMap.name}
-                        </div>
-                        <div className="text-[9px] text-primary font-black uppercase tracking-widest">
-                          {selectedMap.mode}
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="h-full w-full flex items-center justify-center text-gray-600 text-xs">
-                      Select a map
+                  <img
+                    src={
+                      selectedMap && selectedMap.name.toLowerCase().trim() !== "all"
+                        ? selectedMap.imageUrl || `/maps/${selectedMap.id}.png`
+                        : "/maps/all.png"
+                    }
+                    alt={selectedMap ? selectedMap.name : "All Maps"}
+                    className={`h-full w-full ${
+                      selectedMap && selectedMap.name.toLowerCase().trim() !== "all"
+                        ? "object-contain p-2"
+                        : "object-cover opacity-85"
+                    }`}
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "/maps/default.jpg";
+                    }}
+                  />
+                  <button
+                    className="absolute top-3 right-3 z-30 p-2 backdrop-blur-md border border-white/20 rounded-xl text-white opacity-0 group-hover:opacity-100 transition-all hover:border-primary shadow-xl"
+                    onClick={() => setIsMapMaximized(true)}
+                    title="Expand map"
+                  >
+                    <Maximize2 className="w-4 h-4" />
+                  </button>
+                  <div className="absolute bottom-3 left-3 right-3 backdrop-blur-md border border-primary/20 p-3 rounded-xl bg-black/40">
+                    <div className="text-xs font-bold text-white uppercase tracking-tight">
+                      {selectedMap ? selectedMap.name : "All Maps"}
                     </div>
-                  )}
+                    <div className="text-[9px] text-primary font-black uppercase tracking-widest">
+                      {selectedMap ? selectedMap.mode : "All Modes"}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -436,7 +437,7 @@ function GeneralDataView({
           <div className="bg-[#0c1017]/70 border border-white/10 p-4 rounded-xl flex items-center justify-between shadow-xl">
             <div>
               <div className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">
-                Win Rate on {selectedMap?.name || "this map"}
+                Win Rate on {selectedMap?.name || "All Maps"}
               </div>
               <div className={`text-2xl font-black mt-1 ${brawlerStats ? getWinRateColor(brawlerStats.overall.winRate) : "text-primary"}`}>
                 {brawlerStats ? `${brawlerStats.overall.winRate.toFixed(1)}%` : "—"}
@@ -520,7 +521,7 @@ function GeneralDataView({
       </div>
 
       {/* Map zoom */}
-      {isMapMaximized && selectedMap && (
+      {isMapMaximized && (
         <div
           className="fixed inset-0 z-[100] backdrop-blur-xl flex items-center justify-center p-4 md:p-12 bg-black/70"
           onClick={() => setIsMapMaximized(false)}
@@ -532,8 +533,12 @@ function GeneralDataView({
             <CloseIcon className="w-6 h-6 text-white group-hover:scale-110 transition-transform" />
           </button>
           <img
-            src={selectedMap.imageUrl || `/maps/${selectedMap.id}.png`}
-            alt={selectedMap.name}
+            src={
+              selectedMap && selectedMap.name.toLowerCase().trim() !== "all"
+                ? selectedMap.imageUrl || `/maps/${selectedMap.id}.png`
+                : "/maps/all.png"
+            }
+            alt={selectedMap ? selectedMap.name : "All Maps"}
             className="max-h-full max-w-full object-contain drop-shadow-[0_0_50px_rgba(var(--color-primary-rgb),0.3)]"
           />
         </div>
