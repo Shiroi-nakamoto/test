@@ -27,6 +27,7 @@ export interface MatchupStats {
   wins: number;
   losses: number;
   winRate: number;
+  banRate?: number;
   trend: 'up' | 'down' | 'stable';
   change: number;
 }

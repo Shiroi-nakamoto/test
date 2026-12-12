@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, ReactNode } from "react";
+import { useState, useEffect, useCallback, useMemo, ReactNode } from "react";
 import {
   Users,
   Trophy,
@@ -85,6 +85,9 @@ export default function BrawlersDashboard() {
   const [setsLoading, setSetsLoading] = useState(false);
 
   const [zoomPanel, setZoomPanel] = useState<string | null>(null);
+  const [withSort, setWithSort] = useState<"pr" | "imp">("pr");
+  const [againstSort, setAgainstSort] = useState<"pr" | "imp">("pr");
+  const [bansSort, setBansSort] = useState<"pr" | "imp">("pr");
 
   // Initialization with persistence
   useEffect(() => {
@@ -222,9 +225,32 @@ export default function BrawlersDashboard() {
     if (!isInitializing && selectedBrawler) runAnalysis();
   }, [isInitializing, runAnalysis]);
 
-  const withTop30 = (brawlerStats?.with || []).slice(0, 30);
-  const againstTop30 = (brawlerStats?.against || []).slice(0, 30);
-  const bestBansTop30 = bestBans.slice(0, 30);
+  const sortMatchups = useCallback((list: MatchupStats[], mode: "pr" | "imp") => {
+    return [...list]
+      .sort((a, b) => {
+        if (mode === "imp") {
+          const impA = a.winRate * Math.pow(a.games, 0.7);
+          const impB = b.winRate * Math.pow(b.games, 0.7);
+          if (impB !== impA) return impB - impA;
+        }
+        if (b.games !== a.games) return b.games - a.games;
+        return b.winRate - a.winRate;
+      })
+      .slice(0, 30);
+  }, []);
+
+  const withTop30 = useMemo(
+    () => sortMatchups(brawlerStats?.with || [], withSort),
+    [brawlerStats?.with, withSort, sortMatchups]
+  );
+  const againstTop30 = useMemo(
+    () => sortMatchups(brawlerStats?.against || [], againstSort),
+    [brawlerStats?.against, againstSort, sortMatchups]
+  );
+  const bestBansTop30 = useMemo(
+    () => sortMatchups(bestBans, bansSort),
+    [bestBans, bansSort, sortMatchups]
+  );
 
   if (isInitializing) {
     return (
@@ -400,7 +426,9 @@ export default function BrawlersDashboard() {
                 icon={<Shield className="w-4 h-4 text-primary" />}
                 title={`BEST WITH ${selectedBrawler?.name?.toUpperCase() || '...'}`}
                 subtitle=""
-                onZoom={() => setZoomPanel("with")}
+                headerRight={
+                  <SortButtons value={withSort} onChange={setWithSort} />
+                }
                 heightFull={true}
               >
                 <div className="flex-1 flex flex-col min-h-0">
@@ -420,7 +448,9 @@ export default function BrawlersDashboard() {
                 icon={<Swords className="w-4 h-4 text-primary" />}
                 title={`BEST AGAINST ${selectedBrawler?.name?.toUpperCase() || '...'}`}
                 subtitle=""
-                onZoom={() => setZoomPanel("against")}
+                headerRight={
+                  <SortButtons value={againstSort} onChange={setAgainstSort} />
+                }
                 heightFull={true}
               >
                 <div className="flex-1 flex flex-col min-h-0">
@@ -440,7 +470,9 @@ export default function BrawlersDashboard() {
                 icon={<Users className="w-4 h-4 text-primary" />}
                 title={`BEST BANS WITH ${selectedBrawler?.name?.toUpperCase() || '...'}`}
                 subtitle=""
-                onZoom={() => setZoomPanel("bans")}
+                headerRight={
+                  <SortButtons value={bansSort} onChange={setBansSort} />
+                }
                 heightFull={true}
               >
                 <div className="flex-1 flex flex-col min-h-0">
@@ -569,19 +601,56 @@ export default function BrawlersDashboard() {
   );
 }
 
+function SortButtons({
+  value,
+  onChange,
+}: {
+  value: "pr" | "imp";
+  onChange: (next: "pr" | "imp") => void;
+}) {
+  return (
+    <div className="flex items-center gap-1 flex-shrink-0">
+      <button
+        onClick={() => onChange("pr")}
+        className={`px-2 py-1 text-[10px] rounded transition-all ${
+          value === "pr"
+            ? "bg-primary/30 text-primary font-bold"
+            : "bg-gray-800/50 text-gray-400 hover:text-white"
+        }`}
+        title="Sort by Pick Rate"
+      >
+        PR
+      </button>
+      <button
+        onClick={() => onChange("imp")}
+        className={`px-2 py-1 text-[10px] rounded transition-all ${
+          value === "imp"
+            ? "bg-primary/30 text-primary font-bold"
+            : "bg-gray-800/50 text-gray-400 hover:text-white"
+        }`}
+        title="Sort by Impact (WR × Games^0.7)"
+      >
+        IMP
+      </button>
+    </div>
+  );
+}
+
 /* Panel reusable */
 function Panel({
   icon,
   title,
   subtitle,
   onZoom,
+  headerRight,
   children,
   heightFull = false,
 }: {
   icon: ReactNode;
   title: string;
   subtitle?: string;
-  onZoom: () => void;
+  onZoom?: () => void;
+  headerRight?: ReactNode;
   children: ReactNode;
   heightFull?: boolean;
 }) {
@@ -601,13 +670,16 @@ function Panel({
             )}
           </div>
         </div>
-        <button
-          onClick={onZoom}
-          className="p-1 hover:bg-gray-700/50 rounded-lg flex-shrink-0 transition-colors"
-          title="Zoom"
-        >
-          <ZoomIn className="w-4 h-4 text-gray-400 hover:text-white" />
-        </button>
+        {headerRight}
+        {onZoom && (
+          <button
+            onClick={onZoom}
+            className="p-1 hover:bg-gray-700/50 rounded-lg flex-shrink-0 transition-colors"
+            title="Zoom"
+          >
+            <ZoomIn className="w-4 h-4 text-gray-400 hover:text-white" />
+          </button>
+        )}
       </div>
       <div className={`p-3 ${heightFull ? 'flex-1 min-h-0' : ''}`}>{children}</div>
     </div>

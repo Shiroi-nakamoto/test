@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, ReactNode } from "react";
+import { useState, useEffect, useCallback, useMemo, ReactNode } from "react";
 import {
   Users,
   Trophy,
@@ -13,7 +13,8 @@ import {
   Shield,
   Swords,
   Layers,
-  BarChart3,
+  TrendingUp,
+  TrendingDown,
 } from "lucide-react";
 
 import {
@@ -31,14 +32,15 @@ import {
 import TeamSelector from "@/components/analytics/TeamSelector";
 import MapSelector from "@/components/analytics/MapSelector";
 import RankedStatsTable from "@/components/analytics/RankedStatsTable";
-import MapMatchupTable from "@/components/analytics/MapMatchupTable";
 import FullSetsTable from "@/components/analytics/FullSetsTable";
 import TimeRangeControl, {
   TimeRangeValue,
 } from "@/components/analytics/TimeRangeControl";
 import ZoomModal from "@/components/analytics/ZoomModal";
 import { getAllTeams, getTeamsByRegion, Team, REGIONS } from "@/lib/teams";
-import type { Map as MapType, MatchupStats } from "@/types/brawlers";
+import type { Map as MapType, MapStats, MatchupStats } from "@/types/brawlers";
+
+type MapSortBy = "games" | "winRate" | "impact";
 
 function getWinRateColor(rate: number) {
   if (rate >= 60) return "text-green-400";
@@ -61,14 +63,204 @@ function daysFromRange(range: TimeRangeValue): number | undefined {
 }
 
 /* ============================================================
-   VUE : GENERAL DATA (analyse d'un mapa concreto para un equipo)
+   PANEL REUTILIZABLE
    ============================================================ */
-
-function GeneralDataView({
-  secondaryView = "pairs",
+function Panel({
+  icon,
+  title,
+  subtitle,
+  onZoom,
+  children,
+  heightFull = false,
 }: {
-  secondaryView?: "pairs" | "bans";
+  icon: ReactNode;
+  title: string;
+  subtitle: string;
+  onZoom?: () => void;
+  children: ReactNode;
+  heightFull?: boolean;
 }) {
+  return (
+    <div
+      className={`rounded-xl border border-white/10 bg-[#0c1017]/70 backdrop-blur-xl flex flex-col shadow-xl ${
+        heightFull ? "h-full" : ""
+      }`}
+    >
+      <div className="h-[52px] min-h-[52px] px-4 border-b border-white/10 flex items-center justify-between">
+        <div className="flex items-center gap-2 min-w-0">
+          {icon}
+          <div className="min-w-0">
+            <h3 className="font-semibold text-white text-sm leading-tight truncate">
+              {title}
+            </h3>
+            <p className="text-[10px] text-gray-500 leading-tight truncate">
+              {subtitle}
+            </p>
+          </div>
+        </div>
+        {onZoom && (
+          <button
+            onClick={onZoom}
+            className="p-1.5 hover:bg-gray-700/50 rounded-lg flex-shrink-0"
+          >
+            <ZoomIn className="w-4 h-4 text-gray-400" />
+          </button>
+        )}
+      </div>
+      <div className={`p-3 ${heightFull ? "flex-1 min-h-0 flex flex-col" : ""}`}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   LISTA DE MAPAS (Imagen + Mapa + Picks + Winrate)
+   ============================================================ */
+function MapRankedList({
+  data,
+  availableMaps,
+  gamesLabel,
+  isLoading,
+  fixedRows = 9,
+  emptyLabel = "No maps recorded",
+}: {
+  data: MapStats[];
+  availableMaps: MapType[];
+  gamesLabel: string;
+  isLoading: boolean;
+  fixedRows?: number;
+  emptyLabel?: string;
+}) {
+  const getMapImageUrl = (mapName: string) => {
+    const mapObj = availableMaps.find(
+      (m) => m.name.toLowerCase() === mapName.toLowerCase()
+    );
+    if (mapObj) {
+      return mapObj.imageUrl || `/maps/${mapObj.id}.png`;
+    }
+    return "/maps/all.png";
+  };
+
+  const gridStyle = {
+    display: "grid",
+    gridTemplateColumns: "26px 1fr 64px 68px",
+    columnGap: "10px",
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-2.5 py-1">
+        {[...Array(fixedRows || 9)].map((_, i) => (
+          <div
+            key={i}
+            className="h-12 bg-gray-800/40 rounded-lg animate-pulse"
+          />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full flex flex-col h-full flex-1 justify-between">
+      {/* Cabecera */}
+      <div
+        style={gridStyle}
+        className="items-center px-2 pb-2.5 border-b border-gray-700/50 text-[10px] font-black text-gray-500 uppercase tracking-widest"
+      >
+        <span className="text-right pr-1">#</span>
+        <span>Map</span>
+        <span className="text-center">{gamesLabel}</span>
+        <span className="text-right pr-1">WR</span>
+      </div>
+
+      {/* Filas */}
+      <div className="flex-1 flex flex-col justify-around py-1 divide-y divide-gray-800/30">
+        {data.length > 0 ? (
+          <>
+            {data.map((item, idx) => (
+              <div
+                key={`${item.mapName}-${idx}`}
+                style={gridStyle}
+                className="items-center px-2 py-2 hover:bg-white/5 transition-colors rounded-lg border border-transparent hover:border-white/10"
+              >
+                <span className="text-gray-500 font-black pr-1 opacity-50 text-right text-[11px]">
+                  {idx + 1}
+                </span>
+
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 border border-white/10 overflow-hidden flex-shrink-0">
+                    <img
+                      src={getMapImageUrl(item.mapName)}
+                      alt={item.mapName}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = "/maps/all.png";
+                      }}
+                    />
+                  </div>
+                  <span className="truncate text-xs sm:text-sm font-bold text-white uppercase tracking-tight">
+                    {item.mapName}
+                  </span>
+                </div>
+
+                <span className="text-center text-xs sm:text-sm text-gray-200 font-bold tabular-nums">
+                  {item.games.toLocaleString()}
+                </span>
+
+                <span
+                  className={`text-right pr-1 text-xs sm:text-sm font-black tabular-nums ${getWinRateColor(
+                    item.winRate
+                  )}`}
+                >
+                  {item.winRate.toFixed(1)}%
+                </span>
+              </div>
+            ))}
+
+            {fixedRows > 0 &&
+              fixedRows > data.length &&
+              [...Array(fixedRows - data.length)].map((_, i) => (
+                <div
+                  key={`empty-map-${i}`}
+                  style={gridStyle}
+                  className="items-center px-2 py-2 opacity-10 pointer-events-none"
+                >
+                  <span className="text-right pr-1 text-gray-600 font-mono text-[11px]">
+                    {data.length + i + 1}
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-gray-800 border border-gray-700/50" />
+                    <span className="text-gray-600 text-xs">---</span>
+                  </div>
+                  <span className="text-center text-gray-700 font-mono text-xs">
+                    -
+                  </span>
+                  <span className="text-right pr-1 text-gray-700 font-mono text-xs">
+                    -
+                  </span>
+                </div>
+              ))}
+          </>
+        ) : (
+          <div className="p-10 text-center text-gray-500 text-xs">
+            {emptyLabel}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   PAGE (ESTADO UNIFICADO PARA GENERAL DATA Y MAPS DATA)
+   ============================================================ */
+export default function TeamsPage() {
+  const [viewMode, setViewMode] = useState<"general" | "maps">("general");
+  const [secondaryView, setSecondaryView] = useState<"pairs" | "bans">("pairs");
+  const [mapSortBy, setMapSortBy] = useState<MapSortBy>("games");
+
+  // Filtros compartidos entre General Data y Maps Data
   const [teams, setTeams] = useState<Team[]>([]);
   const [regionFilter, setRegionFilter] = useState<string>("ALL");
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
@@ -81,21 +273,24 @@ function GeneralDataView({
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isMapMaximized, setIsMapMaximized] = useState(false);
-
   const [isInitializing, setIsInitializing] = useState(true);
+
+  // Datos de General Data
   const [isLoading, setIsLoading] = useState(false);
   const [brawlerStats, setBrawlerStats] = useState<BrawlerStats | null>(null);
-
   const [pairs, setPairs] = useState<PairStat[]>([]);
   const [bans, setBans] = useState<MatchupStats[]>([]);
   const [pairsLoading, setPairsLoading] = useState(false);
-
   const [sets, setSets] = useState<TeamGameRow[]>([]);
   const [setsLoading, setSetsLoading] = useState(false);
 
+  // Datos de Maps Data (all maps del equipo con el mismo team/date/gameMode)
+  const [mapsDataStats, setMapsDataStats] = useState<MapStats[]>([]);
+  const [mapsDataLoading, setMapsDataLoading] = useState(false);
+
   const [zoomPanel, setZoomPanel] = useState<string | null>(null);
 
-  // Chargement initial des équipes y mapas con persistencia
+  // Carga inicial con persistencia
   useEffect(() => {
     async function init() {
       setIsInitializing(true);
@@ -109,11 +304,12 @@ function GeneralDataView({
       const cachedTimeRange = localStorage.getItem("teams_timeRange");
       const cachedGameMode = localStorage.getItem("teams_gameMode");
       const cachedRegion = localStorage.getItem("teams_regionFilter");
+      const cachedSecondary = localStorage.getItem("teams_secondaryView");
 
       if (cachedRegion) setRegionFilter(cachedRegion);
 
       if (cachedTeamId) {
-        const team = allTeams.find(t => t.name === cachedTeamId);
+        const team = allTeams.find((t) => t.name === cachedTeamId);
         if (team) setSelectedTeam(team);
         else if (allTeams.length > 0) setSelectedTeam(allTeams[0]);
       } else if (allTeams.length > 0) {
@@ -123,7 +319,9 @@ function GeneralDataView({
       if (cachedMapId === "all") {
         setSelectedMap(null);
       } else if (cachedMapId) {
-        const map = availableMaps.find(m => String(m.id) === cachedMapId || m.name === cachedMapId);
+        const map = availableMaps.find(
+          (m) => String(m.id) === cachedMapId || m.name === cachedMapId
+        );
         if (map) setSelectedMap(map);
         else if (availableMaps.length > 0) setSelectedMap(availableMaps[0]);
       } else if (availableMaps.length > 0) {
@@ -133,7 +331,7 @@ function GeneralDataView({
       if (cachedTimeRange) {
         try {
           setTimeRange(JSON.parse(cachedTimeRange));
-        } catch (e) {
+        } catch {
           setTimeRange(DEFAULT_TIME_RANGE);
         }
       }
@@ -142,12 +340,16 @@ function GeneralDataView({
         setGameMode(cachedGameMode);
       }
 
+      if (cachedSecondary === "pairs" || cachedSecondary === "bans") {
+        setSecondaryView(cachedSecondary);
+      }
+
       setIsInitializing(false);
     }
     init();
   }, []);
 
-  // Guardar selecciones en localStorage
+  // Persistencia en localStorage
   useEffect(() => {
     if (selectedTeam) {
       localStorage.setItem("teams_selectedTeamId", selectedTeam.name);
@@ -156,7 +358,10 @@ function GeneralDataView({
 
   useEffect(() => {
     if (isInitializing) return;
-    localStorage.setItem("teams_selectedMapId", selectedMap ? String(selectedMap.id) : "all");
+    localStorage.setItem(
+      "teams_selectedMapId",
+      selectedMap ? String(selectedMap.id) : "all"
+    );
   }, [selectedMap, isInitializing]);
 
   useEffect(() => {
@@ -171,7 +376,12 @@ function GeneralDataView({
     localStorage.setItem("teams_regionFilter", regionFilter);
   }, [regionFilter]);
 
-  // Si cambia la región y el equipo actual ya no pertenece a ella, elegir otro
+  const handleSecondaryViewChange = (mode: "pairs" | "bans") => {
+    setSecondaryView(mode);
+    localStorage.setItem("teams_secondaryView", mode);
+  };
+
+  // Si cambia la región y el equipo actual no pertenece a ella, elegir otro
   const teamsInRegion = getTeamsByRegion(teams, regionFilter);
   useEffect(() => {
     if (
@@ -184,11 +394,14 @@ function GeneralDataView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [regionFilter]);
 
-  const runAnalysis = useCallback(async () => {
+  // Fetch General Data
+  const runGeneralAnalysis = useCallback(async () => {
     if (!selectedTeam) return;
 
     const commonParams = {
-      playerTags: selectedTeam.players.map((p) => p.TAG).filter(t => t && t.trim() !== ""),
+      playerTags: selectedTeam.players
+        .map((p) => p.TAG)
+        .filter((t) => t && t.trim() !== ""),
       mapName: selectedMap?.name || "all",
       days: daysFromRange(timeRange),
       startDate: timeRange.mode === "custom" ? timeRange.startDate : undefined,
@@ -232,15 +445,78 @@ function GeneralDataView({
     }
   }, [selectedTeam, selectedMap, timeRange, gameMode]);
 
-  useEffect(() => {
-    if (!isInitializing && selectedTeam) runAnalysis();
-  }, [isInitializing, runAnalysis]);
+  // Fetch Maps Data (mismo equipo, fechas y modo GAME/SET)
+  const runMapsAnalysis = useCallback(async () => {
+    if (!selectedTeam) return;
 
-  // Top 30 (with/against ya vienen ordenados por nº de partidas desde el RPC)
+    setMapsDataLoading(true);
+    try {
+      const result = await calculateTeamStats({
+        playerTags: selectedTeam.players
+          .map((p) => p.TAG)
+          .filter((t) => t && t.trim() !== ""),
+        teamName: selectedTeam.name,
+        mapName: "all",
+        region: "ALL",
+        days: daysFromRange(timeRange),
+        startDate: timeRange.mode === "custom" ? timeRange.startDate : undefined,
+        endDate:
+          timeRange.mode === "custom"
+            ? timeRange.endDate || undefined
+            : undefined,
+        decisiveOnly: gameMode === "set",
+      });
+      setMapsDataStats(result?.mapStats || []);
+    } catch (error) {
+      console.error("Maps data error:", error);
+      setMapsDataStats([]);
+    } finally {
+      setMapsDataLoading(false);
+    }
+  }, [selectedTeam, timeRange, gameMode]);
+
+  useEffect(() => {
+    if (!isInitializing && selectedTeam && viewMode === "general") {
+      runGeneralAnalysis();
+    }
+  }, [isInitializing, selectedTeam, viewMode, runGeneralAnalysis]);
+
+  useEffect(() => {
+    if (!isInitializing && selectedTeam && viewMode === "maps") {
+      runMapsAnalysis();
+    }
+  }, [isInitializing, selectedTeam, viewMode, runMapsAnalysis]);
+
+  // Ordenación para Maps Data -> Top 9 (Most Played / Best) y Bottom 9 (Least Played / Worst)
+  const { sortedMapsDesc, mostPlayedMaps, leastPlayedMaps } = useMemo(() => {
+    const scoreOf = (m: MapStats) => {
+      if (mapSortBy === "winRate") return m.winRate;
+      if (mapSortBy === "impact") return m.winRate * Math.pow(m.games, 0.7);
+      return m.games;
+    };
+
+    const sortedDesc = [...mapsDataStats].sort((a, b) => {
+      const diff = scoreOf(b) - scoreOf(a);
+      if (diff !== 0) return diff;
+      if (b.games !== a.games) return b.games - a.games;
+      return b.winRate - a.winRate;
+    });
+
+    const top9 = sortedDesc.slice(0, 9);
+    const remaining = sortedDesc.slice(9);
+    // Los 9 menores (o los que queden) ordenados de menor a mayor
+    const bottom9 = remaining.slice(-9).reverse();
+
+    return {
+      sortedMapsDesc: sortedDesc,
+      mostPlayedMaps: top9,
+      leastPlayedMaps: bottom9,
+    };
+  }, [mapsDataStats, mapSortBy]);
+
   const withTop30 = (brawlerStats?.with || []).slice(0, 30);
   const againstTop30 = (brawlerStats?.against || []).slice(0, 30);
 
-  // Adaptamos las parejas al formato de fila que usa RankedStatsTable (brawlerIds[2])
   const pairsAsMatchup = pairs.map((p) => ({
     brawlerId: p.key,
     brawlerName: `${p.brawlerNames[0]} + ${p.brawlerNames[1]}`,
@@ -254,271 +530,450 @@ function GeneralDataView({
     change: p.change,
   }));
 
-  if (isInitializing) {
-    return (
-      <div className="flex items-center justify-center h-[500px]">
-        <div className="text-gray-400">Loading teams…</div>
-      </div>
-    );
-  }
+  const gamesLabel = gameMode === "set" ? "SETS" : "GAMES";
+  const gamesWord = gameMode === "set" ? "sets" : "games";
+
+  const leftMapsTitle =
+    mapSortBy === "winRate"
+      ? "Best Win Rate"
+      : mapSortBy === "impact"
+      ? "Highest Impact"
+      : "Most Played";
+  const leftMapsSubtitle =
+    mapSortBy === "winRate"
+      ? `Top 9 maps by win rate — ${selectedTeam?.name || ""}`
+      : mapSortBy === "impact"
+      ? `Top 9 maps by impact — ${selectedTeam?.name || ""}`
+      : `Top 9 most played maps (${gamesWord}) — ${selectedTeam?.name || ""}`;
+
+  const rightMapsTitle =
+    mapSortBy === "winRate"
+      ? "Worst Win Rate"
+      : mapSortBy === "impact"
+      ? "Lowest Impact"
+      : "Least Played";
+  const rightMapsSubtitle =
+    mapSortBy === "winRate"
+      ? `Lowest win rate maps — ${selectedTeam?.name || ""}`
+      : mapSortBy === "impact"
+      ? `Lowest impact maps — ${selectedTeam?.name || ""}`
+      : `Least played maps (${gamesWord}) — ${selectedTeam?.name || ""}`;
 
   return (
-    <div className="flex flex-col xl:flex-row gap-4 w-full">
-      {/* ============ SIDEBAR (Filtros -> Equipo -> Mapa) ============ */}
-      <div
-        className={`flex-shrink-0 transition-all duration-300 flex flex-col gap-4 ${
-          sidebarCollapsed ? "xl:w-14 w-full" : "xl:w-64 w-full"
-        }`}
-      >
-        {/* FILTERS CARD */}
-        <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl flex flex-col w-full shadow-xl">
-          <div className="flex items-center justify-between p-4 border-b border-white/10">
-            {!sidebarCollapsed && (
-              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                Filters
-              </span>
-            )}
+    <div className="min-h-screen p-4">
+      {/* HEADER */}
+      <div className="mt-0 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold mb-2">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">
+              Teams
+            </span>{" "}
+            <span className="text-white">Dashboard</span>
+          </h1>
+          <p className="text-gray-400 text-sm">
+            Real-time analytics and performance metrics for team combinations
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Selector BANS / PAIRS */}
+          {viewMode === "general" && (
+            <div className="flex rounded-xl p-1 border border-white/10 bg-[#0c1017]/70 backdrop-blur-xl shadow-inner h-10 items-center">
+              <button
+                onClick={() => handleSecondaryViewChange("pairs")}
+                className={`px-3 h-full text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
+                  secondaryView === "pairs"
+                    ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-sm border border-[var(--filter-active-border)]"
+                    : "text-gray-500 hover:text-white"
+                }`}
+              >
+                PAIRS
+              </button>
+              <button
+                onClick={() => handleSecondaryViewChange("bans")}
+                className={`px-3 h-full text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
+                  secondaryView === "bans"
+                    ? "bg-red-500/20 text-red-400 shadow-sm border border-red-500/40 font-black"
+                    : "text-gray-500 hover:text-white"
+                }`}
+              >
+                BANS
+              </button>
+            </div>
+          )}
+
+          {/* Selector General Data / Maps Data */}
+          <div className="flex rounded-xl p-1 border border-white/10 bg-[#0c1017]/70 backdrop-blur-xl shadow-inner w-fit h-10 items-center">
             <button
-              onClick={() => setSidebarCollapsed((v) => !v)}
-              className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors hidden xl:flex"
+              onClick={() => setViewMode("general")}
+              className={`px-4 h-full text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
+                viewMode === "general"
+                  ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
+                  : "text-gray-500 hover:text-white"
+              }`}
             >
-              {sidebarCollapsed ? (
-                <ChevronRight className="w-4 h-4" />
-              ) : (
-                <ChevronLeft className="w-4 h-4" />
-              )}
+              General Data
+            </button>
+            <button
+              onClick={() => setViewMode("maps")}
+              className={`px-4 h-full text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
+                viewMode === "maps"
+                  ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
+                  : "text-gray-500 hover:text-white"
+              }`}
+            >
+              Maps Data
             </button>
           </div>
+        </div>
+      </div>
 
-          {!sidebarCollapsed && (
-            <div className="p-4 space-y-5 overflow-y-auto">
-              {/* 1. FECHAS */}
-              <div>
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                  Date Range
-                </label>
-                <TimeRangeControl value={timeRange} onChange={setTimeRange} />
-                <div className="flex rounded-xl p-1 border border-white/10 shadow-inner mt-2 w-fit bg-black/40">
-                  {(["game", "set"] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      onClick={() => setGameMode(mode)}
-                      className={`px-3 py-1 text-[10px] font-black rounded-lg transition-all ${
-                        gameMode === mode
-                          ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
-                          : "text-gray-400 hover:text-white"
-                      }`}
-                    >
-                      {mode === "game" ? "GAME" : "SET ★"}
-                    </button>
-                  ))}
-                </div>
+      {isInitializing ? (
+        <div className="flex items-center justify-center h-[500px]">
+          <div className="text-gray-400">Loading teams…</div>
+        </div>
+      ) : (
+        <div className="flex flex-col xl:flex-row gap-4 w-full">
+          {/* ============ SIDEBAR COMPARTIDO (Filtros -> Equipo -> Mapa o Sort By) ============ */}
+          <div
+            className={`flex-shrink-0 transition-all duration-300 flex flex-col gap-4 ${
+              sidebarCollapsed ? "xl:w-14 w-full" : "xl:w-64 w-full"
+            }`}
+          >
+            <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl flex flex-col w-full shadow-xl">
+              <div className="flex items-center justify-between p-4 border-b border-white/10">
+                {!sidebarCollapsed && (
+                  <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                    Filters
+                  </span>
+                )}
+                <button
+                  onClick={() => setSidebarCollapsed((v) => !v)}
+                  className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors hidden xl:flex"
+                >
+                  {sidebarCollapsed ? (
+                    <ChevronRight className="w-4 h-4" />
+                  ) : (
+                    <ChevronLeft className="w-4 h-4" />
+                  )}
+                </button>
               </div>
 
-              {/* 2. EQUIPO (con selector de región) */}
-              <div>
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                  Team
-                </label>
-                <div className="flex rounded-xl p-1 border border-white/10 shadow-inner mb-2 flex-wrap bg-black/40">
-                  {REGIONS.map((r) => (
-                    <button
-                      key={r}
-                      onClick={() => setRegionFilter(r)}
-                      className={`px-2.5 py-1 text-[10px] font-black rounded-lg transition-all ${
-                        regionFilter === r
-                          ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
-                          : "text-gray-400 hover:text-white"
-                      }`}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                </div>
-                <TeamSelector
-                  teams={teamsInRegion}
-                  selectedTeam={selectedTeam}
-                  onSelectTeam={setSelectedTeam}
-                />
-              </div>
-
-              {/* 3. MAPA (selector + preview grande, como en /maps) */}
-              <div>
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                  Map
-                </label>
-                <MapSelector
-                  maps={maps}
-                  selectedMap={selectedMap}
-                  onSelectMap={setSelectedMap}
-                  variant="compact"
-                />
-
-                <div className="mt-3 relative aspect-[3/4] w-full rounded-xl overflow-hidden border border-white/10 bg-black/40 shadow-inner group">
-                  <img
-                    src={
-                      selectedMap && selectedMap.name.toLowerCase().trim() !== "all"
-                        ? selectedMap.imageUrl || `/maps/${selectedMap.id}.png`
-                        : "/maps/all.png"
-                    }
-                    alt={selectedMap ? selectedMap.name : "All Maps"}
-                    className={`h-full w-full ${
-                      selectedMap && selectedMap.name.toLowerCase().trim() !== "all"
-                        ? "object-contain p-2"
-                        : "object-cover opacity-85"
-                    }`}
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = "/maps/default.jpg";
-                    }}
-                  />
-                  <button
-                    className="absolute top-3 right-3 z-30 p-2 backdrop-blur-md border border-white/20 rounded-xl text-white opacity-0 group-hover:opacity-100 transition-all hover:border-primary shadow-xl"
-                    onClick={() => setIsMapMaximized(true)}
-                    title="Expand map"
-                  >
-                    <Maximize2 className="w-4 h-4" />
-                  </button>
-                  <div className="absolute bottom-3 left-3 right-3 backdrop-blur-md border border-primary/20 p-3 rounded-xl bg-black/40">
-                    <div className="text-xs font-bold text-white uppercase tracking-tight">
-                      {selectedMap ? selectedMap.name : "All Maps"}
-                    </div>
-                    <div className="text-[9px] text-primary font-black uppercase tracking-widest">
-                      {selectedMap ? selectedMap.mode : "All Modes"}
+              {!sidebarCollapsed && (
+                <div className="p-4 space-y-5 overflow-y-auto">
+                  {/* 1. FECHAS + GAME/SET */}
+                  <div>
+                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
+                      Date Range
+                    </label>
+                    <TimeRangeControl value={timeRange} onChange={setTimeRange} />
+                    <div className="flex rounded-xl p-1 border border-white/10 shadow-inner mt-2 w-fit bg-black/40">
+                      {(["game", "set"] as const).map((mode) => (
+                        <button
+                          key={mode}
+                          onClick={() => setGameMode(mode)}
+                          className={`px-3 py-1 text-[10px] font-black rounded-lg transition-all ${
+                            gameMode === mode
+                              ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
+                              : "text-gray-400 hover:text-white"
+                          }`}
+                        >
+                          {mode === "game" ? "GAME" : "SET ★"}
+                        </button>
+                      ))}
                     </div>
                   </div>
+
+                  {/* 2. EQUIPO (con selector de región) */}
+                  <div>
+                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
+                      Team
+                    </label>
+                    <div className="flex rounded-xl p-1 border border-white/10 shadow-inner mb-2 flex-wrap bg-black/40">
+                      {REGIONS.map((r) => (
+                        <button
+                          key={r}
+                          onClick={() => setRegionFilter(r)}
+                          className={`px-2.5 py-1 text-[10px] font-black rounded-lg transition-all ${
+                            regionFilter === r
+                              ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
+                              : "text-gray-400 hover:text-white"
+                          }`}
+                        >
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                    <TeamSelector
+                      teams={teamsInRegion}
+                      selectedTeam={selectedTeam}
+                      onSelectTeam={setSelectedTeam}
+                    />
+                  </div>
+
+                  {/* 3. MAPA (solo General Data) O SORT BY (solo Maps Data) */}
+                  {viewMode === "general" ? (
+                    <div>
+                      <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
+                        Map
+                      </label>
+                      <MapSelector
+                        maps={maps}
+                        selectedMap={selectedMap}
+                        onSelectMap={setSelectedMap}
+                        variant="compact"
+                      />
+
+                      <div className="mt-3 relative aspect-[3/4] w-full rounded-xl overflow-hidden border border-white/10 bg-black/40 shadow-inner group">
+                        <img
+                          src={
+                            selectedMap &&
+                            selectedMap.name.toLowerCase().trim() !== "all"
+                              ? selectedMap.imageUrl || `/maps/${selectedMap.id}.png`
+                              : "/maps/all.png"
+                          }
+                          alt={selectedMap ? selectedMap.name : "All Maps"}
+                          className={`h-full w-full ${
+                            selectedMap &&
+                            selectedMap.name.toLowerCase().trim() !== "all"
+                              ? "object-contain p-2"
+                              : "object-cover opacity-85"
+                          }`}
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = "/maps/default.jpg";
+                          }}
+                        />
+                        <button
+                          className="absolute top-3 right-3 z-30 p-2 backdrop-blur-md border border-white/20 rounded-xl text-white opacity-0 group-hover:opacity-100 transition-all hover:border-primary shadow-xl"
+                          onClick={() => setIsMapMaximized(true)}
+                          title="Expand map"
+                        >
+                          <Maximize2 className="w-4 h-4" />
+                        </button>
+                        <div className="absolute bottom-3 left-3 right-3 backdrop-blur-md border border-primary/20 p-3 rounded-xl bg-black/40">
+                          <div className="text-xs font-bold text-white uppercase tracking-tight">
+                            {selectedMap ? selectedMap.name : "All Maps"}
+                          </div>
+                          <div className="text-[9px] text-primary font-black uppercase tracking-widest">
+                            {selectedMap ? selectedMap.mode : "All Modes"}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
+                        Sort By
+                      </label>
+                      <div className="flex flex-col gap-1.5 rounded-xl p-1.5 border border-white/10 shadow-inner bg-black/40">
+                        {(
+                          [
+                            { id: "games" as const, label: gamesLabel },
+                            { id: "winRate" as const, label: "WINRATE" },
+                            { id: "impact" as const, label: "IMPACT" },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            onClick={() => setMapSortBy(opt.id)}
+                            className={`w-full px-3 py-2 text-[10px] font-black rounded-lg transition-all uppercase tracking-wider text-left flex items-center justify-between ${
+                              mapSortBy === opt.id
+                                ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
+                                : "text-gray-400 hover:text-white hover:bg-white/5 border border-transparent"
+                            }`}
+                          >
+                            <span>{opt.label}</span>
+                            {mapSortBy === opt.id && (
+                              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ============ CONTENIDO PRINCIPAL ============ */}
+          {viewMode === "general" ? (
+            <div className="flex-1 min-w-0 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.8fr_0.8fr_0.8fr_2.4fr] gap-4 items-start">
+              {/* WITH */}
+              <div className="flex flex-col gap-4 w-full">
+                <Panel
+                  icon={<Shield className="w-4 h-4 text-primary" />}
+                  title="Most Picked"
+                  subtitle="Brawlers picked by this team"
+                  onZoom={() => setZoomPanel("with")}
+                  heightFull={true}
+                >
+                  <div className="flex-1 flex flex-col">
+                    <RankedStatsTable
+                      data={withTop30}
+                      isLoading={isLoading}
+                      totalGamesForPickRate={brawlerStats?.overall.totalGames}
+                      gamesLabel={gamesLabel}
+                    />
+                  </div>
+                </Panel>
+              </div>
+
+              {/* AGAINST (Countered By) + WINRATE UNDERNEATH */}
+              <div className="flex flex-col gap-4 w-full">
+                <Panel
+                  icon={<Swords className="w-4 h-4 text-primary" />}
+                  title="Countered By"
+                  subtitle="Opponent brawlers played against this team"
+                  onZoom={() => setZoomPanel("against")}
+                  heightFull={true}
+                >
+                  <div className="flex-1 flex flex-col">
+                    <RankedStatsTable
+                      data={againstTop30}
+                      isLoading={isLoading}
+                      gamesLabel={gamesLabel}
+                    />
+                  </div>
+                </Panel>
+
+                {/* Win Rate on Map stats card */}
+                <div className="bg-[#0c1017]/70 border border-white/10 p-4 rounded-xl flex items-center justify-between shadow-xl">
+                  <div>
+                    <div className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">
+                      Win Rate on {selectedMap?.name || "All Maps"}
+                    </div>
+                    <div
+                      className={`text-2xl font-black mt-1 ${
+                        brawlerStats
+                          ? getWinRateColor(brawlerStats.overall.winRate)
+                          : "text-primary"
+                      }`}
+                    >
+                      {brawlerStats
+                        ? `${brawlerStats.overall.winRate.toFixed(1)}%`
+                        : "—"}
+                    </div>
+                  </div>
+                  <Trophy className="w-6 h-6 text-primary/50" />
                 </div>
               </div>
-            </div>
-          )}
-        </div>
-      </div>
 
-      {/* ============ CONTENIDO (With -> Against -> Pairs -> Sets) ============ */}
-      <div className="flex-1 min-w-0 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.8fr_0.8fr_0.8fr_2.4fr] gap-4 items-start">
-        {/* WITH */}
-        <div className="flex flex-col gap-4 w-full">
-          <Panel
-            icon={<Shield className="w-4 h-4 text-primary" />}
-            title="Most Picked"
-            subtitle="Brawlers picked by this team"
-            onZoom={() => setZoomPanel("with")}
-            heightFull={true}
-          >
-            <div className="flex-1 flex flex-col">
-              <RankedStatsTable
-              data={withTop30}
-              isLoading={isLoading}
-              totalGamesForPickRate={brawlerStats?.overall.totalGames}
-              gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
-              />
-            </div>
-          </Panel>
-        </div>
+              {/* PAIRS O BANS + GAMES PLAYED UNDERNEATH */}
+              <div className="flex flex-col gap-4 w-full">
+                {secondaryView === "pairs" ? (
+                  <Panel
+                    icon={<Users className="w-4 h-4 text-primary" />}
+                    title="Best Pairs"
+                    subtitle="Most used brawler duos by this team"
+                    onZoom={() => setZoomPanel("pairs")}
+                    heightFull={true}
+                  >
+                    <div className="flex-1 flex flex-col">
+                      <RankedStatsTable
+                        data={pairsAsMatchup}
+                        isLoading={pairsLoading}
+                        isPairs={true}
+                        gamesLabel={gamesLabel}
+                      />
+                    </div>
+                  </Panel>
+                ) : (
+                  <Panel
+                    icon={<Shield className="w-4 h-4 text-red-400" />}
+                    title="Most Banned"
+                    subtitle="Brawlers banned by this team"
+                    onZoom={() => setZoomPanel("bans")}
+                    heightFull={true}
+                  >
+                    <div className="flex-1 flex flex-col">
+                      <RankedStatsTable
+                        data={bans}
+                        isLoading={pairsLoading}
+                        isBans={true}
+                        showBanRate={true}
+                        gamesLabel={gamesLabel}
+                      />
+                    </div>
+                  </Panel>
+                )}
 
-        {/* AGAINST (Countered By) + WINRATE UNDERNEATH */}
-        <div className="flex flex-col gap-4 w-full">
-          <Panel
-            icon={<Swords className="w-4 h-4 text-primary" />}
-            title="Countered By"
-            subtitle="Opponent brawlers played against this team"
-            onZoom={() => setZoomPanel("against")}
-            heightFull={true}
-          >
-            <div className="flex-1 flex flex-col">
-              <RankedStatsTable
-              data={againstTop30}
-              isLoading={isLoading}
-              gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
-              />
-            </div>
-          </Panel>
-
-          {/* Win Rate on Map stats card */}
-          <div className="bg-[#0c1017]/70 border border-white/10 p-4 rounded-xl flex items-center justify-between shadow-xl">
-            <div>
-              <div className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">
-                Win Rate on {selectedMap?.name || "All Maps"}
+                {/* Games Played stats card */}
+                <div className="bg-[#0c1017]/70 border border-white/10 p-4 rounded-xl flex items-center justify-between shadow-xl">
+                  <div>
+                    <div className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">
+                      {gameMode === "set" ? "Sets Played" : "Games Played"}
+                    </div>
+                    <div className="text-2xl font-black text-white mt-1">
+                      {brawlerStats
+                        ? brawlerStats.overall.totalGames.toLocaleString()
+                        : "—"}
+                    </div>
+                  </div>
+                  <Activity className="w-6 h-6 text-primary/50" />
+                </div>
               </div>
-              <div className={`text-2xl font-black mt-1 ${brawlerStats ? getWinRateColor(brawlerStats.overall.winRate) : "text-primary"}`}>
-                {brawlerStats ? `${brawlerStats.overall.winRate.toFixed(1)}%` : "—"}
+
+              {/* FULL SETS */}
+              <div className="flex flex-col gap-4 w-full">
+                <Panel
+                  icon={<Layers className="w-4 h-4 text-primary" />}
+                  title="Full Sets"
+                  subtitle="Every game: our 3 picks, opponent (by tag) and result"
+                  onZoom={() => setZoomPanel("sets")}
+                  heightFull={true}
+                >
+                  <div className="flex-1 flex flex-col">
+                    <FullSetsTable
+                      data={sets}
+                      isLoading={setsLoading}
+                      itemsPerPage={15}
+                      variant="team"
+                    />
+                  </div>
+                </Panel>
               </div>
             </div>
-            <Trophy className="w-6 h-6 text-primary/50" />
-          </div>
-        </div>
-
-        {/* PAIRS O BANS + GAMES PLAYED UNDERNEATH */}
-        <div className="flex flex-col gap-4 w-full">
-          {secondaryView === "pairs" ? (
-            <Panel
-              icon={<Users className="w-4 h-4 text-primary" />}
-              title="Best Pairs"
-              subtitle="Most used brawler duos by this team"
-              onZoom={() => setZoomPanel("pairs")}
-              heightFull={true}
-            >
-              <div className="flex-1 flex flex-col">
-                <RankedStatsTable
-                  data={pairsAsMatchup}
-                  isLoading={pairsLoading}
-                  isPairs={true}
-                  gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
-                />
-              </div>
-            </Panel>
           ) : (
-            <Panel
-              icon={<Shield className="w-4 h-4 text-red-400" />}
-              title="Most Banned"
-              subtitle="Brawlers banned by this team"
-              onZoom={() => setZoomPanel("bans")}
-              heightFull={true}
-            >
-              <div className="flex-1 flex flex-col">
-                <RankedStatsTable
-                  data={bans}
-                  isLoading={pairsLoading}
-                  isBans={true}
-                  gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
+            /* ============ MAPS DATA: MOST PLAYED (9) | LEAST PLAYED (9) ============ */
+            <div className="flex-1 min-w-0 grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+              <Panel
+                icon={<TrendingUp className="w-4 h-4 text-primary" />}
+                title={leftMapsTitle}
+                subtitle={leftMapsSubtitle}
+                onZoom={() => setZoomPanel("maps-most")}
+                heightFull={true}
+              >
+                <MapRankedList
+                  data={mostPlayedMaps}
+                  availableMaps={maps}
+                  gamesLabel={gamesLabel}
+                  isLoading={mapsDataLoading}
+                  fixedRows={9}
+                  emptyLabel="No maps recorded for this selection"
                 />
-              </div>
-            </Panel>
+              </Panel>
+
+              <Panel
+                icon={<TrendingDown className="w-4 h-4 text-red-400" />}
+                title={rightMapsTitle}
+                subtitle={rightMapsSubtitle}
+                onZoom={() => setZoomPanel("maps-least")}
+                heightFull={true}
+              >
+                <MapRankedList
+                  data={leastPlayedMaps}
+                  availableMaps={maps}
+                  gamesLabel={gamesLabel}
+                  isLoading={mapsDataLoading}
+                  fixedRows={9}
+                  emptyLabel="No additional maps recorded"
+                />
+              </Panel>
+            </div>
           )}
-
-          {/* Games Played stats card */}
-          <div className="bg-[#0c1017]/70 border border-white/10 p-4 rounded-xl flex items-center justify-between shadow-xl">
-            <div>
-              <div className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">
-                Games Played
-              </div>
-              <div className="text-2xl font-black text-white mt-1">
-                {brawlerStats ? brawlerStats.overall.totalGames.toLocaleString() : "—"}
-              </div>
-            </div>
-            <Activity className="w-6 h-6 text-primary/50" />
-          </div>
         </div>
-
-        {/* FULL SETS */}
-        <div className="flex flex-col gap-4 w-full">
-          <Panel
-            icon={<Layers className="w-4 h-4 text-primary" />}
-            title="Full Sets"
-            subtitle="Every game: our 3 picks, opponent (by tag) and result"
-            onZoom={() => setZoomPanel("sets")}
-            heightFull={true}
-          >
-            <div className="flex-1 flex flex-col">
-              <FullSetsTable
-                data={sets}
-                isLoading={setsLoading}
-                itemsPerPage={15}
-                variant="team"
-              />
-            </div>
-          </Panel>
-        </div>
-      </div>
+      )}
 
       {/* Map zoom */}
       {isMapMaximized && (
@@ -544,7 +999,7 @@ function GeneralDataView({
         </div>
       )}
 
-      {/* Zoom modals de los 4 paneles */}
+      {/* Zoom modals */}
       <ZoomModal
         isOpen={zoomPanel === "with"}
         onClose={() => setZoomPanel(null)}
@@ -554,7 +1009,7 @@ function GeneralDataView({
           data={withTop30}
           itemsPerPage={30}
           totalGamesForPickRate={brawlerStats?.overall.totalGames}
-          gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
+          gamesLabel={gamesLabel}
         />
       </ZoomModal>
       <ZoomModal
@@ -566,7 +1021,7 @@ function GeneralDataView({
           data={againstTop30}
           itemsPerPage={30}
           totalGamesForPickRate={brawlerStats?.overall.totalGames}
-          gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
+          gamesLabel={gamesLabel}
         />
       </ZoomModal>
       <ZoomModal
@@ -579,7 +1034,7 @@ function GeneralDataView({
           itemsPerPage={30}
           totalGamesForPickRate={brawlerStats?.overall.totalGames}
           isPairs={true}
-          gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
+          gamesLabel={gamesLabel}
         />
       </ZoomModal>
       <ZoomModal
@@ -592,7 +1047,8 @@ function GeneralDataView({
           itemsPerPage={30}
           totalGamesForPickRate={brawlerStats?.overall.totalGames}
           isBans={true}
-          gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
+          showBanRate={true}
+          gamesLabel={gamesLabel}
         />
       </ZoomModal>
       <ZoomModal
@@ -602,264 +1058,34 @@ function GeneralDataView({
       >
         <FullSetsTable data={sets} itemsPerPage={30} isZoomed={true} />
       </ZoomModal>
-    </div>
-  );
-}
-
-/* Panel reutilizable: tarjeta con cabecera + lista con scroll (top 30) */
-function Panel({
-  icon,
-  title,
-  subtitle,
-  onZoom,
-  children,
-  heightFull = false,
-}: {
-  icon: ReactNode;
-  title: string;
-  subtitle: string;
-  onZoom: () => void;
-  children: ReactNode;
-  heightFull?: boolean;
-}) {
-  return (
-    <div className={`rounded-xl border border-white/10 bg-[#0c1017]/70 backdrop-blur-xl flex flex-col shadow-xl ${heightFull ? 'h-full' : ''}`}>
-      <div className="h-[52px] min-h-[52px] px-4 border-b border-white/10 flex items-center justify-between">
-        <div className="flex items-center gap-2 min-w-0">
-          {icon}
-          <div className="min-w-0">
-            <h3 className="font-semibold text-white text-sm leading-tight truncate">
-              {title}
-            </h3>
-            <p className="text-[10px] text-gray-500 leading-tight truncate">
-              {subtitle}
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={onZoom}
-          className="p-1.5 hover:bg-gray-700/50 rounded-lg flex-shrink-0"
-        >
-          <ZoomIn className="w-4 h-4 text-gray-400" />
-        </button>
-      </div>
-      <div className={`p-3 ${heightFull ? 'flex-1 min-h-0' : ''}`}>{children}</div>
-    </div>
-  );
-}
-
-/* ============================================================
-   VUE : MAPS DATA (todas las mapas jugadas por el equipo)
-   ============================================================ */
-
-function MapsDataView() {
-  const [teams, setTeams] = useState<Team[]>([]);
-  const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
-  const [maps, setMaps] = useState<MapType[]>([]);
-  const [timeRange, setTimeRange] = useState<TimeRangeValue>(DEFAULT_TIME_RANGE);
-
-  const [isInitializing, setIsInitializing] = useState(true);
-  const [isLoading, setIsLoading] = useState(false);
-  const [stats, setStats] = useState<BrawlerStats | null>(null);
-  const [zoomOpen, setZoomOpen] = useState(false);
-
-  useEffect(() => {
-    async function init() {
-      setIsInitializing(true);
-      const allTeams = getAllTeams();
-      const availableMaps = await getAvailableMaps();
-      setTeams(allTeams);
-      setMaps(availableMaps);
-      if (allTeams.length > 0) setSelectedTeam(allTeams[0]);
-      setIsInitializing(false);
-    }
-    init();
-  }, []);
-
-  const runAnalysis = useCallback(async () => {
-    if (!selectedTeam) return;
-    setIsLoading(true);
-    try {
-      const result = await calculateTeamStats({
-        playerTags: selectedTeam.players.map((p) => p.TAG).filter(t => t && t.trim() !== ""),
-        teamName: selectedTeam.name,
-        mapName: "all",
-        region: "ALL",
-        days: daysFromRange(timeRange),
-        startDate: timeRange.mode === "custom" ? timeRange.startDate : undefined,
-        endDate:
-          timeRange.mode === "custom" ? timeRange.endDate || undefined : undefined,
-      });
-      setStats(result);
-    } catch (error) {
-      console.error("Maps data error:", error);
-      setStats(null);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [selectedTeam, timeRange]);
-
-  useEffect(() => {
-    if (!isInitializing && selectedTeam) runAnalysis();
-  }, [isInitializing, runAnalysis]);
-
-  if (isInitializing) {
-    return (
-      <div className="flex items-center justify-center h-[500px]">
-        <div className="text-gray-400">Loading teams…</div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="rounded-[2rem] border border-primary/20 bg-primary/5 backdrop-blur-xl flex flex-col">
-      {/* Console: solo rango de fechas + selector de equipo */}
-      <div className="p-4 border-b border-primary/10 flex flex-col md:flex-row md:items-center gap-4 justify-between">
-        <div className="flex items-center gap-2 min-w-0">
-          <BarChart3 className="w-5 h-5 text-primary flex-shrink-0" />
-          <div className="min-w-0">
-            <h2 className="text-lg font-black text-white uppercase tracking-tight truncate">
-              {selectedTeam?.name || "—"}
-            </h2>
-            <p className="text-[10px] text-gray-500 uppercase tracking-widest">
-              All maps performance
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 flex-wrap">
-          <TimeRangeControl value={timeRange} onChange={setTimeRange} />
-          <div className="w-56">
-            <TeamSelector
-              teams={teams}
-              selectedTeam={selectedTeam}
-              onSelectTeam={setSelectedTeam}
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="p-4 flex-1 flex flex-col min-h-0">
-        <div className="flex items-center justify-end mb-2">
-          <button
-            onClick={() => setZoomOpen(true)}
-            className="p-1.5 hover:bg-gray-700/50 rounded-lg"
-          >
-            <ZoomIn className="w-4 h-4 text-gray-400" />
-          </button>
-        </div>
-        <div className="flex-1 min-h-0 flex flex-col">
-          <MapMatchupTable
-            data={stats?.mapStats || []}
-            availableMaps={maps}
-            compact
-            isLoading={isLoading}
-          />
-        </div>
-      </div>
-
       <ZoomModal
-        isOpen={zoomOpen}
-        onClose={() => setZoomOpen(false)}
-        title={`Most Played Maps — ${selectedTeam?.name || ""}`}
+        isOpen={zoomPanel === "maps-most"}
+        onClose={() => setZoomPanel(null)}
+        title={`${leftMapsTitle} — ${selectedTeam?.name || ""}`}
       >
-        <MapMatchupTable data={stats?.mapStats || []} availableMaps={maps} compact={false} />
+        <MapRankedList
+          data={sortedMapsDesc}
+          availableMaps={maps}
+          gamesLabel={gamesLabel}
+          isLoading={mapsDataLoading}
+          fixedRows={0}
+        />
+      </ZoomModal>
+      <ZoomModal
+        isOpen={zoomPanel === "maps-least"}
+        onClose={() => setZoomPanel(null)}
+        title={`${rightMapsTitle} — ${selectedTeam?.name || ""}`}
+      >
+        <MapRankedList
+          data={[...sortedMapsDesc].reverse()}
+          availableMaps={maps}
+          gamesLabel={gamesLabel}
+          isLoading={mapsDataLoading}
+          fixedRows={0}
+        />
       </ZoomModal>
     </div>
   );
 }
 
-/* ============================================================
-   PAGE
-   ============================================================ */
-
-export default function TeamsPage() {
-  const [viewMode, setViewMode] = useState<"general" | "maps">("general");
-  const [secondaryView, setSecondaryView] = useState<"pairs" | "bans">("pairs");
-
-  useEffect(() => {
-    const cachedView = localStorage.getItem("teams_secondaryView");
-    if (cachedView === "pairs" || cachedView === "bans") {
-      setSecondaryView(cachedView);
-    }
-  }, []);
-
-  const handleSecondaryViewChange = (mode: "pairs" | "bans") => {
-    setSecondaryView(mode);
-    localStorage.setItem("teams_secondaryView", mode);
-  };
-
-  return (
-    <div className="min-h-screen p-4">
-      <div className="mt-0 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold mb-2">
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">
-              Teams
-            </span>{" "}
-            <span className="text-white">Dashboard</span>
-          </h1>
-          <p className="text-gray-400 text-sm">
-            Real-time analytics and performance metrics for team combinations
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Selector BANS / PAIRS */}
-          {viewMode === "general" && (
-            <div className="flex rounded-xl p-1 border border-primary/20 bg-primary/5 shadow-inner h-10 items-center">
-              <button
-                onClick={() => handleSecondaryViewChange("pairs")}
-                className={`px-3 h-full text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
-                  secondaryView === "pairs"
-                    ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-sm border border-[var(--filter-active-border)]"
-                    : "text-gray-500 hover:text-white"
-                }`}
-              >
-                PAIRS
-              </button>
-              <button
-                onClick={() => handleSecondaryViewChange("bans")}
-                className={`px-3 h-full text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
-                  secondaryView === "bans"
-                    ? "bg-red-500/20 text-red-400 shadow-sm border border-red-500/40 font-black"
-                    : "text-gray-500 hover:text-white"
-                }`}
-              >
-                BANS
-              </button>
-            </div>
-          )}
-
-          {/* Selector General Data / Maps Data */}
-          <div className="flex rounded-xl p-1 border border-primary/20 shadow-inner bg-primary/5 w-fit">
-            <button
-              onClick={() => setViewMode("general")}
-              className={`px-4 py-2 text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
-                viewMode === "general"
-                  ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
-                  : "text-gray-500 hover:text-white"
-              }`}
-            >
-              General Data
-            </button>
-            <button
-              onClick={() => setViewMode("maps")}
-              className={`px-4 py-2 text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
-                viewMode === "maps"
-                  ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
-                  : "text-gray-500 hover:text-white"
-              }`}
-            >
-              Maps Data
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {viewMode === "general" ? <GeneralDataView secondaryView={secondaryView} /> : <MapsDataView />}
-    </div>
-  );
-}
-
-// update v1.1
+// update v1.2

@@ -334,6 +334,7 @@ export async function getTeamDeepDiveBans(
     wins: item.wins,
     losses: item.games - item.wins,
     winRate: item.games > 0 ? (item.wins / item.games) * 100 : 0,
+    banRate: matchesWithBans > 0 ? (item.games / matchesWithBans) * 100 : 0,
     trend: "stable",
     change: 0,
   }));

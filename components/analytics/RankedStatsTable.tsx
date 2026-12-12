@@ -12,6 +12,7 @@ interface RankedStatsTableProps {
   emptyLabel?: string;
   isPairs?: boolean;
   isBans?: boolean;
+  showBanRate?: boolean;
   gamesLabel?: string;
   startIndexOffset?: number;
   hidePagination?: boolean;
@@ -25,6 +26,12 @@ function getWinRateColor(rate: number) {
   return "text-red-400";
 }
 
+function getBanRateColor(rate: number) {
+  if (rate >= 40) return "text-red-400";
+  if (rate >= 20) return "text-orange-400";
+  return "text-gray-300";
+}
+
 export default function RankedStatsTable({
   data,
   itemsPerPage = 15,
@@ -33,6 +40,7 @@ export default function RankedStatsTable({
   emptyLabel = "No data available for this selection",
   isPairs = false,
   isBans = false,
+  showBanRate = false,
   gamesLabel = "GAMES",
   startIndexOffset = 0,
   hidePagination = false,
@@ -91,7 +99,7 @@ export default function RankedStatsTable({
         {isBans ? (
           <>
             <span className="text-center">BANS</span>
-            <span className="text-right pr-0.5">WR</span>
+            <span className="text-right pr-0.5">{showBanRate ? "BR" : "WR"}</span>
           </>
         ) : (
           <>
@@ -160,9 +168,15 @@ export default function RankedStatsTable({
                       <span className="text-center text-[11px] text-gray-200 font-bold">
                         {item.games.toLocaleString()}
                       </span>
-                      <span className={`text-right pr-0.5 text-[11px] font-black tabular-nums ${getWinRateColor(item.winRate)}`}>
-                        {item.winRate.toFixed(1)}%
-                      </span>
+                      {showBanRate ? (
+                        <span className={`text-right pr-0.5 text-[11px] font-black tabular-nums ${getBanRateColor(item.banRate ?? 0)}`}>
+                          {(item.banRate ?? 0).toFixed(1)}%
+                        </span>
+                      ) : (
+                        <span className={`text-right pr-0.5 text-[11px] font-black tabular-nums ${getWinRateColor(item.winRate)}`}>
+                          {item.winRate.toFixed(1)}%
+                        </span>
+                      )}
                     </>
                   ) : (
                     <>
