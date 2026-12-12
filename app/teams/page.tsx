@@ -41,7 +41,7 @@ import ZoomModal from "@/components/analytics/ZoomModal";
 import { getAllTeams, getTeamsByRegion, Team, REGIONS } from "@/lib/teams";
 import type { Map as MapType, MapStats, MatchupStats } from "@/types/brawlers";
 
-type MapSortBy = "games" | "winRate" | "impact";
+type MapSortBy = "games" | "mode" | "impact";
 
 interface CompetitiveModeItem {
   key: string;
@@ -52,36 +52,47 @@ interface CompetitiveModeItem {
   winRate: number;
 }
 
+interface ModeMapGroup {
+  mode: CompetitiveModeItem;
+  maps: MapStats[];
+}
+
 const COMPETITIVE_MODES = [
   {
     key: "gemgrab",
     label: "Gem Grab",
     iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000000.png",
+    compMaps: ["Hard Rock Mine", "Deathcap Trap", "Crystal Arcade"],
   },
   {
     key: "brawlball",
     label: "Brawl Ball",
     iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000005.png",
+    compMaps: ["Triple Dribble", "Beach Ball", "Pinhole Punt"],
   },
   {
     key: "heist",
     label: "Heist",
     iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000002.png",
+    compMaps: ["Hot Potato", "Safe Zone", "Kaboom Canyon"],
   },
   {
     key: "bounty",
     label: "Bounty",
     iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000003.png",
+    compMaps: ["Dry Season", "Hideout", "Layer Cake"],
   },
   {
     key: "hotzone",
     label: "Hot Zone",
     iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000017.png",
+    compMaps: ["Ring of Fire", "Open Business", "Dueling Beetles"],
   },
   {
     key: "knockout",
     label: "Knockout",
     iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000020.png",
+    compMaps: ["Goldarm Gulch", "Belle's Rock", "Out in the Open"],
   },
 ];
 
@@ -235,7 +246,7 @@ function MapRankedList({
                 style={gridStyle}
                 className="items-center px-2 py-2 hover:bg-white/5 transition-colors rounded-lg border border-transparent hover:border-white/10"
               >
-                <span className="text-gray-500 font-black pr-1 opacity-50 text-right text-[11px] tabular-nums">
+                <span className="text-gray-500 font-black pr-1 opacity-50 text-right text-[10px] tabular-nums">
                   {ranks ? ranks[idx] : idx + 1}
                 </span>
 
@@ -250,17 +261,17 @@ function MapRankedList({
                       }}
                     />
                   </div>
-                  <span className="truncate text-xs sm:text-sm font-bold text-white uppercase tracking-tight">
+                  <span className="truncate text-xs font-bold text-white uppercase tracking-tight">
                     {item.mapName}
                   </span>
                 </div>
 
-                <span className="text-center text-xs sm:text-sm text-gray-200 font-bold tabular-nums">
+                <span className="text-center text-xs text-gray-200 font-bold tabular-nums">
                   {item.games.toLocaleString()}
                 </span>
 
                 <span
-                  className={`text-right pr-1 text-xs sm:text-sm font-black tabular-nums ${getWinRateColor(
+                  className={`text-right pr-1 text-xs font-black tabular-nums ${getWinRateColor(
                     item.winRate
                   )}`}
                 >
@@ -299,6 +310,125 @@ function MapRankedList({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   LISTA DE MAPAS AGRUPADOS POR MODO (3 modos x 3 mapas Comp)
+   ============================================================ */
+function ModeGroupedMapsList({
+  groups,
+  availableMaps,
+  gamesLabel,
+  isLoading,
+}: {
+  groups: ModeMapGroup[];
+  availableMaps: MapType[];
+  gamesLabel: string;
+  isLoading: boolean;
+}) {
+  const getMapImageUrl = (mapName: string) => {
+    const mapObj = availableMaps.find(
+      (m) => m.name.toLowerCase() === mapName.toLowerCase()
+    );
+    if (mapObj) {
+      return mapObj.imageUrl || `/maps/${mapObj.id}.png`;
+    }
+    return "/maps/all.png";
+  };
+
+  const gridStyle = {
+    display: "grid",
+    gridTemplateColumns: "22px 1fr 56px 62px",
+    columnGap: "8px",
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-3 py-1 flex-1 flex flex-col justify-between">
+        {[...Array(3)].map((_, i) => (
+          <div
+            key={i}
+            className="h-36 bg-gray-800/40 rounded-xl animate-pulse"
+          />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full flex flex-col h-full flex-1 justify-between gap-2.5">
+      {groups.map((group) => (
+        <div
+          key={group.mode.key}
+          className="rounded-xl border border-white/10 bg-black/30 p-2 flex flex-col flex-1 justify-between"
+        >
+          {/* Cabecera del Modo */}
+          <div className="flex items-center justify-between px-1.5 pb-1.5 mb-1 border-b border-white/10">
+            <div className="flex items-center gap-2 min-w-0">
+              <img
+                src={group.mode.iconUrl}
+                alt={group.mode.label}
+                className="w-4 h-4 object-contain flex-shrink-0"
+              />
+              <span className="text-[11px] font-black text-white uppercase tracking-wider truncate">
+                {group.mode.label}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-[10px] font-black tabular-nums flex-shrink-0">
+              <span className="text-gray-400">
+                {group.mode.games.toLocaleString()} {gamesLabel}
+              </span>
+            </div>
+          </div>
+
+          {/* 3 mapas Comp ordenados del más jugado al menos jugado (1-3) */}
+          <div className="flex-1 flex flex-col justify-around divide-y divide-gray-800/30">
+            {group.maps.map((item, idx) => (
+              <div
+                key={item.mapName}
+                style={gridStyle}
+                className="items-center px-1.5 py-1.5 hover:bg-white/5 transition-colors rounded-lg"
+              >
+                <span className="text-gray-500 font-black pr-0.5 opacity-50 text-right text-[10px] tabular-nums">
+                  {idx + 1}
+                </span>
+
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-md bg-primary/10 border border-white/10 overflow-hidden flex-shrink-0">
+                    <img
+                      src={getMapImageUrl(item.mapName)}
+                      alt={item.mapName}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = "/maps/all.png";
+                      }}
+                    />
+                  </div>
+                  <span className="truncate text-xs font-bold text-white uppercase tracking-tight">
+                    {item.mapName}
+                  </span>
+                </div>
+
+                <span className="text-center text-xs text-gray-200 font-bold tabular-nums">
+                  {item.games.toLocaleString()}
+                </span>
+
+                <span
+                  className={`text-right pr-0.5 text-xs font-black tabular-nums ${
+                    item.games > 0
+                      ? getWinRateColor(item.winRate)
+                      : "text-gray-600"
+                  }`}
+                >
+                  {item.games > 0 ? `${item.winRate.toFixed(1)}%` : "—"}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -347,42 +477,46 @@ function GamemodesRankedList({
         <span className="text-right pr-1">WR</span>
       </div>
 
-      {/* Filas (6 modos distribuidos en toda la altura del panel) */}
-      <div className="flex-1 flex flex-col justify-around py-1 divide-y divide-gray-800/30">
+      {/* Filas (6 modos distribuidos equitativamente en toda la altura del panel) */}
+      <div className="flex-1 flex flex-col">
         {data.map((item, idx) => (
           <div
             key={item.key}
-            style={gridStyle}
-            className="items-center px-2 py-2.5 hover:bg-white/5 transition-colors rounded-lg border border-transparent hover:border-white/10"
+            className="flex-1 flex items-center border-b border-gray-800/30 last:border-b-0"
           >
-            <span className="text-gray-500 font-black pr-1 opacity-50 text-right text-[11px]">
-              {idx + 1}
-            </span>
+            <div
+              style={gridStyle}
+              className="w-full items-center px-2 py-2 hover:bg-white/5 transition-colors rounded-lg border border-transparent hover:border-white/10"
+            >
+              <span className="text-gray-500 font-black pr-1 opacity-50 text-right text-[10px] tabular-nums">
+                {idx + 1}
+              </span>
 
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-lg bg-black/40 border border-white/10 p-1.5 flex items-center justify-center flex-shrink-0">
-                <img
-                  src={item.iconUrl}
-                  alt={item.label}
-                  className="w-full h-full object-contain"
-                />
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-lg bg-black/40 border border-white/10 p-1.5 flex items-center justify-center flex-shrink-0">
+                  <img
+                    src={item.iconUrl}
+                    alt={item.label}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+                <span className="truncate text-xs font-bold text-white uppercase tracking-tight">
+                  {item.label}
+                </span>
               </div>
-              <span className="truncate text-xs sm:text-sm font-bold text-white uppercase tracking-tight">
-                {item.label}
+
+              <span className="text-center text-xs text-gray-200 font-bold tabular-nums">
+                {item.games.toLocaleString()}
+              </span>
+
+              <span
+                className={`text-right pr-1 text-xs font-black tabular-nums ${
+                  item.games > 0 ? getWinRateColor(item.winRate) : "text-gray-600"
+                }`}
+              >
+                {item.games > 0 ? `${item.winRate.toFixed(1)}%` : "—"}
               </span>
             </div>
-
-            <span className="text-center text-xs sm:text-sm text-gray-200 font-bold tabular-nums">
-              {item.games.toLocaleString()}
-            </span>
-
-            <span
-              className={`text-right pr-1 text-xs sm:text-sm font-black tabular-nums ${
-                item.games > 0 ? getWinRateColor(item.winRate) : "text-gray-600"
-              }`}
-            >
-              {item.games > 0 ? `${item.winRate.toFixed(1)}%` : "—"}
-            </span>
           </div>
         ))}
       </div>
@@ -625,10 +759,17 @@ export default function TeamsPage() {
     }
   }, [isInitializing, selectedTeam, viewMode, runMapsAnalysis]);
 
-  // Ordenación para Maps Data -> Top 9 (Most Played / Best) y Bottom 9 (Least Played / Worst)
-  const { sortedMapsDesc, mostPlayedMaps, leastPlayedMaps, leastPlayedRanks, gamemodeStats } = useMemo(() => {
+  // Ordenación para Maps Data -> Top 9 / Bottom 9, Gamemodes y agrupación por Modo (Comp)
+  const {
+    sortedMapsDesc,
+    mostPlayedMaps,
+    leastPlayedMaps,
+    leastPlayedRanks,
+    gamemodeStats,
+    top3ModeGroups,
+    bottom3ModeGroups,
+  } = useMemo(() => {
     const scoreOf = (games: number, winRate: number) => {
-      if (mapSortBy === "winRate") return winRate;
       if (mapSortBy === "impact") return winRate * Math.pow(games, 0.7);
       return games;
     };
@@ -645,6 +786,14 @@ export default function TeamsPage() {
     // Los 9 menores (o los que queden) ordenados de menor a mayor, conservando su posición global (ej. 18, 17, ..., 10)
     const bottom9 = remaining.slice(-9).reverse();
     const bottom9Ranks = bottom9.map((_, idx) => sortedDesc.length - idx);
+
+    // Lookup rápido de stats por nombre de mapa
+    const statsByMapName = new Map<string, MapStats>();
+    for (const ms of mapsDataStats) {
+      if (ms.mapName) {
+        statsByMapName.set(ms.mapName.toLowerCase(), ms);
+      }
+    }
 
     // Agregación de los 6 gamemodes competitivos a partir de mapsDataStats
     const mapModeLookup = new Map<string, string>();
@@ -676,7 +825,9 @@ export default function TeamsPage() {
       const acc = modeAcc.get(cm.key)!;
       const wr = acc.games > 0 ? (acc.wins / acc.games) * 100 : 0;
       return {
-        ...cm,
+        key: cm.key,
+        label: cm.label,
+        iconUrl: cm.iconUrl,
         games: acc.games,
         wins: Math.round(acc.wins),
         winRate: wr,
@@ -687,12 +838,49 @@ export default function TeamsPage() {
       return b.games - a.games;
     });
 
+    // Agrupación por modo (ordenado de más jugado a menos jugado): 3 mapas Comp por modo ordenados del más al menos jugado (1-3)
+    const modesByPlayed = [...modesList].sort((a, b) => {
+      if (b.games !== a.games) return b.games - a.games;
+      return b.winRate - a.winRate;
+    });
+
+    const allModeGroups: ModeMapGroup[] = modesByPlayed.map((modeItem) => {
+      const cfg = COMPETITIVE_MODES.find((c) => c.key === modeItem.key)!;
+      const compMapStats: MapStats[] = cfg.compMaps
+        .map((mapName) => {
+          const existing = statsByMapName.get(mapName.toLowerCase());
+          if (existing) return existing;
+          return {
+            mapName,
+            mode: modeItem.label,
+            games: 0,
+            winRate: 0,
+            pickRate: 0,
+            wins: 0,
+            losses: 0,
+            draws: 0,
+            performance: "",
+          };
+        })
+        .sort((a, b) => {
+          if (b.games !== a.games) return b.games - a.games;
+          return b.winRate - a.winRate;
+        });
+
+      return {
+        mode: modeItem,
+        maps: compMapStats,
+      };
+    });
+
     return {
       sortedMapsDesc: sortedDesc,
       mostPlayedMaps: top9,
       leastPlayedMaps: bottom9,
       leastPlayedRanks: bottom9Ranks,
       gamemodeStats: modesList,
+      top3ModeGroups: allModeGroups.slice(0, 3),
+      bottom3ModeGroups: allModeGroups.slice(3, 6),
     };
   }, [mapsDataStats, mapSortBy, maps]);
 
@@ -716,27 +904,27 @@ export default function TeamsPage() {
   const gamesWord = gameMode === "set" ? "sets" : "games";
 
   const leftMapsTitle =
-    mapSortBy === "winRate"
-      ? "Best Win Rate"
+    mapSortBy === "mode"
+      ? "Most Played Modes"
       : mapSortBy === "impact"
       ? "Highest Impact"
       : "Most Played";
   const leftMapsSubtitle =
-    mapSortBy === "winRate"
-      ? `Top 9 maps by win rate — ${selectedTeam?.name || ""}`
+    mapSortBy === "mode"
+      ? `Top 3 modes & Comp maps (${gamesWord}) — ${selectedTeam?.name || ""}`
       : mapSortBy === "impact"
       ? `Top 9 maps by impact — ${selectedTeam?.name || ""}`
       : `Top 9 most played maps (${gamesWord}) — ${selectedTeam?.name || ""}`;
 
   const rightMapsTitle =
-    mapSortBy === "winRate"
-      ? "Worst Win Rate"
+    mapSortBy === "mode"
+      ? "Other Modes"
       : mapSortBy === "impact"
       ? "Lowest Impact"
       : "Least Played";
   const rightMapsSubtitle =
-    mapSortBy === "winRate"
-      ? `Lowest win rate maps — ${selectedTeam?.name || ""}`
+    mapSortBy === "mode"
+      ? `Remaining 3 modes & Comp maps (${gamesWord}) — ${selectedTeam?.name || ""}`
       : mapSortBy === "impact"
       ? `Lowest impact maps — ${selectedTeam?.name || ""}`
       : `Least played maps (${gamesWord}) — ${selectedTeam?.name || ""}`;
@@ -951,7 +1139,7 @@ export default function TeamsPage() {
                         {(
                           [
                             { id: "games" as const, label: gamesLabel },
-                            { id: "winRate" as const, label: "WINRATE" },
+                            { id: "mode" as const, label: "MODE" },
                             { id: "impact" as const, label: "IMPACT" },
                           ] as const
                         ).map((opt) => (
@@ -1123,35 +1311,53 @@ export default function TeamsPage() {
                 icon={<TrendingUp className="w-4 h-4 text-primary" />}
                 title={leftMapsTitle}
                 subtitle={leftMapsSubtitle}
-                onZoom={() => setZoomPanel("maps-most")}
+                onZoom={mapSortBy !== "mode" ? () => setZoomPanel("maps-most") : undefined}
                 heightFull={true}
               >
-                <MapRankedList
-                  data={mostPlayedMaps}
-                  availableMaps={maps}
-                  gamesLabel={gamesLabel}
-                  isLoading={mapsDataLoading}
-                  fixedRows={9}
-                  emptyLabel="No maps recorded for this selection"
-                />
+                {mapSortBy === "mode" ? (
+                  <ModeGroupedMapsList
+                    groups={top3ModeGroups}
+                    availableMaps={maps}
+                    gamesLabel={gamesLabel}
+                    isLoading={mapsDataLoading}
+                  />
+                ) : (
+                  <MapRankedList
+                    data={mostPlayedMaps}
+                    availableMaps={maps}
+                    gamesLabel={gamesLabel}
+                    isLoading={mapsDataLoading}
+                    fixedRows={9}
+                    emptyLabel="No maps recorded for this selection"
+                  />
+                )}
               </Panel>
 
               <Panel
                 icon={<TrendingDown className="w-4 h-4 text-red-400" />}
                 title={rightMapsTitle}
                 subtitle={rightMapsSubtitle}
-                onZoom={() => setZoomPanel("maps-least")}
+                onZoom={mapSortBy !== "mode" ? () => setZoomPanel("maps-least") : undefined}
                 heightFull={true}
               >
-                <MapRankedList
-                  data={leastPlayedMaps}
-                  availableMaps={maps}
-                  gamesLabel={gamesLabel}
-                  isLoading={mapsDataLoading}
-                  fixedRows={9}
-                  ranks={leastPlayedRanks}
-                  emptyLabel="No additional maps recorded"
-                />
+                {mapSortBy === "mode" ? (
+                  <ModeGroupedMapsList
+                    groups={bottom3ModeGroups}
+                    availableMaps={maps}
+                    gamesLabel={gamesLabel}
+                    isLoading={mapsDataLoading}
+                  />
+                ) : (
+                  <MapRankedList
+                    data={leastPlayedMaps}
+                    availableMaps={maps}
+                    gamesLabel={gamesLabel}
+                    isLoading={mapsDataLoading}
+                    fixedRows={9}
+                    ranks={leastPlayedRanks}
+                    emptyLabel="No additional maps recorded"
+                  />
+                )}
               </Panel>
 
               <Panel
