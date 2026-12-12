@@ -1981,6 +1981,13 @@
     "TEAM": "LOUD"
   },
   {
+    "NAME": "EDINHO",
+    "TAG": "PYQQYGGU",
+    "TIER": "S",
+    "REGION": "SA",
+    "TEAM": "LOUD"
+  },
+  {
     "NAME": "FIRECROW",
     "TAG": "JQ8LLLY",
     "TIER": "S",
@@ -1992,7 +1999,7 @@
     "TAG": "GGUQCG0G",
     "TIER": "S",
     "REGION": "SA",
-    "TEAM": "LOUD"
+    "TEAM": "?"
   },
   {
     "NAME": "RQCROW",
@@ -2095,9 +2102,9 @@
   {
     "NAME": "Lipizin",
     "TAG": "2UQCCG92VG",
-    "TIER": "",
+    "TIER": "S",
     "REGION": "SA",
-    "TEAM": "OCX"
+    "TEAM": "LOUD"
   },
   {
     "NAME": "DERRP",

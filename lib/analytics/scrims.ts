@@ -504,9 +504,9 @@ export async function getScrimsDashboardData(
     return (h || 0) * 60 + (m || 0);
   };
 
-  // Compara si dos lados son el mismo equipo:
-  // - Si es un equipo conocido: compara nombre exacto
-  // - Si es UKN / ?: compara sus player tags (requiere >=2 tags en común) para NO mezclar rivales desconocidos distintos
+  // Compara si dos lados son el mismo equipo/roster:
+  // - Deben coincidir en nombre (si son conocidos) y además compartir >= 2 player tags
+  //   (permite 1 sub o cambio de cuenta alt en mitad de scrim, pero separa 2 rosters/tryouts distintos del mismo tag de equipo o UKN)
   const areSameSide = (
     nameA: string,
     tagsA: string[],
@@ -516,9 +516,9 @@ export async function getScrimsDashboardData(
     const isUnknownA = nameA === "UKN" || nameA === "?";
     const isUnknownB = nameB === "UKN" || nameB === "?";
     if (isUnknownA !== isUnknownB) return false;
-    if (!isUnknownA) return nameA === nameB;
+    if (!isUnknownA && nameA !== nameB) return false;
 
-    if (tagsA.length === 0 || tagsB.length === 0) return false;
+    if (tagsA.length === 0 || tagsB.length === 0) return !isUnknownA;
     const setB = new Set(tagsB);
     const overlap = tagsA.filter((t) => setB.has(t)).length;
     return overlap >= Math.min(2, tagsA.length, tagsB.length);
@@ -534,6 +534,16 @@ export async function getScrimsDashboardData(
     return direct || swapped;
   };
 
+  const sharesOneSideOnly = (a: ProcessedSet, b: ProcessedSet): boolean => {
+    const a1Matches =
+      areSameSide(a.t1Name, a.t1Tags, b.t1Name, b.t1Tags) ||
+      areSameSide(a.t1Name, a.t1Tags, b.t2Name, b.t2Tags);
+    const a2Matches =
+      areSameSide(a.t2Name, a.t2Tags, b.t1Name, b.t1Tags) ||
+      areSameSide(a.t2Name, a.t2Tags, b.t2Name, b.t2Tags);
+    return (a1Matches && !a2Matches) || (!a1Matches && a2Matches);
+  };
+
   const scrimSessions: ProcessedSet[][] = [];
   const visited = new Set<string>();
 
@@ -543,6 +553,7 @@ export async function getScrimsDashboardData(
 
     const session: ProcessedSet[] = [setA];
     visited.add(setA.setId);
+    let lastSet = setA;
     let lastTime = timeToMinutes(setA.time);
 
     for (let j = i + 1; j < processedSets.length; j++) {
@@ -550,13 +561,21 @@ export async function getScrimsDashboardData(
       if (visited.has(setB.setId)) continue;
       if (setB.date !== setA.date) break;
 
-      if (areSameMatchup(setA, setB)) {
-        const curTime = timeToMinutes(setB.time);
-        if (Math.abs(curTime - lastTime) <= 45 || curTime < lastTime) {
-          session.push(setB);
-          visited.add(setB.setId);
-          lastTime = curTime;
-        }
+      const curTime = timeToMinutes(setB.time);
+      // Como processedSets está ordenado cronológicamente por fecha y hora ASC,
+      // si han pasado más de 30 minutos desde el último set de esta scrim, se cierra la sesión.
+      if (curTime - lastTime > 30) {
+        break;
+      }
+
+      if (areSameMatchup(lastSet, setB)) {
+        session.push(setB);
+        visited.add(setB.setId);
+        lastSet = setB;
+        lastTime = curTime;
+      } else if (sharesOneSideOnly(lastSet, setB)) {
+        // Uno de los dos equipos ya empezó una scrim contra otro rival -> cerrar esta sesión
+        break;
       }
     }
 
