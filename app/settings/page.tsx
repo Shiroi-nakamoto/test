@@ -86,30 +86,26 @@ export default function SettingsPage() {
 
   const handleApplyComp = () => {
     const compMapEntries: { name: string; mode?: string }[] = [
-      // Bounty
-      { name: 'Dry Season', mode: 'bounty' },
-      { name: 'Hideout', mode: 'bounty' },
-      { name: 'Layer Cake', mode: 'bounty' },
+      // Brawl Ball
+      { name: 'Pinball Dreams', mode: 'brawlBall' },
+      { name: 'Backyard Bowl', mode: 'brawlBall' },
+      { name: 'Pinhole Punt', mode: 'brawlBall' },
+      // Gem Grab
+      { name: 'Gem Fort', mode: 'gemGrab' },
+      { name: 'Hard Rock Mine', mode: 'gemGrab' },
+      { name: 'Deathcap Trap', mode: 'gemGrab' },
       // Heist
-      { name: 'Hot Potato', mode: 'heist' },
-      { name: 'Safe Zone', mode: 'heist' },
       { name: 'Kaboom Canyon', mode: 'heist' },
+      { name: 'Bridge Too Far', mode: 'heist' },
+      { name: 'Hot Potato', mode: 'heist' },
       // Hot Zone
       { name: 'Ring of Fire', mode: 'hotZone' },
       { name: 'Open Business', mode: 'hotZone' },
-      { name: 'Dueling Beetles', mode: 'hotZone' },
-      // Brawl Ball
-      { name: 'Triple Dribble', mode: 'brawlBall' },
-      { name: 'Beach Ball', mode: 'brawlBall' },
-      { name: 'Pinhole Punt', mode: 'brawlBall' },
-      // Gem Grab
-      { name: 'Hard Rock Mine', mode: 'gemGrab' },
-      { name: 'Deathcap Trap', mode: 'gemGrab' },
-      { name: 'Crystal Arcade', mode: 'gemGrab' },
+      { name: 'Parallel Plays', mode: 'hotZone' },
       // Knockout
+      { name: 'New Horizons', mode: 'knockout' },
       { name: 'Goldarm Gulch', mode: 'knockout' },
       { name: "Belle's Rock", mode: 'knockout' },
-      { name: 'Out in the Open', mode: 'knockout' },
     ]
 
     allMaps.forEach((m) => {

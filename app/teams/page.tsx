@@ -59,40 +59,40 @@ interface ModeMapGroup {
 
 const COMPETITIVE_MODES = [
   {
-    key: "gemgrab",
-    label: "Gem Grab",
-    iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000000.png",
-    compMaps: ["Hard Rock Mine", "Deathcap Trap", "Crystal Arcade"],
-  },
-  {
     key: "brawlball",
     label: "Brawl Ball",
     iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000005.png",
-    compMaps: ["Triple Dribble", "Beach Ball", "Pinhole Punt"],
+    compMaps: ["Pinball Dreams", "Backyard Bowl", "Pinhole Punt"],
+  },
+  {
+    key: "gemgrab",
+    label: "Gem Grab",
+    iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000000.png",
+    compMaps: ["Gem Fort", "Hard Rock Mine", "Deathcap Trap"],
   },
   {
     key: "heist",
     label: "Heist",
     iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000002.png",
-    compMaps: ["Hot Potato", "Safe Zone", "Kaboom Canyon"],
-  },
-  {
-    key: "bounty",
-    label: "Bounty",
-    iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000003.png",
-    compMaps: ["Dry Season", "Hideout", "Layer Cake"],
+    compMaps: ["Kaboom Canyon", "Bridge Too Far", "Hot Potato"],
   },
   {
     key: "hotzone",
     label: "Hot Zone",
     iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000017.png",
-    compMaps: ["Ring of Fire", "Open Business", "Dueling Beetles"],
+    compMaps: ["Ring of Fire", "Open Business", "Parallel Plays"],
   },
   {
     key: "knockout",
     label: "Knockout",
     iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000020.png",
-    compMaps: ["Goldarm Gulch", "Belle's Rock", "Out in the Open"],
+    compMaps: ["New Horizons", "Goldarm Gulch", "Belle's Rock"],
+  },
+  {
+    key: "bounty",
+    label: "Bounty",
+    iconUrl: "https://cdn.brawlify.com/game-modes/regular/48000003.png",
+    compMaps: [] as string[],
   },
 ];
 
@@ -838,11 +838,16 @@ export default function TeamsPage() {
       return b.games - a.games;
     });
 
-    // Agrupación por modo (ordenado de más jugado a menos jugado): 3 mapas Comp por modo ordenados del más al menos jugado (1-3)
-    const modesByPlayed = [...modesList].sort((a, b) => {
-      if (b.games !== a.games) return b.games - a.games;
-      return b.winRate - a.winRate;
-    });
+    // Agrupación por modo (solo modos con mapas Comp, ordenados de más jugado a menos jugado): 3 mapas Comp por modo (1-3)
+    const modesByPlayed = [...modesList]
+      .filter((m) => {
+        const cfg = COMPETITIVE_MODES.find((c) => c.key === m.key);
+        return cfg && cfg.compMaps.length > 0;
+      })
+      .sort((a, b) => {
+        if (b.games !== a.games) return b.games - a.games;
+        return b.winRate - a.winRate;
+      });
 
     const allModeGroups: ModeMapGroup[] = modesByPlayed.map((modeItem) => {
       const cfg = COMPETITIVE_MODES.find((c) => c.key === modeItem.key)!;
@@ -880,7 +885,7 @@ export default function TeamsPage() {
       leastPlayedRanks: bottom9Ranks,
       gamemodeStats: modesList,
       top3ModeGroups: allModeGroups.slice(0, 3),
-      bottom3ModeGroups: allModeGroups.slice(3, 6),
+      bottom3ModeGroups: allModeGroups.slice(3),
     };
   }, [mapsDataStats, mapSortBy, maps]);
 
@@ -924,7 +929,7 @@ export default function TeamsPage() {
       : "Least Played";
   const rightMapsSubtitle =
     mapSortBy === "mode"
-      ? `Remaining 3 modes & Comp maps (${gamesWord}) — ${selectedTeam?.name || ""}`
+      ? `Remaining Comp modes & maps (${gamesWord}) — ${selectedTeam?.name || ""}`
       : mapSortBy === "impact"
       ? `Lowest impact maps — ${selectedTeam?.name || ""}`
       : `Least played maps (${gamesWord}) — ${selectedTeam?.name || ""}`;

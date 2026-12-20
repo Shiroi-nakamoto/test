@@ -23,6 +23,7 @@ import {
 export type DraftSide = "FP" | "LP";
 export type DraftPhase = "bans" | "picks";
 export type DataSourceFilter = "all" | "scrim" | "tournament";
+export type FearlessMode = "off" | "soft" | "hard";
 
 export interface DraftAssistantParams {
   localTeam: Team | null;
@@ -42,6 +43,10 @@ export interface DraftAssistantParams {
   enemyBans: (number | null)[];
   localPicks: (number | null)[];
   enemyPicks: (number | null)[];
+  fearlessMode?: FearlessMode;
+  fearlessLocalBurned?: number[];
+  fearlessEnemyBurned?: number[];
+  upcomingMaps?: Array<{ setNumber: number; mapName: string }>;
 }
 
 export type RecommendationTag =
@@ -81,6 +86,7 @@ export interface DraftRecommendation {
   synergyScore: number;
   counterScore: number;
   comfortScore: number;
+  keyFutureSets?: number[];
 }
 
 export interface LiveWinProbability {
@@ -299,7 +305,16 @@ interface BuiltDraftContext {
   opponentProfile: TeamProfile;
 }
 
-const contextCache = new Map<string, BuiltDraftContext>();
+interface RawDraftDataCache {
+  timestamp: number;
+  matches: any[];
+  latestDate: string | null;
+  usedFallbackWindow: boolean;
+  localProfile: TeamProfile;
+  opponentProfile: TeamProfile;
+}
+
+const rawDataCache = new Map<string, RawDraftDataCache>();
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 function parseBrawlerId(v: any): number {
@@ -395,9 +410,14 @@ function buildTeamProfileFromRows(
   return profile;
 }
 
-async function getOrBuildDraftContext(
-  params: DraftAssistantParams
-): Promise<BuiltDraftContext> {
+async function getOrFetchRawDraftData(params: {
+  mapName: string;
+  region: string;
+  dataSource: DataSourceFilter;
+  timeParams: { days?: number; startDate?: string; endDate?: string };
+  localTeam: Team | null;
+  opponentTeam: Team | null;
+}): Promise<RawDraftDataCache> {
   const cacheKey = JSON.stringify({
     map: params.mapName,
     region: params.region,
@@ -407,7 +427,7 @@ async function getOrBuildDraftContext(
     opp: params.opponentTeam?.name || null,
   });
 
-  const cached = contextCache.get(cacheKey);
+  const cached = rawDataCache.get(cacheKey);
   if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
     return cached;
   }
@@ -476,7 +496,97 @@ async function getOrBuildDraftContext(
     matches.length > 0 && matches[0].date
       ? String(matches[0].date).slice(0, 10)
       : null;
+
+  // Fetch Local & Opponent Team profiles in parallel (map-specific; fallback to 30D if needed)
+  const teamDays = Math.max(requestedDays || 30, 14);
+  const teamTimeParams =
+    params.timeParams.startDate || params.timeParams.endDate
+      ? params.timeParams
+      : { days: teamDays };
+
+  const fetchTeamProfile = async (team: Team | null): Promise<TeamProfile> => {
+    if (!team || team.players.length === 0) return emptyTeamProfile();
+    const tags = team.players.map((p) => p.TAG);
+    let rows = await fetchRawTeamRows({
+      playerTags: tags,
+      mapName:
+        params.mapName && params.mapName.toLowerCase() !== "all"
+          ? params.mapName
+          : undefined,
+      ...teamTimeParams,
+    });
+    // If very few games on this map in the selected window, try 45 days for team comfort history
+    if (rows.length < 4 && !params.timeParams.startDate) {
+      const wider = await fetchRawTeamRows({
+        playerTags: tags,
+        mapName:
+          params.mapName && params.mapName.toLowerCase() !== "all"
+            ? params.mapName
+            : undefined,
+        days: 45,
+      });
+      if (wider.length > rows.length) rows = wider;
+    }
+    return buildTeamProfileFromRows(rows as any, tags);
+  };
+
+  const [localProfile, opponentProfile] = await Promise.all([
+    fetchTeamProfile(params.localTeam),
+    fetchTeamProfile(params.opponentTeam),
+  ]);
+
+  const raw: RawDraftDataCache = {
+    timestamp: Date.now(),
+    matches,
+    latestDate,
+    usedFallbackWindow,
+    localProfile,
+    opponentProfile,
+  };
+  rawDataCache.set(cacheKey, raw);
+  return raw;
+}
+
+async function getOrBuildDraftContext(
+  params: DraftAssistantParams,
+  poolExcludedIds: Set<number>
+): Promise<BuiltDraftContext> {
+  const raw = await getOrFetchRawDraftData({
+    mapName: params.mapName,
+    region: params.region,
+    dataSource: params.dataSource,
+    timeParams: params.timeParams,
+    localTeam: params.localTeam,
+    opponentTeam: params.opponentTeam,
+  });
+
+  const { matches, latestDate, usedFallbackWindow, localProfile, opponentProfile } = raw;
   const referenceDate = latestDate || new Date().toISOString().split("T")[0];
+
+  // Fearless / Ban-aware hybrid match relevance filter:
+  // - If >= 3 of the 6 picks in a historical match are already burned/banned, exclude it
+  //   (as long as at least 15 cleaner matches remain; otherwise keep at 0.15x so Set 5 never runs dry)
+  // - 2/6 overlap -> 0.45x weight; 1/6 overlap -> 0.75x weight; 0/6 -> 1.0x weight
+  const applyPoolFilter = poolExcludedIds.size > 0;
+  let cleanMatchCount = 0;
+  if (applyPoolFilter) {
+    for (const m of matches) {
+      let overlap = 0;
+      const ids = [
+        parseBrawlerId(m.team1_player1_brawler_id),
+        parseBrawlerId(m.team1_player2_brawler_id),
+        parseBrawlerId(m.team1_player3_brawler_id),
+        parseBrawlerId(m.team2_player1_brawler_id),
+        parseBrawlerId(m.team2_player2_brawler_id),
+        parseBrawlerId(m.team2_player3_brawler_id),
+      ];
+      for (const id of ids) {
+        if (id > 0 && poolExcludedIds.has(id)) overlap++;
+      }
+      if (overlap < 3) cleanMatchCount++;
+    }
+  }
+  const hardDropThreePlus = applyPoolFilter && cleanMatchCount >= 15;
 
   const brawlerStats = new Map<number, WeightedStat>();
   const banStats = new Map<number, { rawBans: number; wBans: number }>();
@@ -490,6 +600,7 @@ async function getOrBuildDraftContext(
   let recent7dMatches = 0;
   let recent3dTotalMatches = 0;
   let olderTotalMatches = 0;
+  let effectiveMatchesCount = 0;
 
   const addWStat = (
     map: Map<any, WeightedStat>,
@@ -508,18 +619,6 @@ async function getOrBuildDraftContext(
   };
 
   for (const m of matches) {
-    const mDate = m.date ? String(m.date).slice(0, 10) : referenceDate;
-    const dAgo = daysBetween(referenceDate, mDate);
-    const w = getDailyDecayWeight(dAgo);
-    totalWeightedMatches += w;
-    if (dAgo <= 7) recent7dMatches++;
-
-    const isRecent3d = dAgo <= 3;
-    if (isRecent3d) recent3dTotalMatches++;
-    else olderTotalMatches++;
-
-    const t1Won = m.result_team1 === "victory";
-
     const t1 = [
       parseBrawlerId(m.team1_player1_brawler_id),
       parseBrawlerId(m.team1_player2_brawler_id),
@@ -532,6 +631,38 @@ async function getOrBuildDraftContext(
       parseBrawlerId(m.team2_player3_brawler_id),
     ].filter((id) => id > 0);
 
+    let poolWeight = 1.0;
+    if (applyPoolFilter) {
+      let overlap = 0;
+      for (const id of t1) {
+        if (poolExcludedIds.has(id)) overlap++;
+      }
+      for (const id of t2) {
+        if (poolExcludedIds.has(id)) overlap++;
+      }
+      if (overlap >= 3) {
+        if (hardDropThreePlus) continue;
+        poolWeight = 0.15;
+      } else if (overlap === 2) {
+        poolWeight = 0.45;
+      } else if (overlap === 1) {
+        poolWeight = 0.75;
+      }
+    }
+
+    effectiveMatchesCount++;
+    const mDate = m.date ? String(m.date).slice(0, 10) : referenceDate;
+    const dAgo = daysBetween(referenceDate, mDate);
+    const w = getDailyDecayWeight(dAgo) * poolWeight;
+    totalWeightedMatches += w;
+    if (dAgo <= 7) recent7dMatches++;
+
+    const isRecent3d = dAgo <= 3;
+    if (isRecent3d) recent3dTotalMatches++;
+    else olderTotalMatches++;
+
+    const t1Won = m.result_team1 === "victory";
+
     const matchBans = new Set<number>();
     [
       m.team1_player1_ban_id,
@@ -540,8 +671,8 @@ async function getOrBuildDraftContext(
       m.team2_player1_ban_id,
       m.team2_player2_ban_id,
       m.team2_player3_ban_id,
-    ].forEach((raw) => {
-      const id = parseBrawlerId(raw);
+    ].forEach((rawBan) => {
+      const id = parseBrawlerId(rawBan);
       if (id > 0) matchBans.add(id);
     });
 
@@ -647,47 +778,9 @@ async function getOrBuildDraftContext(
     if (list.length > 6) list.length = 6;
   });
 
-  // Fetch Local & Opponent Team profiles in parallel (map-specific; fallback to 30D if needed)
-  const teamDays = Math.max(requestedDays || 30, 14);
-  const teamTimeParams =
-    params.timeParams.startDate || params.timeParams.endDate
-      ? params.timeParams
-      : { days: teamDays };
-
-  const fetchTeamProfile = async (team: Team | null): Promise<TeamProfile> => {
-    if (!team || team.players.length === 0) return emptyTeamProfile();
-    const tags = team.players.map((p) => p.TAG);
-    let rows = await fetchRawTeamRows({
-      playerTags: tags,
-      mapName:
-        params.mapName && params.mapName.toLowerCase() !== "all"
-          ? params.mapName
-          : undefined,
-      ...teamTimeParams,
-    });
-    // If very few games on this map in the selected window, try 45 days for team comfort history
-    if (rows.length < 4 && !params.timeParams.startDate) {
-      const wider = await fetchRawTeamRows({
-        playerTags: tags,
-        mapName:
-          params.mapName && params.mapName.toLowerCase() !== "all"
-            ? params.mapName
-            : undefined,
-        days: 45,
-      });
-      if (wider.length > rows.length) rows = wider;
-    }
-    return buildTeamProfileFromRows(rows as any, tags);
-  };
-
-  const [localProfile, opponentProfile] = await Promise.all([
-    fetchTeamProfile(params.localTeam),
-    fetchTeamProfile(params.opponentTeam),
-  ]);
-
-  const built: BuiltDraftContext = {
+  return {
     timestamp: Date.now(),
-    totalMatches: matches.length,
+    totalMatches: effectiveMatchesCount,
     recent7dMatches,
     totalWeightedMatches,
     latestDate,
@@ -705,9 +798,118 @@ async function getOrBuildDraftContext(
     localProfile,
     opponentProfile,
   };
+}
 
-  contextCache.set(cacheKey, built);
-  return built;
+function getTopMapPriorityIds(
+  raw: RawDraftDataCache,
+  limit: number
+): Set<number> {
+  const result = new Set<number>();
+  if (raw.matches.length === 0) return result;
+
+  const counts = new Map<number, number>();
+  for (const m of raw.matches) {
+    const ids = [
+      parseBrawlerId(m.team1_player1_brawler_id),
+      parseBrawlerId(m.team1_player2_brawler_id),
+      parseBrawlerId(m.team1_player3_brawler_id),
+      parseBrawlerId(m.team2_player1_brawler_id),
+      parseBrawlerId(m.team2_player2_brawler_id),
+      parseBrawlerId(m.team2_player3_brawler_id),
+    ];
+    for (const id of ids) {
+      if (id > 0) counts.set(id, (counts.get(id) || 0) + 1);
+    }
+    const seenBans = new Set<number>();
+    [
+      m.team1_player1_ban_id,
+      m.team1_player2_ban_id,
+      m.team1_player3_ban_id,
+      m.team2_player1_ban_id,
+      m.team2_player2_ban_id,
+      m.team2_player3_ban_id,
+    ].forEach((rawBan) => {
+      const id = parseBrawlerId(rawBan);
+      if (id > 0 && !seenBans.has(id)) {
+        seenBans.add(id);
+        counts.set(id, (counts.get(id) || 0) + 0.75);
+      }
+    });
+  }
+
+  const scored: Array<{ id: number; score: number }> = [];
+  counts.forEach((presence, id) => {
+    const pr = presence / raw.matches.length;
+    const localPr =
+      raw.localProfile.totalGames > 0
+        ? (raw.localProfile.picksCount.get(id) || 0) /
+          raw.localProfile.totalGames
+        : 0;
+    scored.push({ id, score: pr * 100 + localPr * 65 });
+  });
+  scored.sort((a, b) => b.score - a.score);
+
+  for (const top of scored.slice(0, limit)) {
+    result.add(top.id);
+  }
+  return result;
+}
+
+// Compute KEY future sets: only tag a brawler with KEY S# if it is Top 12 on that upcoming map
+// AND NOT already in the Top 10 of the current map (avoids spamming KEY on every universal meta pick).
+async function computeUpcomingKeySetsMap(
+  params: DraftAssistantParams
+): Promise<Map<number, number[]>> {
+  const keyMap = new Map<number, number[]>();
+  const upcoming = (params.upcomingMaps || []).filter(
+    (u) => u.mapName && u.mapName.toLowerCase() !== "all"
+  );
+  if (upcoming.length === 0) return keyMap;
+
+  // Current map Top 10 priority brawlers
+  let currentMapTop10 = new Set<number>();
+  if (params.mapName && params.mapName.toLowerCase() !== "all") {
+    try {
+      const currentRaw = await getOrFetchRawDraftData({
+        mapName: params.mapName,
+        region: params.region,
+        dataSource: params.dataSource,
+        timeParams: params.timeParams,
+        localTeam: params.localTeam,
+        opponentTeam: params.opponentTeam,
+      });
+      currentMapTop10 = getTopMapPriorityIds(currentRaw, 10);
+    } catch {
+      // Ignore if current map lookup fails
+    }
+  }
+
+  await Promise.all(
+    upcoming.map(async (u) => {
+      try {
+        const raw = await getOrFetchRawDraftData({
+          mapName: u.mapName,
+          region: params.region,
+          dataSource: params.dataSource,
+          timeParams: params.timeParams,
+          localTeam: params.localTeam,
+          opponentTeam: params.opponentTeam,
+        });
+        const futureTop12 = getTopMapPriorityIds(raw, 12);
+        futureTop12.forEach((brawlerId) => {
+          if (currentMapTop10.has(brawlerId)) return;
+          const list = keyMap.get(brawlerId) || [];
+          if (!list.includes(u.setNumber)) list.push(u.setNumber);
+          keyMap.set(brawlerId, list);
+        });
+      } catch {
+        // Ignore non-critical upcoming map lookup error
+      }
+    })
+  );
+
+  keyMap.forEach((sets) => sets.sort((a, b) => a - b));
+  return keyMap;
 }
 
 // ============================================================================
@@ -1367,15 +1569,36 @@ export async function analyzeDraftState(
   const brawlerNameMap = new Map<number, string>();
   allBrawlers.forEach((b) => brawlerNameMap.set(b.id, b.name));
 
-  const ctx = await getOrBuildDraftContext(params);
-
-  // Collect banned & picked IDs
+  // Collect banned & Fearless-burned IDs
+  const fearlessMode: FearlessMode = params.fearlessMode || "off";
   const bannedIds = new Set<number>();
   [...params.globalBans, ...params.localBans, ...params.enemyBans].forEach(
     (id) => {
       if (id && id > 0) bannedIds.add(id);
     }
   );
+
+  const localBurnedSet = new Set<number>(
+    fearlessMode !== "off"
+      ? (params.fearlessLocalBurned || []).filter((id) => id > 0)
+      : []
+  );
+  const enemyBurnedSet = new Set<number>(
+    fearlessMode !== "off"
+      ? (params.fearlessEnemyBurned || []).filter((id) => id > 0)
+      : []
+  );
+  const allBurnedSet = new Set<number>([...localBurnedSet, ...enemyBurnedSet]);
+
+  // Pool of excluded/burned brawlers for historical match filtering
+  const poolExcludedIds = new Set<number>([...bannedIds, ...allBurnedSet]);
+
+  const [ctx, upcomingKeyMap] = await Promise.all([
+    getOrBuildDraftContext(params, poolExcludedIds),
+    fearlessMode !== "off"
+      ? computeUpcomingKeySetsMap(params)
+      : Promise.resolve(new Map<number, number[]>()),
+  ]);
 
   const activeLocalPicks = params.localPicks.filter(
     (id): id is number => id !== null && id > 0
@@ -1384,16 +1607,60 @@ export async function analyzeDraftState(
     (id): id is number => id !== null && id > 0
   );
 
-  const excludedForPicks = new Set<number>([
+  // Hard Fearless: burned picks from previous sets are unavailable for BOTH sides (picks, bans & counters).
+  // Soft Fearless: each team cannot re-pick their own burned brawlers; opponent's burned brawlers can't counter us and shouldn't be banned.
+  const localPickBlock =
+    fearlessMode === "hard"
+      ? allBurnedSet
+      : fearlessMode === "soft"
+      ? localBurnedSet
+      : new Set<number>();
+  const enemyPickBlock =
+    fearlessMode === "hard"
+      ? allBurnedSet
+      : fearlessMode === "soft"
+      ? enemyBurnedSet
+      : new Set<number>();
+
+  const localBannedForCounters = new Set<number>([
     ...bannedIds,
-    ...activeLocalPicks,
-    ...activeEnemyPicks,
+    ...(fearlessMode === "hard"
+      ? allBurnedSet
+      : fearlessMode === "soft"
+      ? enemyBurnedSet
+      : []),
+  ]);
+  const enemyBannedForCounters = new Set<number>([
+    ...bannedIds,
+    ...(fearlessMode === "hard"
+      ? allBurnedSet
+      : fearlessMode === "soft"
+      ? localBurnedSet
+      : []),
   ]);
 
-  const availableForPicks = allBrawlers.filter(
-    (b) => !excludedForPicks.has(b.id)
+  const localAvailableForPicks = allBrawlers.filter(
+    (b) =>
+      !bannedIds.has(b.id) &&
+      !localPickBlock.has(b.id) &&
+      !activeLocalPicks.includes(b.id) &&
+      !activeEnemyPicks.includes(b.id)
   );
-  const availableForBans = allBrawlers.filter((b) => !bannedIds.has(b.id));
+  const enemyAvailableForPicks = allBrawlers.filter(
+    (b) =>
+      !bannedIds.has(b.id) &&
+      !enemyPickBlock.has(b.id) &&
+      !activeLocalPicks.includes(b.id) &&
+      !activeEnemyPicks.includes(b.id)
+  );
+
+  // Don't recommend banning brawlers the enemy can't even pick
+  const localAvailableForBans = allBrawlers.filter(
+    (b) => !localBannedForCounters.has(b.id)
+  );
+  const enemyAvailableForBans = allBrawlers.filter(
+    (b) => !enemyBannedForCounters.has(b.id)
+  );
 
   const turnInfo = computeDraftTurnInfo({
     draftSide: params.draftSide,
@@ -1411,12 +1678,12 @@ export async function analyzeDraftState(
   const enemyRemainingPicks = Math.max(0, 3 - activeEnemyPicks.length);
   const localRemainingPicks = Math.max(0, 3 - activeLocalPicks.length);
 
-  // 1. Best Picks for YOUR Team (Local) — strictly respecting FP/LP & stage
+  // 1. Best Picks for YOUR Team (Local) — strictly respecting FP/LP, stage & Fearless
   const localPickRecs = scorePickCandidates({
     ctx,
-    availableBrawlers: availableForPicks,
+    availableBrawlers: localAvailableForPicks,
     brawlerNameMap,
-    bannedIds,
+    bannedIds: localBannedForCounters,
     alliedPicks: activeLocalPicks,
     enemyPicks: activeEnemyPicks,
     alliedProfile: ctx.localProfile,
@@ -1433,9 +1700,9 @@ export async function analyzeDraftState(
   // 2. Predicted Next Pick for OPPONENT Team (separate tab, never mixed!)
   const enemyPickRecs = scorePickCandidates({
     ctx,
-    availableBrawlers: availableForPicks,
+    availableBrawlers: enemyAvailableForPicks,
     brawlerNameMap,
-    bannedIds,
+    bannedIds: enemyBannedForCounters,
     alliedPicks: activeEnemyPicks,
     enemyPicks: activeLocalPicks,
     alliedProfile: ctx.opponentProfile,
@@ -1452,7 +1719,7 @@ export async function analyzeDraftState(
   // 3. Best Map Bans for YOUR Team (Local)
   const localBanRecs = scoreBanCandidates({
     ctx,
-    availableBrawlers: availableForBans,
+    availableBrawlers: localAvailableForBans,
     alliedProfile: ctx.localProfile,
     enemyProfile: ctx.opponentProfile,
     hasFirstPick: params.draftSide === "FP",
@@ -1463,13 +1730,29 @@ export async function analyzeDraftState(
   // 4. Likely Map Bans by OPPONENT Team
   const enemyBanRecs = scoreBanCandidates({
     ctx,
-    availableBrawlers: availableForBans,
+    availableBrawlers: enemyAvailableForBans,
     alliedProfile: ctx.opponentProfile,
     enemyProfile: ctx.localProfile,
     hasFirstPick: params.draftSide === "LP",
     alliedTeamName: enemyName,
     enemyTeamName: localName,
   });
+
+  // Attach future-set key badges (e.g. KEY S3, KEY S5) when upcoming maps are planned
+  if (upcomingKeyMap.size > 0) {
+    const attachKeySets = (list: DraftRecommendation[]) => {
+      for (const rec of list) {
+        const sets = upcomingKeyMap.get(rec.brawlerId);
+        if (sets && sets.length > 0) {
+          rec.keyFutureSets = sets;
+        }
+      }
+    };
+    attachKeySets(localPickRecs);
+    attachKeySets(enemyPickRecs);
+    attachKeySets(localBanRecs);
+    attachKeySets(enemyBanRecs);
+  }
 
   // 5. Live Win Probability Bar
   const winProbability = computeLiveWinProbability(
@@ -1492,8 +1775,8 @@ export async function analyzeDraftState(
       usedFallbackWindow: ctx.usedFallbackWindow,
       totalAnalyzed:
         params.phase === "bans"
-          ? availableForBans.length
-          : availableForPicks.length,
+          ? localAvailableForBans.length
+          : localAvailableForPicks.length,
     },
   };
 }
