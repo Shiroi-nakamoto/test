@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect, useMemo } from 'react'
+import { useTranslation } from '@/lib/i18n'
 import Image from 'next/image'
 import {
     Map as MapIcon,
@@ -38,6 +39,7 @@ const DIFFICULTY_SETTINGS: Record<Difficulty, { time: number; label: string; sho
 }
 
 export default function GrillePage() {
+    const { t, L } = useTranslation()
     const { hiddenMaps } = useAnalyticsFilters()
 
     // App State
@@ -210,7 +212,7 @@ export default function GrillePage() {
             {/* ============================================================ */}
             <div>
                 <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white flex items-center gap-2">
-                    <span className="text-primary">Map</span> Grids
+                    <span className="text-primary">{t('strategy.gridsTitle')}</span> {t('strategy.gridsTitleSuffix')}
                 </h1>
             </div>
 
@@ -224,7 +226,7 @@ export default function GrillePage() {
                         <div className="flex items-center gap-2">
                             <SlidersHorizontal className="w-4 h-4 text-white/70" />
                             <span className="text-xs font-black uppercase tracking-wider text-white">
-                                Configuration
+                                {t('strategy.configuration')}
                             </span>
                         </div>
                     </div>
@@ -234,7 +236,7 @@ export default function GrillePage() {
                             {/* Map Selector */}
                             <div className="space-y-1.5" ref={dropdownRef}>
                                 <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
-                                    Map
+                                    {t('common.map')}
                                 </span>
                                 <div className="relative">
                                     <button
@@ -283,7 +285,7 @@ export default function GrillePage() {
                                                 <Search className="w-3.5 h-3.5 text-gray-400 ml-1 shrink-0" />
                                                 <input
                                                     type="text"
-                                                    placeholder="Search map..."
+                                                    placeholder={t('common.searchMaps')}
                                                     value={searchQuery}
                                                     onChange={(e) => setSearchQuery(e.target.value)}
                                                     className="w-full bg-transparent text-xs text-white placeholder-gray-500 focus:outline-none"
@@ -337,7 +339,7 @@ export default function GrillePage() {
                             {/* Difficulty */}
                             <div className="space-y-1.5">
                                 <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
-                                    Difficulty
+                                    {L('Difficulty', '難易度')}
                                 </span>
                                 <div className="flex rounded-xl p-1 border border-white/10 shadow-inner bg-black/40 gap-1">
                                     {(['easy', 'medium', 'hard'] as Difficulty[]).map(diff => (
@@ -351,13 +353,13 @@ export default function GrillePage() {
                                                     : 'text-gray-400 hover:text-white'
                                             }`}
                                         >
-                                            {diff} ({DIFFICULTY_SETTINGS[diff].short})
+                                            {diff === 'easy' ? L('easy', '初級') : diff === 'medium' ? L('medium', '中級') : L('hard', '上級')} ({DIFFICULTY_SETTINGS[diff].short})
                                         </button>
                                     ))}
                                 </div>
                                 {difficulty === 'hard' && (
                                     <p className="text-[10px] text-gray-500 font-bold">
-                                        Blind mode: map is hidden during the round
+                                        {L('Blind mode: map is hidden during the round', 'ブラインドモード：ラウンド中はマップが非表示になります')}
                                     </p>
                                 )}
                             </div>
@@ -365,7 +367,7 @@ export default function GrillePage() {
                             {/* Show Grid Toggle */}
                             <div className="space-y-1.5">
                                 <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
-                                    Grid Overlay
+                                    {L('Grid Overlay', 'グリッド表示')}
                                 </span>
                                 <button
                                     type="button"
@@ -373,7 +375,7 @@ export default function GrillePage() {
                                     className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 hover:border-white/20 transition-all"
                                 >
                                     <span className="text-xs font-bold text-gray-300">
-                                        Show grid overlay
+                                        {L('Show grid overlay', 'グリッド線を表示')}
                                     </span>
                                     <div
                                         className={`w-10 h-5 rounded-full relative transition-colors ${
@@ -398,7 +400,7 @@ export default function GrillePage() {
                                     className="w-full h-11 rounded-xl bg-primary hover:bg-primary/90 text-[var(--color-on-primary)] font-black text-xs uppercase tracking-wider shadow-lg shadow-primary/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
                                 >
                                     <Play className="w-4 h-4 fill-current" />
-                                    Start Training
+                                    {L('Start Training', 'トレーニング開始')}
                                 </button>
                             </div>
                         </div>
@@ -408,7 +410,7 @@ export default function GrillePage() {
                             <div className="grid grid-cols-2 gap-2.5">
                                 <div className="bg-black/40 border border-white/10 rounded-xl p-3 text-center">
                                     <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest">
-                                        Round
+                                        {L('Round', 'ラウンド')}
                                     </div>
                                     <div className="text-lg font-black text-white mt-0.5">
                                         {currentRound} / 10
@@ -416,7 +418,7 @@ export default function GrillePage() {
                                 </div>
                                 <div className="bg-black/40 border border-white/10 rounded-xl p-3 text-center">
                                     <div className="text-[9px] font-black text-gray-400 uppercase tracking-widest">
-                                        Score
+                                        {L('Score', 'スコア')}
                                     </div>
                                     <div className="text-lg font-black text-primary mt-0.5">
                                         {score}
@@ -427,7 +429,7 @@ export default function GrillePage() {
                             {/* Target Zone */}
                             <div className="p-6 rounded-xl bg-black/50 border border-primary/40 text-center shadow-inner">
                                 <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">
-                                    Find Zone
+                                    {L('Find Zone', '対象ゾーン')}
                                 </div>
                                 <div className="text-5xl font-black text-white tracking-tight">
                                     {targetZone}
@@ -437,7 +439,7 @@ export default function GrillePage() {
                             {/* Timer */}
                             <div className="space-y-1.5">
                                 <div className="flex justify-between text-[10px] font-black uppercase tracking-wider text-gray-400">
-                                    <span>Time Left</span>
+                                    <span>{L('Time Left', '残り時間')}</span>
                                     <span className={timeLeft <= 3 ? 'text-red-400 animate-pulse' : 'text-primary'}>
                                         {timeLeft}s
                                     </span>
@@ -460,7 +462,7 @@ export default function GrillePage() {
                                 className="w-full h-10 bg-black/40 hover:bg-white/10 border border-white/10 rounded-xl font-black text-gray-300 hover:text-white transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-wider"
                             >
                                 <StopIcon className="w-3.5 h-3.5" />
-                                Stop Game
+                                {L('Stop Game', '終了する')}
                             </button>
                         </div>
                     ) : (
@@ -472,10 +474,10 @@ export default function GrillePage() {
 
                             <div className="space-y-1">
                                 <h2 className="text-xl font-black text-white uppercase tracking-tight">
-                                    Training Complete
+                                    {L('Training Complete', 'トレーニング完了')}
                                 </h2>
                                 <p className="text-xs text-gray-400 font-bold">
-                                    Score:{' '}
+                                    {L('Score:', 'スコア:')}{' '}
                                     <strong className="text-primary text-base">{score} / 10</strong> ({difficulty.toUpperCase()})
                                 </p>
                             </div>

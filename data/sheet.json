@@ -53,35 +53,28 @@
     "TAG": "YPL8YYY2V",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "Boinkers"
-  },
-  {
-    "NAME": "RAW",
-    "TAG": "2CYGJL9G2U",
-    "TIER": "f",
-    "REGION": "APAC",
-    "TEAM": "Cat walkers"
+    "TEAM": "?"
   },
   {
     "NAME": "Muzan",
     "TAG": "2UYU9QJLV",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "Cat walkers"
+    "TEAM": "?"
   },
   {
     "NAME": "YASH",
     "TAG": "QC9YLUPQJ",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "Cat walkers"
+    "TEAM": "?"
   },
   {
     "NAME": "MILKREO",
     "TAG": "20C0LL00",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "CR"
+    "TEAM": "FA Milkreo"
   },
   {
     "NAME": "MOYA",
@@ -102,91 +95,91 @@
     "TAG": "28PU0P9L0",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "FENNEL"
+    "TEAM": "FL"
   },
   {
     "NAME": "ISEE",
     "TAG": "8Y2Y0GYYG",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "FENNEL"
+    "TEAM": "VL"
   },
   {
     "NAME": "Ken-G",
     "TAG": "2282LR0YG",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "FENNEL"
+    "TEAM": "?"
   },
   {
     "NAME": "Toridesu",
     "TAG": "89UUQLJCC",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "FRENZY"
+    "TEAM": "FZ"
   },
   {
     "NAME": "Danshari",
     "TAG": "99GGUPY2U",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "FRENZY"
+    "TEAM": "FZ"
   },
   {
     "NAME": "FERKEL",
     "TAG": "CV9Y9VPP",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "FRENZY"
+    "TEAM": "INS"
   },
   {
     "NAME": "Crong",
     "TAG": "2LQYVVPRLG",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "GALAXY COLLAPSE"
+    "TEAM": "?"
   },
   {
     "NAME": "AA",
     "TAG": "2UJ8LQQR02",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "GALAXY COLLAPSE"
+    "TEAM": "?"
   },
   {
     "NAME": "CairoX",
     "TAG": "JQ92PL91",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "GALAXY COLLAPSE"
+    "TEAM": "?"
   },
   {
     "NAME": "Nyades",
     "TAG": "2UQVY2JL2V",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "IGM"
+    "TEAM": "?"
   },
   {
     "NAME": "Drake",
     "TAG": "2CJG2GGCGP",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "IGM"
+    "TEAM": "?"
   },
   {
     "NAME": "Shingemyon",
     "TAG": "2RQQ9PGC",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "IGM"
+    "TEAM": "FA Yutapin"
   },
   {
     "NAME": "JENEAZURE",
     "TAG": "8GUPLYY",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "INS"
+    "TEAM": "?"
   },
   {
     "NAME": "Koga",
@@ -207,119 +200,119 @@
     "TAG": "QCLV9CL",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "AXIS"
+    "TEAM": "?"
   },
   {
-    "NAME": "Yume",
+    "NAME": "Persia",
     "TAG": "PJ80QPVL2",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "AXIS"
+    "TEAM": "FA Yutapin"
   },
   {
     "NAME": "Terry",
     "TAG": "LJ0288PRG",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "AXIS"
+    "TEAM": "WWL"
   },
   {
     "NAME": "BRAJESH",
     "TAG": "8JJG88R8P",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "MNC"
+    "TEAM": "?"
   },
   {
     "NAME": "CAPTAINROXX",
     "TAG": "YCC8CJU",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "MNC"
+    "TEAM": "?"
   },
   {
     "NAME": "SRAAN",
     "TAG": "PJ020JY",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "MNC"
+    "TEAM": "?"
   },
   {
     "NAME": "LEVI",
     "TAG": "29UGLJV2G",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "REJECT"
+    "TEAM": "CR"
   },
   {
     "NAME": "MELTY",
     "TAG": "2PV9R9Q28",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "REJECT"
+    "TEAM": "FA Milkreo"
   },
   {
     "NAME": "SHU",
     "TAG": "2G0RRLU2R",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "REJECT"
+    "TEAM": "FL"
   },
   {
     "NAME": "NENNE",
     "TAG": "J9UQLY9P",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "Reverse Sweep"
+    "TEAM": "?"
   },
   {
     "NAME": "CLARX",
     "TAG": "GJ9V99VJG",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "Reverse Sweep"
+    "TEAM": "?"
   },
   {
     "NAME": "RATI",
     "TAG": "8CP9QGPU9",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "Reverse Sweep"
+    "TEAM": "?"
   },
   {
     "NAME": "Totoron",
     "TAG": "2ULLCRYJ2Y",
     "TIER": "",
     "REGION": "APAC",
-    "TEAM": "RIVAL"
+    "TEAM": "?"
   },
   {
     "NAME": "Yutapin",
     "TAG": "82CJYJPG2",
     "TIER": "",
     "REGION": "APAC",
-    "TEAM": "RIVAL"
+    "TEAM": "FA Yutapin"
   },
   {
     "NAME": "Ryohei",
     "TAG": "82PQUPGU0",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "RIVAL"
+    "TEAM": "VL"
   },
   {
     "NAME": "X9JAY",
     "TAG": "RGC282C9",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "RNTX"
+    "TEAM": "?"
   },
   {
     "NAME": "Walk",
     "TAG": "2U9P2YJRYP",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "RNTX"
+    "TEAM": "?"
   },
   {
     "NAME": "SERGEANT",
@@ -333,49 +326,49 @@
     "TAG": "2CJJJGUJ20",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "SKC EA"
+    "TEAM": "ZETA"
   },
   {
     "NAME": "KURU",
     "TAG": "J99YU9QY",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "SKC EA"
+    "TEAM": "VL"
   },
   {
     "NAME": "NAPISHU",
     "TAG": "2P0V0CQQ2",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "SKC EA"
+    "TEAM": "FA Milkreo"
   },
   {
     "NAME": "PRIME",
     "TAG": "2VV02GQ2C",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "spoo"
+    "TEAM": "?"
   },
   {
     "NAME": "RESPONSE",
     "TAG": "RQ0QL",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "spoo"
+    "TEAM": "?"
   },
   {
     "NAME": "HIROSHII",
     "TAG": "2RVV0RPLL",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "spoo"
+    "TEAM": "?"
   },
   {
     "NAME": "BATTOMAN",
     "TAG": "P0Y8JGL0U",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "ZETA"
+    "TEAM": "FL"
   },
   {
     "NAME": "SITETAMPO",
@@ -396,7 +389,7 @@
     "TAG": "2UQCRP90",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "ZETA"
+    "TEAM": "?"
   },
   {
     "NAME": "GON",
@@ -417,77 +410,77 @@
     "TAG": "L0PQLCLY",
     "TIER": "B",
     "REGION": "APAC",
-    "TEAM": "WWL"
+    "TEAM": "?"
   },
   {
     "NAME": "Galaxy",
     "TAG": "Q92URJ2PU",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "Ace Xero"
+    "TEAM": "AXR"
   },
   {
     "NAME": "Galaxy2",
     "TAG": "2V9P982088",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "Ace Xero"
+    "TEAM": "AXR"
   },
   {
     "NAME": "Galaxy3",
     "TAG": "2Y0U9VQGRL",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "Ace Xero"
+    "TEAM": "AXR"
   },
   {
     "NAME": "Coldrink",
     "TAG": "GP2LYJ2YG",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "Ace Xero"
+    "TEAM": "AXR"
   },
   {
     "NAME": "Coldrink2",
     "TAG": "2Q8JQC9V0",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "Ace Xero"
+    "TEAM": "AXR"
   },
   {
     "NAME": "David",
     "TAG": "2Y2QYCPQJ0",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "Ace Xero"
+    "TEAM": "AXR"
   },
   {
     "NAME": "Fengou",
     "TAG": "2CYLLYCRV8",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "ESF"
+    "TEAM": "?"
   },
   {
     "NAME": "Sodaa",
     "TAG": "LRVJ0JPY2",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "ESF"
+    "TEAM": "?"
   },
   {
     "NAME": "Lighstar",
     "TAG": "PLJU9JJ22",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "Nihilum"
+    "TEAM": "?"
   },
   {
     "NAME": "Nagi",
     "TAG": "2V9P902P99",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "Nihilum"
+    "TEAM": "?"
   },
   {
     "NAME": "ENGINE",
@@ -536,7 +529,7 @@
     "TAG": "2V9P9Q82YJ",
     "TIER": "S",
     "REGION": "APAC",
-    "TEAM": "TOC"
+    "TEAM": "?"
   },
   {
     "NAME": "Obsession",
@@ -570,13 +563,6 @@
     "NAME": "Bougy",
     "TAG": "99QUOPYJP",
     "TIER": "C",
-    "REGION": "EMEA",
-    "TEAM": "?"
-  },
-  {
-    "NAME": "TERRY",
-    "TAG": "LJ0288PRG",
-    "TIER": "S",
     "REGION": "EMEA",
     "TEAM": "?"
   },
@@ -690,28 +676,28 @@
     "TAG": "L00CCJGGV",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "AQL"
+    "TEAM": "CGN"
   },
   {
     "NAME": "Cracky",
     "TAG": "8JUPQUC0L",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "AQL"
+    "TEAM": "CGN"
   },
   {
     "NAME": "Jason",
     "TAG": "28JYQY02C",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "AQL"
+    "TEAM": "CGN"
   },
   {
     "NAME": "Fxsion092",
     "TAG": "CP9LCC9R",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "AQL"
+    "TEAM": "?"
   },
   {
     "NAME": "Rema",
@@ -732,28 +718,21 @@
     "TAG": "8UR02QQL2",
     "TIER": "C",
     "REGION": "EMEA",
-    "TEAM": "TLB"
-  },
-  {
-    "NAME": "Code: LeNain",
-    "TAG": "Q808R2CV",
-    "TIER": "A",
-    "REGION": "EMEA",
-    "TEAM": "KUMA"
+    "TEAM": "?"
   },
   {
     "NAME": "NES",
     "TAG": "Q808R2CV",
     "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": "KUMA"
+    "TEAM": "NOVO"
   },
   {
     "NAME": "Dompe",
     "TAG": "2208QGGGL",
     "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": "KUMA"
+    "TEAM": "MTZ"
   },
   {
     "NAME": "MELIH",
@@ -770,67 +749,60 @@
     "TEAM": "MTZ"
   },
   {
-    "NAME": "",
-    "TAG": "",
-    "TIER": "S",
-    "REGION": "EMEA",
-    "TEAM": "BIG"
-  },
-  {
     "NAME": "SALTY",
     "TAG": "PLV89CGP",
     "TIER": "S",
     "REGION": "EMEA",
-    "TEAM": "BIG"
+    "TEAM": "MTZ"
   },
   {
     "NAME": "ARTHUR",
     "TAG": "9RVPL0Q0P",
     "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": "BIG CHAL"
+    "TEAM": "CGN"
   },
   {
     "NAME": "Unlucky",
     "TAG": "UVU8P8VQ",
     "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": "BIG CHAL"
+    "TEAM": "?"
   },
   {
     "NAME": "Decaii2",
     "TAG": "2Y822YJYJC",
     "TIER": "S",
     "REGION": "EMEA",
-    "TEAM": "BIG CHAL"
+    "TEAM": "FA MINE"
   },
   {
     "NAME": "PSYCHOKID",
     "TAG": "PGL2UL0CR",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "F/A PSY"
+    "TEAM": "?"
   },
   {
     "NAME": "KAPI",
     "TAG": "280RJ29R9",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "F/A TEAM 1"
+    "TEAM": "?"
   },
   {
     "NAME": "GORDONN",
     "TAG": "VUJPG8YY",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "FNRS"
+    "TEAM": "?"
   },
   {
     "NAME": "TEX",
     "TAG": "LG8PCJG8",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "FNRS"
+    "TEAM": "FA GUGU"
   },
   {
     "NAME": "ANGELBOY",
@@ -879,21 +851,21 @@
     "TAG": "RRVVPG2Y",
     "TIER": "C",
     "REGION": "EMEA",
-    "TEAM": "GUGU TEAM"
+    "TEAM": "?"
   },
   {
     "NAME": "Brosta",
     "TAG": "809R8JV8Q",
     "TIER": "C",
     "REGION": "EMEA",
-    "TEAM": "GUGU TEAM"
+    "TEAM": "?"
   },
   {
     "NAME": "GUGU",
     "TAG": "20C80QUY9",
     "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": "GUGU TEAM"
+    "TEAM": "FA GUGU"
   },
   {
     "NAME": "BOSS",
@@ -914,7 +886,7 @@
     "TAG": "YQUCCJ2",
     "TIER": "S",
     "REGION": "EMEA",
-    "TEAM": "HMB"
+    "TEAM": "SK"
   },
   {
     "NAME": "Ray092",
@@ -931,74 +903,67 @@
     "TEAM": "KBP"
   },
   {
-    "NAME": "REFRESH",
-    "TAG": "92YGVR8C",
-    "TIER": "B",
-    "REGION": "EMEA",
-    "TEAM": "?"
-  },
-  {
     "NAME": "Xenoxz",
     "TAG": "2LRPYGP8U",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "KOZAKI"
+    "TEAM": "?"
   },
   {
     "NAME": "XENOXZ",
     "TAG": "Y28PL2Q0V",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "KOZAKI"
+    "TEAM": "?"
   },
   {
     "NAME": "MEBIUS",
     "TAG": "2L08U08RUQ",
     "TIER": "S",
     "REGION": "EMEA",
-    "TEAM": "KOZAKI"
+    "TEAM": "?"
   },
   {
     "NAME": "FADE",
     "TAG": "9Q9YYCYLY",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "KOZAKI"
+    "TEAM": "?"
   },
   {
     "NAME": "Mimit",
     "TAG": "U08QCLL0",
     "TIER": "C",
     "REGION": "EMEA",
-    "TEAM": "La Milicia"
+    "TEAM": "?"
   },
   {
     "NAME": "De Nova",
     "TAG": "Y8UV2C88L",
     "TIER": "C",
     "REGION": "EMEA",
-    "TEAM": "La Milicia"
+    "TEAM": "?"
   },
   {
     "NAME": "Mystic",
     "TAG": "2820VVRVC",
     "TIER": "C",
     "REGION": "EMEA",
-    "TEAM": "La Milicia"
+    "TEAM": "?"
   },
   {
     "NAME": "Perez",
     "TAG": "QV0JL2U",
     "TIER": "C",
     "REGION": "EMEA",
-    "TEAM": "La Milicia"
+    "TEAM": "?"
   },
   {
     "NAME": "Mine",
     "TAG": "V888YPGU",
     "TIER": "S",
     "REGION": "EMEA",
-    "TEAM": "MAD"
+    "TEAM": "FA MINE"
   },
   {
     "NAME": "RUP",
@@ -1012,14 +977,14 @@
     "TAG": "R0VQ82GU",
     "TIER": "S",
     "REGION": "EMEA",
-    "TEAM": "MAD"
+    "TEAM": "FA GUGU"
   },
   {
     "NAME": "CIRO",
     "TAG": "2RR2RU8UL",
     "TIER": "S",
     "REGION": "EMEA",
-    "TEAM": "FNRS"
+    "TEAM": "FA MINE"
   },
   {
     "NAME": "NOWY",
@@ -1033,7 +998,7 @@
     "TAG": "J089RQ",
     "TIER": "S",
     "REGION": "EMEA",
-    "TEAM": "Retired"
+    "TEAM": "?"
   },
   {
     "NAME": "GERO",
@@ -1054,7 +1019,7 @@
     "TAG": "20L88L2J",
     "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": "KUMA"
+    "TEAM": "?"
   },
   {
     "NAME": "FILIPPO",
@@ -1068,7 +1033,7 @@
     "TAG": "JJ92RGPL",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "NOVO"
+    "TEAM": "MAD"
   },
   {
     "NAME": "MEOW",
@@ -1117,112 +1082,112 @@
     "TAG": "2UVUU28L8",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "BIG"
+    "TEAM": "?"
   },
   {
     "NAME": "Bogdan",
     "TAG": "LV2YCGJ9",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "Retired"
+    "TEAM": "?"
   },
   {
     "NAME": "GAS",
     "TAG": "QLVP829R",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "Retired"
+    "TEAM": "?"
   },
   {
     "NAME": "CORWAS",
     "TAG": "2UYJR9VL",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "Retired"
+    "TEAM": "?"
   },
   {
     "NAME": "ONDY",
     "TAG": "PURJRYR29",
     "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": "Retired"
+    "TEAM": "?"
   },
   {
     "NAME": "XIAKU",
     "TAG": "898L2Q22",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "RETIRED"
+    "TEAM": "?"
   },
   {
     "NAME": "RAMA",
     "TAG": "J2L2C0RJ",
     "TIER": "S",
     "REGION": "EMEA",
-    "TEAM": "Retired"
+    "TEAM": "?"
   },
   {
     "NAME": "Ethan",
     "TAG": "2Y20JR8CQ",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "REV EU"
+    "TEAM": "?"
   },
   {
     "NAME": "Fayelo",
     "TAG": "LLV82LQPU",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "REV EU"
+    "TEAM": "?"
   },
   {
     "NAME": "Natrix",
     "TAG": "CJ9YRGGC",
     "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": "MTZ"
+    "TEAM": "TTM"
   },
   {
     "NAME": "ElCarlily",
     "TAG": "GR20QUU2",
     "TIER": "D",
     "REGION": "EMEA",
-    "TEAM": "S>S"
+    "TEAM": "?"
   },
   {
     "NAME": "Peter",
     "TAG": "PP9UGLYL",
     "TIER": "D",
     "REGION": "EMEA",
-    "TEAM": "S>S"
+    "TEAM": "?"
   },
   {
     "NAME": "Ivanoz",
     "TAG": "PUL8UC02C",
     "TIER": "D",
     "REGION": "EMEA",
-    "TEAM": "S>S"
+    "TEAM": "?"
   },
   {
     "NAME": "Adrii",
     "TAG": "8CQ2VL8L",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "Schnitzel"
+    "TEAM": "?"
   },
   {
     "NAME": "Solstice",
     "TAG": "U9G9U2UJ",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "Schnitzel"
+    "TEAM": "FA GUIFER"
   },
   {
     "NAME": "Tryhard",
     "TAG": "2VPL29LG0",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "Schnitzel"
+    "TEAM": "?"
   },
   {
     "NAME": "OPE",
@@ -1236,7 +1201,7 @@
     "TAG": "29VRJU08C",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "SK"
+    "TEAM": "MAD"
   },
   {
     "NAME": "YOSHI",
@@ -1250,42 +1215,42 @@
     "TAG": "R9RVVQQ8",
     "TIER": "C",
     "REGION": "EMEA",
-    "TEAM": "Slice"
+    "TEAM": "?"
   },
   {
     "NAME": "Neroxx",
     "TAG": "Y99Y2CUV",
     "TIER": "C",
     "REGION": "EMEA",
-    "TEAM": "Slice"
+    "TEAM": "?"
   },
   {
     "NAME": "Anyus",
     "TAG": "PYLV0V0YP",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "SxS"
+    "TEAM": "?"
   },
   {
     "NAME": "Lucas",
     "TAG": "YY09UPQ9",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "SxS Chal"
+    "TEAM": "SxS"
   },
   {
     "NAME": "Saint",
     "TAG": "9YQR20GV8",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "SxS Chal"
+    "TEAM": "SxS"
   },
   {
     "NAME": "BISO",
     "TAG": "90CUVVL2R",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "SxS Chal"
+    "TEAM": "SxS"
   },
   {
     "NAME": "SUBEME",
@@ -1320,42 +1285,42 @@
     "TAG": "8RVLRVYYP",
     "TIER": "C",
     "REGION": "EMEA",
-    "TEAM": "TLB"
+    "TEAM": "?"
   },
   {
     "NAME": "Agachi",
     "TAG": "YYUG20PQV",
     "TIER": "C",
     "REGION": "EMEA",
-    "TEAM": "TLB"
+    "TEAM": "?"
   },
   {
     "NAME": "Matchless",
     "TAG": "22V2URV9V",
     "TIER": "C",
     "REGION": "EMEA",
-    "TEAM": "TLF ACA"
+    "TEAM": "?"
   },
   {
     "NAME": "xGoldKenzo",
     "TAG": "2PLY88L00",
     "TIER": "C",
     "REGION": "EMEA",
-    "TEAM": "TLF ACA"
+    "TEAM": "?"
   },
   {
     "NAME": "Cronuxx",
     "TAG": "9P9JCQCLG",
     "TIER": "C",
     "REGION": "EMEA",
-    "TEAM": "TLF ACA"
+    "TEAM": "?"
   },
   {
     "NAME": "JOKER",
     "TAG": "9JCG0VY8U",
     "TIER": "S",
     "REGION": "EMEA",
-    "TEAM": "TTM"
+    "TEAM": "HMB"
   },
   {
     "NAME": "MARU",
@@ -1376,77 +1341,77 @@
     "TAG": "2RUJQ98U8",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "ZENITH"
+    "TEAM": "?"
   },
   {
     "NAME": "Smoufo",
     "TAG": "9GR90LY0Y",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "ZENITH"
+    "TEAM": "?"
   },
   {
     "NAME": "Sankid",
     "TAG": "YPUJU0RC8",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "ZENITH"
+    "TEAM": "?"
   },
   {
     "NAME": "Gonal",
     "TAG": "2YLYPR28J0",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "K13"
+    "TEAM": "?"
   },
   {
     "NAME": "Arka",
     "TAG": "2G9LL90GG",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "K13"
+    "TEAM": "?"
   },
   {
     "NAME": "K13|YeaZzer🥒",
     "TAG": "2VQLPL0P8J",
     "TIER": "B",
     "REGION": "EMEA",
-    "TEAM": "K13"
+    "TEAM": "?"
   },
   {
     "NAME": "Stas.",
     "TAG": "9LYQR9QC",
     "TIER": "C",
     "REGION": "EMEA",
-    "TEAM": ""
+    "TEAM": "?"
   },
   {
     "NAME": "COVERZZ",
     "TAG": "2VUG0JU8Y",
     "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": "MTZ"
+    "TEAM": "TH"
   },
   {
     "NAME": "Coverzz2",
     "TAG": "2CGRU0JLGR",
     "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": "MTZ"
+    "TEAM": "TH"
   },
   {
     "NAME": "Coverzuwu",
     "TAG": "8020PQL2JV",
     "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": "MTZ"
+    "TEAM": "TH"
   },
   {
     "NAME": "Coverzmc",
     "TAG": "ULLLPUPLQ",
     "TIER": "A",
     "REGION": "EMEA",
-    "TEAM": "MTZ"
+    "TEAM": "TH"
   },
   {
     "NAME": "SECONDBEST",
@@ -1495,7 +1460,7 @@
     "TAG": "2JLVRQ9",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "?"
+    "TEAM": "FA Zhar"
   },
   {
     "NAME": "SAM",
@@ -1530,70 +1495,70 @@
     "TAG": "990VQVPLY",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "BC*"
+    "TEAM": "?"
   },
   {
     "NAME": "BC*|Optical",
     "TAG": "P00Q9JVU",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "BC*"
+    "TEAM": "?"
   },
   {
     "NAME": "GODNOOB",
     "TAG": "9GPQR8CGL",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "David's Aura"
+    "TEAM": "?"
   },
   {
     "NAME": "David",
     "TAG": "88PL8L2JC",
     "TIER": "B",
     "REGION": "NA",
-    "TEAM": "David's Aura"
+    "TEAM": "?"
   },
   {
     "NAME": "RAZUEN",
     "TAG": "8Q2QUV00J",
     "TIER": "B",
     "REGION": "NA",
-    "TEAM": "David's Aura"
+    "TEAM": "?"
   },
   {
     "NAME": "ALYANYS",
     "TAG": "2LQ0RGCRU",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "EX-NOVA"
+    "TEAM": "?"
   },
   {
     "NAME": "DIEGOFR",
     "TAG": "8CC2CL8Q",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "Legacy"
+    "TEAM": "?"
   },
   {
     "NAME": "SQUEEZY",
     "TAG": "R80QRPOG",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "EX-NOVA"
+    "TEAM": "?"
   },
   {
     "NAME": "PAIN",
     "TAG": "GVLRUG9Q",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "EX-STMN"
+    "TEAM": "?"
   },
   {
     "NAME": "Kirito",
     "TAG": "LU8C9YJU",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "EX-STMN"
+    "TEAM": "?"
   },
   {
     "NAME": "TYRANT",
@@ -1621,105 +1586,105 @@
     "TAG": "GCJCRVQ8",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "Legacy"
+    "TEAM": "FA Zhar"
   },
   {
     "NAME": "VEGETA",
     "TAG": "JJ09PC0P",
     "TIER": "S",
     "REGION": "NA",
-    "TEAM": "Vatic"
+    "TEAM": "VTC"
   },
   {
     "NAME": "CHINO",
     "TAG": "VJUQ0Y",
     "TIER": "S",
     "REGION": "NA",
-    "TEAM": "Amnesia"
+    "TEAM": "?"
   },
   {
     "NAME": "RAFIKI",
     "TAG": "R9CCLP8Q",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "FA Homeless"
+    "TEAM": "?"
   },
   {
     "NAME": "ZEUS",
     "TAG": "2Q028GQQP",
     "TIER": "S",
     "REGION": "NA",
-    "TEAM": "Legacy"
+    "TEAM": "?"
   },
   {
     "NAME": "ZOULAN",
     "TAG": "LYR0Q9C",
     "TIER": "S",
     "REGION": "NA",
-    "TEAM": "Vatic"
+    "TEAM": "VTC"
   },
   {
     "NAME": "Lukie",
     "TAG": "8R2V0P0",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "Lime"
+    "TEAM": "?"
   },
   {
     "NAME": "Pierre",
     "TAG": "YUYYLVJ",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "Lime"
+    "TEAM": "?"
   },
   {
     "NAME": "Pika",
     "TAG": "9QLL2UYPR",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "Lime"
+    "TEAM": "?"
   },
   {
     "NAME": "SQUARE",
     "TAG": "2PUVRURC",
     "TIER": "B",
     "REGION": "NA",
-    "TEAM": "Nameless"
+    "TEAM": "?"
   },
   {
     "NAME": "Math",
     "TAG": "8QVVYLPYY",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "Retired"
+    "TEAM": "?"
   },
   {
     "NAME": "BETUCHIZ",
     "TAG": "2LL892UU",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "Retired"
+    "TEAM": "?"
   },
   {
     "NAME": "CHARLZ",
     "TAG": "PJGGV2Q80",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "Retired"
+    "TEAM": "?"
   },
   {
     "NAME": "FRIXI",
     "TAG": "QUG9RP9",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "Retired"
+    "TEAM": "?"
   },
   {
     "NAME": "FADE",
     "TAG": "2LG8QJ9L",
     "TIER": "S",
     "REGION": "NA",
-    "TEAM": "Retired"
+    "TEAM": "?"
   },
   {
     "NAME": "BOBBY",
@@ -1740,49 +1705,49 @@
     "TAG": "RLLRJ2",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "KDS"
+    "TEAM": "?"
   },
   {
     "NAME": "JUNNIE",
     "TAG": "289LVCLY",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "RLM ACA"
+    "TEAM": "KDS"
   },
   {
     "NAME": "NERF",
     "TAG": "9YYUPGJ2V",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "RLM ACA"
+    "TEAM": "?"
   },
   {
     "NAME": "WINQ",
     "TAG": "8UL0U08V",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "RLM ACA"
+    "TEAM": "?"
   },
   {
     "NAME": "Doin",
     "TAG": "8CRU0PQRQ",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "TE"
+    "TEAM": "LEV"
   },
   {
     "NAME": "Memen",
     "TAG": "PJPPY9LRC",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "TE"
+    "TEAM": "LEV"
   },
   {
     "NAME": "Snoiy",
     "TAG": "YUJ8PJ0LR",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "TE"
+    "TEAM": "LEV"
   },
   {
     "NAME": "DIEGO GAMER",
@@ -1796,7 +1761,7 @@
     "TAG": "82RCQCVG",
     "TIER": "S",
     "REGION": "NA",
-    "TEAM": "?"
+    "TEAM": "FA Zhar"
   },
   {
     "NAME": "RBM",
@@ -1810,7 +1775,7 @@
     "TAG": "Q2VCLG9Y9",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "Vatic"
+    "TEAM": "VTC"
   },
   {
     "NAME": "EZLIVI",
@@ -1838,7 +1803,7 @@
     "TAG": "YQLP8LP8",
     "TIER": "S",
     "REGION": "SA",
-    "TEAM": "NINGUEM"
+    "TEAM": "SOL"
   },
   {
     "NAME": "FV7",
@@ -1887,35 +1852,35 @@
     "TAG": "2GV09VJJP",
     "TIER": "",
     "REGION": "SA",
-    "TEAM": "OCX"
+    "TEAM": "AL"
   },
   {
     "NAME": "Satisfayer",
     "TAG": "PLJ8VQY2C",
     "TIER": "",
     "REGION": "SA",
-    "TEAM": "OS"
+    "TEAM": "AL"
   },
   {
     "NAME": "Sennin",
     "TAG": "CUGVUYPG",
     "TIER": "",
     "REGION": "SA",
-    "TEAM": "?"
+    "TEAM": "NINGUEM"
   },
   {
     "NAME": "PORTOX",
     "TAG": "YGQYGCR",
     "TIER": "A",
     "REGION": "SA",
-    "TEAM": "BH"
+    "TEAM": "GRD"
   },
   {
     "NAME": "PROZY",
     "TAG": "GYCYCLRJL",
     "TIER": "A",
     "REGION": "SA",
-    "TEAM": "BH"
+    "TEAM": "KRU"
   },
   {
     "NAME": "BAST",
@@ -1936,28 +1901,28 @@
     "TAG": "GCV8YCVL",
     "TIER": "A",
     "REGION": "SA",
-    "TEAM": "Daycare Zero"
+    "TEAM": "?"
   },
   {
     "NAME": "Bradbar",
     "TAG": "PJPL0QY9",
     "TIER": "A",
     "REGION": "SA",
-    "TEAM": "Daycare Zero"
+    "TEAM": "?"
   },
   {
     "NAME": "Kai",
     "TAG": "PU2QQLUVY",
     "TIER": "A",
     "REGION": "SA",
-    "TEAM": ""
+    "TEAM": "KRU"
   },
   {
     "NAME": "JUBILEU",
     "TAG": "GVYLVUGR",
     "TIER": "S",
     "REGION": "SA",
-    "TEAM": "RED"
+    "TEAM": "BH"
   },
   {
     "NAME": "MOHTEP",
@@ -1999,56 +1964,56 @@
     "TAG": "GGUQCG0G",
     "TIER": "S",
     "REGION": "SA",
-    "TEAM": "?"
+    "TEAM": "BH"
   },
   {
     "NAME": "RQCROW",
     "TAG": "28P9CGYP",
     "TIER": "B",
     "REGION": "SA",
-    "TEAM": "MAQ"
+    "TEAM": "?"
   },
   {
     "NAME": "STERIXX",
     "TAG": "2P8RVJVUY",
     "TIER": "B",
     "REGION": "SA",
-    "TEAM": "MAQ"
+    "TEAM": "?"
   },
   {
     "NAME": "Magic",
     "TAG": "2QCCC29QV",
     "TIER": "",
     "REGION": "SA",
-    "TEAM": "MFR FA"
+    "TEAM": "Kristian FA"
   },
   {
     "NAME": "Fantas",
     "TAG": "PU20LUCQG",
     "TIER": "",
     "REGION": "SA",
-    "TEAM": "MFR FA"
+    "TEAM": "?"
   },
   {
     "NAME": "REI DO FUT",
     "TAG": "RVL0RPR9",
     "TIER": "A",
     "REGION": "SA",
-    "TEAM": "NINGUEM"
+    "TEAM": "Kristian FA"
   },
   {
     "NAME": "REDZIN",
     "TAG": "GV08PCL0V",
     "TIER": "",
     "REGION": "SA",
-    "TEAM": "NINGUEM"
+    "TEAM": "AL"
   },
   {
     "NAME": "DORITOS",
     "TAG": "202GJJR28",
     "TIER": "A",
     "REGION": "SA",
-    "TEAM": "PWD"
+    "TEAM": "TTPD"
   },
   {
     "NAME": "WESLEY",
@@ -2062,42 +2027,42 @@
     "TAG": "JVRCVJ9Q",
     "TIER": "S",
     "REGION": "SA",
-    "TEAM": "PWD"
+    "TEAM": "TTPD"
   },
   {
     "NAME": "KRISTIAN",
     "TAG": "PR0P8QVQ",
     "TIER": "S",
     "REGION": "SA",
-    "TEAM": "SKC"
+    "TEAM": "Kristian FA"
   },
   {
     "NAME": "JUAN CARLOS",
     "TAG": "PR9U2JL",
     "TIER": "S",
     "REGION": "SA",
-    "TEAM": "SKC"
+    "TEAM": "?"
   },
   {
     "NAME": "RHZ",
     "TAG": "89PVJG9R0",
     "TIER": "S",
     "REGION": "SA",
-    "TEAM": "SKC"
+    "TEAM": "KRU"
   },
   {
     "NAME": "Dreww",
     "TAG": "22RGVUUCQ",
     "TIER": "",
     "REGION": "SA",
-    "TEAM": "SN FA"
+    "TEAM": "?"
   },
   {
     "NAME": "MELIOADAS",
     "TAG": "CPPV2PQG",
     "TIER": "",
     "REGION": "SA",
-    "TEAM": "SN FA"
+    "TEAM": "GRD"
   },
   {
     "NAME": "Lipizin",
@@ -2111,70 +2076,70 @@
     "TAG": "2QG9LQQC8Y",
     "TIER": "S",
     "REGION": "SA",
-    "TEAM": "PWD"
+    "TEAM": "TTPD"
   },
   {
     "NAME": "ICECROW",
     "TAG": "9CPYUCGQC",
     "TIER": "A",
     "REGION": "SA",
-    "TEAM": "OCX"
+    "TEAM": "?"
   },
   {
     "NAME": "BRYAN",
     "TAG": "9JYG98GG",
     "TIER": "S",
     "REGION": "SA",
-    "TEAM": "Daycare Zero"
+    "TEAM": "?"
   },
   {
     "NAME": "JXCR",
     "TAG": "820JCJJG",
     "TIER": "A",
     "REGION": "SA",
-    "TEAM": "ZURITA"
+    "TEAM": "?"
   },
   {
     "NAME": "EXIC",
     "TAG": "RCYQUJU0",
     "TIER": "A",
     "REGION": "SA",
-    "TEAM": "ZURITA"
+    "TEAM": "?"
   },
   {
     "NAME": "BICHO",
     "TAG": "9LVLYL2G",
     "TIER": "B",
     "REGION": "SA",
-    "TEAM": "SIX SEVEN"
+    "TEAM": "?"
   },
   {
     "NAME": "NUBIS",
     "TAG": "U0JVLJGG",
     "TIER": "B",
     "REGION": "SA",
-    "TEAM": "SIX SEVEN"
+    "TEAM": "?"
   },
   {
     "NAME": "GODS",
     "TAG": "RGLYPCCC",
     "TIER": "B",
     "REGION": "SA",
-    "TEAM": "SIX SEVEN"
+    "TEAM": "?"
   },
   {
     "NAME": "BRABAO",
     "TAG": "L9PQUV0YC",
     "TIER": "A",
     "REGION": "SA",
-    "TEAM": "OS"
+    "TEAM": "SOL"
   },
   {
     "NAME": "GOLDEN",
     "TAG": "9QCJPL20",
     "TIER": "A",
     "REGION": "SA",
-    "TEAM": "OS"
+    "TEAM": "SOL"
   },
   {
     "NAME": "AAMIR",
@@ -2188,7 +2153,7 @@
     "TAG": "92CU2LLY9",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "AXIS"
+    "TEAM": "?"
   },
   {
     "NAME": "ZIMON",
@@ -2210,5 +2175,47 @@
     "TIER": "B",
     "REGION": "EMEA",
     "TEAM": "?"
+  },
+  {
+    "NAME": "ToxicAsher",
+    "TAG": "GJ2JY9L0Q",
+    "TIER": "A",
+    "REGION": "NA",
+    "TEAM": "FA Homeless"
+  },
+  {
+    "NAME": "IDK",
+    "TAG": "28VGUULP",
+    "TIER": "A",
+    "REGION": "SA",
+    "TEAM": "NINGUEM"
+  },
+  {
+    "NAME": "Bielz",
+    "TAG": "9Q22C88V8",
+    "TIER": "A",
+    "REGION": "SA",
+    "TEAM": "RED"
+  },
+  {
+    "NAME": "Tilo",
+    "TAG": "80VLPJCCC",
+    "TIER": "A",
+    "REGION": "SA",
+    "TEAM": "GRD"
+  },
+  {
+    "NAME": "Guifer",
+    "TAG": "9C8Q8CJ9L",
+    "TIER": "B",
+    "REGION": "EMEA",
+    "TEAM": "FA GUIFER"
+  },
+  {
+    "NAME": "Abii",
+    "TAG": "2CGLGP8QP",
+    "TIER": "B",
+    "REGION": "EMEA",
+    "TEAM": "FA GUIFER"
   }
 ]

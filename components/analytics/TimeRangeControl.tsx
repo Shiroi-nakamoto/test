@@ -1,6 +1,7 @@
 "use client";
 
 import { Calendar } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 export type TimeRangeValue = {
   mode: "days" | "custom";
@@ -29,14 +30,20 @@ const DEFAULT_OPTIONS = [
 export default function TimeRangeControl({
   value,
   onChange,
-  options = DEFAULT_OPTIONS,
+  options,
 }: TimeRangeControlProps) {
+  const { t } = useTranslation();
+  const resolvedOptions = options ?? [
+    { label: t("common.days7"), value: "7" },
+    { label: t("common.days30"), value: "30" },
+    { label: t("common.daysAll"), value: "0" },
+  ];
   const showCustomDate = value.mode === "custom";
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
       <div className="flex rounded-xl p-1 border border-primary/20 shadow-inner">
-        {options.map((opt) => (
+        {resolvedOptions.map((opt) => (
           <button
             key={opt.value}
             onClick={() =>
@@ -77,7 +84,7 @@ export default function TimeRangeControl({
               className="text-[10px] text-white font-black focus:outline-none [color-scheme:dark] w-24"
             />
             <span className="text-primary font-black text-[10px] opacity-50">
-              TO
+              {t("common.to")}
             </span>
             <input
               type="date"

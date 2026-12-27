@@ -16,9 +16,6 @@ export interface AccessInfo {
  * When only `code` is provided (middleware / session restore), only the code is checked.
  */
 export async function getAccessLevelFromCode(code: string, owner?: string): Promise<AccessInfo> {
-    console.log('[Auth] Attempting login. Code:', code, 'Owner:', owner);
-    console.log('[Auth] Querying Supabase URL:', (supabase as any).supabaseUrl || (supabase as any).auth?.api?.headers?.Link);
-    
     let query = supabase
         .from('access_registry')
         .select('level, owner')
@@ -29,8 +26,6 @@ export async function getAccessLevelFromCode(code: string, owner?: string): Prom
     }
 
     const { data, error } = await query.single();
-    
-    console.log('[Auth] Database response:', { data, error });
 
     if (error || !data) {
         return { level: 0, error: error?.message || 'Invalid code or username.' };

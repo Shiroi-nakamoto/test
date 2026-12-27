@@ -10,7 +10,8 @@ import {
   Map as MapIcon,
   Check,
   Search,
-  X
+  X,
+  Languages
 } from 'lucide-react'
 import { useAppContext } from '../context/Appcontext'
 import { useAnalyticsFilters } from '@/context/AnalyticsContext'
@@ -18,9 +19,11 @@ import { getAvailableMaps } from '@/lib/analytics/calculations'
 import type { Map } from '@/types/brawlers'
 import { useEffect, useState, useMemo } from 'react'
 import { useAuth } from '@/context/AuthProvider'
+import { useTranslation, type Language } from '@/lib/i18n'
 
 export default function SettingsPage() {
   const { settings, updateSettings, saveSettings } = useAppContext()
+  const { t, language, setLanguage } = useTranslation()
   const { hiddenMaps, toggleMapVisibility } = useAnalyticsFilters()
   const { accessLevel } = useAuth()
   const isUser = accessLevel >= 1
@@ -39,10 +42,10 @@ export default function SettingsPage() {
         const maps = await getAvailableMaps()
         setAllMaps(maps)
         if (maps.length === 0) {
-          setMapError('No maps found or loading blocked by the browser.')
+          setMapError(t('settings.mapLoadError'))
         }
       } catch {
-        setMapError('Error fetching maps.')
+        setMapError(t('settings.mapFetchError'))
       } finally {
         setIsLoadingMaps(false)
       }
@@ -61,16 +64,21 @@ export default function SettingsPage() {
   }, [allMaps, mapSearch])
 
   const regions = [
-    { value: 'all', label: 'All Regions' },
+    { value: 'all', label: t('common.allRegions') },
     { value: 'na', label: 'North America' },
     { value: 'eu', label: 'Europe' },
     { value: 'asia', label: 'Asia' },
   ]
 
   const timeRanges = [
-    { value: 'all', label: 'All Time', description: 'Show all available data' },
-    { value: '30days', label: 'Last 30 Days', description: 'Recent meta trends' },
-    { value: 'custom', label: 'Custom Range', description: 'Choose specific dates' },
+    { value: 'all', label: t('settings.allTime'), description: t('settings.allTimeDesc') },
+    { value: '30days', label: t('settings.last30Days'), description: t('settings.last30DaysDesc') },
+    { value: 'custom', label: t('settings.customRange'), description: t('settings.customRangeDesc') },
+  ]
+
+  const languages: { id: Language; label: string; native: string }[] = [
+    { id: 'en', label: 'English', native: 'EN' },
+    { id: 'ja', label: '日本語', native: 'JP' },
   ]
 
   const colorSchemes = [
@@ -136,7 +144,7 @@ export default function SettingsPage() {
       {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white flex items-center gap-2">
-          <span className="text-primary">Settings</span>
+          <span className="text-primary">{t('settings.title')}</span>
         </h1>
       </div>
 
@@ -150,10 +158,10 @@ export default function SettingsPage() {
                 <MapIcon className="w-4 h-4 text-primary shrink-0" />
                 <div>
                   <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                    Map Visibility
+                    {t('settings.mapVisibility')}
                   </h2>
                   <p className="text-[10px] text-gray-400 font-bold mt-0.5">
-                    {visibleCount} / {allMaps.length} maps visible across dashboards
+                    {t('settings.mapsVisible', { visible: visibleCount, total: allMaps.length })}
                   </p>
                 </div>
               </div>
@@ -165,14 +173,14 @@ export default function SettingsPage() {
                     onClick={handleApplyComp}
                     className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-lg bg-primary text-[var(--color-on-primary)] hover:bg-primary/90 transition-all shadow-md shadow-primary/20"
                   >
-                    Comp
+                    {t('settings.comp')}
                   </button>
                   <button
                     type="button"
                     onClick={() => hiddenMaps.forEach((id) => toggleMapVisibility(id))}
                     className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-lg bg-black/40 border border-white/10 text-gray-300 hover:text-white hover:bg-white/10 transition-all"
                   >
-                    Show All
+                    {t('settings.showAll')}
                   </button>
                   <button
                     type="button"
@@ -185,7 +193,7 @@ export default function SettingsPage() {
                     }}
                     className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-lg bg-black/40 border border-white/10 text-gray-300 hover:text-white hover:bg-white/10 transition-all"
                   >
-                    Hide All
+                    {t('settings.hideAll')}
                   </button>
                 </div>
               )}
@@ -198,7 +206,7 @@ export default function SettingsPage() {
                 type="text"
                 value={mapSearch}
                 onChange={(e) => setMapSearch(e.target.value)}
-                placeholder="Search maps..."
+                placeholder={t('common.searchMaps')}
                 className="w-full pl-9 pr-8 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-primary/60 transition-all"
               />
               {mapSearch && (
@@ -215,7 +223,7 @@ export default function SettingsPage() {
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-80 overflow-y-auto pr-1 custom-scrollbar">
               {isLoadingMaps ? (
                 <div className="col-span-full py-10 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Loading maps...
+                  {t('settings.loadingMaps')}
                 </div>
               ) : mapError ? (
                 <div className="col-span-full py-6 text-center text-red-400 bg-red-500/10 rounded-xl border border-red-500/20 p-4">
@@ -223,7 +231,7 @@ export default function SettingsPage() {
                 </div>
               ) : filteredMaps.length === 0 ? (
                 <div className="col-span-full py-10 text-center text-xs font-bold text-gray-500">
-                  No maps found
+                  {t('settings.noMapsFound')}
                 </div>
               ) : (
                 filteredMaps.map((map) => {
@@ -269,7 +277,7 @@ export default function SettingsPage() {
               <div className="border-b border-white/10 pb-3 flex items-center gap-2.5">
                 <Filter className="w-4 h-4 text-primary shrink-0" />
                 <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                  Default Time Range
+                  {t('settings.defaultTimeRange')}
                 </h2>
               </div>
 
@@ -310,7 +318,7 @@ export default function SettingsPage() {
               <div className="border-b border-white/10 pb-3 flex items-center gap-2.5">
                 <Globe className="w-4 h-4 text-primary shrink-0" />
                 <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                  Default Region
+                  {t('settings.defaultRegion')}
                 </h2>
               </div>
 
@@ -349,14 +357,14 @@ export default function SettingsPage() {
             <div className="border-b border-white/10 pb-3 flex items-center gap-2.5">
               <Palette className="w-4 h-4 text-primary shrink-0" />
               <h2 className="text-xs font-black uppercase tracking-wider text-white">
-                Appearance
+                {t('settings.appearance')}
               </h2>
             </div>
 
             {/* Color Scheme */}
             <div className="space-y-2">
               <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
-                Accent Color
+                {t('settings.accentColor')}
               </span>
               <div className="grid grid-cols-2 gap-2.5">
                 {colorSchemes.map((scheme) => {
@@ -391,6 +399,48 @@ export default function SettingsPage() {
               </div>
             </div>
 
+            {/* Language Selector (below Themes) */}
+            <div className="space-y-2 pt-3 border-t border-white/10">
+              <div className="flex items-center gap-1.5">
+                <Languages className="w-3.5 h-3.5 text-primary shrink-0" />
+                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
+                  {t('settings.language')}
+                </span>
+              </div>
+              <p className="text-[10px] text-gray-500 leading-relaxed">
+                {t('settings.languageDesc')}
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                {languages.map((lang) => {
+                  const isSelected = language === lang.id
+                  return (
+                    <button
+                      key={lang.id}
+                      type="button"
+                      onClick={() => setLanguage(lang.id)}
+                      className={`relative flex items-center justify-between px-3.5 py-3 rounded-xl border text-left transition-all ${
+                        isSelected
+                          ? 'bg-[var(--filter-active-bg)] border-[var(--filter-active-border)] text-white shadow-md shadow-primary/15'
+                          : 'bg-black/40 border-white/10 text-gray-300 hover:border-white/25'
+                      }`}
+                    >
+                      <div>
+                        <div className="text-xs font-black text-white">
+                          {lang.label}
+                        </div>
+                        <div className="text-[10px] font-bold text-gray-400">
+                          {lang.native}
+                        </div>
+                      </div>
+                      {isSelected && (
+                        <Check className="w-4 h-4 text-primary shrink-0" />
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
             {/* Save Button */}
             {isUser && (
               <button
@@ -401,12 +451,12 @@ export default function SettingsPage() {
                 {savedToast ? (
                   <>
                     <Check className="w-4 h-4 stroke-[3]" />
-                    <span>Saved</span>
+                    <span>{t('settings.saved')}</span>
                   </>
                 ) : (
                   <>
                     <Save className="w-4 h-4" />
-                    <span>Save Changes</span>
+                    <span>{t('settings.saveChanges')}</span>
                   </>
                 )}
               </button>

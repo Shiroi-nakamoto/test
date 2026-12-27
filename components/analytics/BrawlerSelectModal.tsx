@@ -4,6 +4,7 @@
 import { useState, useEffect } from "react";
 import { Search, X, Trash2 } from "lucide-react";
 import { SimpleBrawler } from "@/lib/brawlers";
+import { useTranslation } from "@/lib/i18n";
 
 interface BrawlerSelectModalProps {
   isOpen: boolean;
@@ -24,6 +25,7 @@ export default function BrawlerSelectModal({
   currentSelectedId,
   onSelect,
 }: BrawlerSelectModalProps) {
+  const { L } = useTranslation();
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
@@ -56,7 +58,7 @@ export default function BrawlerSelectModal({
               {title}
             </h3>
             <p className="text-xs text-gray-400">
-              Select a brawler for this draft slot
+              {L("Select a brawler for this draft slot", "このスロットに配置するキャラクターを選択")}
             </p>
           </div>
 
@@ -70,7 +72,7 @@ export default function BrawlerSelectModal({
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-xl text-xs font-bold transition-all border border-red-500/30"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                Clear Slot
+                {L("Clear Slot", "スロットをクリア")}
               </button>
             )}
             <button
@@ -88,7 +90,7 @@ export default function BrawlerSelectModal({
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
             <input
               type="text"
-              placeholder="Search brawler name..."
+              placeholder={L("Search brawler name...", "キャラクター名で検索...")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               autoFocus
@@ -138,7 +140,7 @@ export default function BrawlerSelectModal({
 
                 {isDisabled && (
                   <span className="absolute top-1 right-1 px-1 py-0.5 bg-black/80 text-[8px] text-gray-400 font-bold rounded">
-                    USED
+                    {L("USED", "使用済")}
                   </span>
                 )}
               </button>

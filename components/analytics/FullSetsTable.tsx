@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslation } from "@/lib/i18n";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { TeamGameRow } from "@/lib/analytics/teamDeepDive";
 import { getTeamLogoUrl } from "@/lib/teams";
@@ -83,6 +84,7 @@ export default function FullSetsTable({
   variant = "team",
   isZoomed = false,
 }: FullSetsTableProps) {
+  const { L } = useTranslation();
   const GRID_STYLE = isZoomed
     ? ZOOMED_GRID_STYLE
     : variant === "team"
@@ -117,17 +119,17 @@ export default function FullSetsTable({
           className="px-3 pb-2.5 mb-1 border-b border-gray-700/50 text-[10px] font-black text-gray-400 uppercase tracking-wider items-center"
         >
           <span>#</span>
-          <span className="text-center">LOGO</span>
-          <span className="text-left font-bold">NAME TEAM</span>
-          <span className="text-center text-gray-500">BANS T1</span>
-          <span className="text-center">PICKS T1</span>
+          <span className="text-center">{L("LOGO", "ロゴ")}</span>
+          <span className="text-left font-bold">{L("NAME TEAM", "チーム名")}</span>
+          <span className="text-center text-gray-500">{L("BANS T1", "T1 BAN")}</span>
+          <span className="text-center">{L("PICKS T1", "T1 ピック")}</span>
           <span className="text-center text-gray-600">VS</span>
-          <span className="text-center">PICKS T2</span>
-          <span className="text-center text-gray-500">BANS T2</span>
-          <span className="text-right font-bold">NAME TEAM</span>
-          <span className="text-center">LOGO</span>
-          <span className="text-center">RESULT</span>
-          <span className="text-right pr-2">DATE</span>
+          <span className="text-center">{L("PICKS T2", "T2 ピック")}</span>
+          <span className="text-center text-gray-500">{L("BANS T2", "T2 BAN")}</span>
+          <span className="text-right font-bold">{L("NAME TEAM", "チーム名")}</span>
+          <span className="text-center">{L("LOGO", "ロゴ")}</span>
+          <span className="text-center">{L("RESULT", "勝敗")}</span>
+          <span className="text-right pr-2">{L("DATE", "日付")}</span>
         </div>
       ) : (
         <div
@@ -137,24 +139,24 @@ export default function FullSetsTable({
           <span>#</span>
           {variant === "brawler" ? (
             <>
-              <span className="text-center">LOC</span>
-              <span>Loc Picks</span>
-              <span className="text-center">OPP</span>
-              <span>Opp Picks</span>
+              <span className="text-center">{L("LOC", "自")}</span>
+              <span>{L("Loc Picks", "自ピック")}</span>
+              <span className="text-center">{L("OPP", "相手")}</span>
+              <span>{L("Opp Picks", "相手ピック")}</span>
             </>
           ) : (
             <>
-              <span>Bans</span>
+              <span>{L("Bans", "BAN")}</span>
               <span className="opacity-0">|</span>
-              <span>Our Picks</span>
-              <span className="text-center">OPP</span>
-              <span>Opp Picks</span>
+              <span>{L("Our Picks", "自ピック")}</span>
+              <span className="text-center">{L("OPP", "相手")}</span>
+              <span>{L("Opp Picks", "相手ピック")}</span>
               <span className="opacity-0">|</span>
-              <span>Bans</span>
+              <span>{L("Bans", "BAN")}</span>
             </>
           )}
-          <span className="text-center">Result</span>
-          <span className="text-center text-right pr-2">Date</span>
+          <span className="text-center">{L("Result", "勝敗")}</span>
+          <span className="text-center text-right pr-2">{L("Date", "日付")}</span>
         </div>
       )}
 

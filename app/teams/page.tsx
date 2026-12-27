@@ -40,6 +40,7 @@ import TimeRangeControl, {
 import ZoomModal from "@/components/analytics/ZoomModal";
 import { getAllTeams, getTeamsByRegion, Team, REGIONS } from "@/lib/teams";
 import type { Map as MapType, MapStats, MatchupStats } from "@/types/brawlers";
+import { useTranslation } from "@/lib/i18n";
 
 type MapSortBy = "games" | "mode" | "impact";
 
@@ -528,6 +529,7 @@ function GamemodesRankedList({
    PAGE (ESTADO UNIFICADO PARA GENERAL DATA Y MAPS DATA)
    ============================================================ */
 export default function TeamsPage() {
+  const { t } = useTranslation();
   const [viewMode, setViewMode] = useState<"general" | "maps">("general");
   const [secondaryView, setSecondaryView] = useState<"pairs" | "bans">("pairs");
   const [mapSortBy, setMapSortBy] = useState<MapSortBy>("games");
@@ -941,12 +943,12 @@ export default function TeamsPage() {
         <div>
           <h1 className="text-3xl font-bold mb-2">
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">
-              Teams
+              {t("teams.title")}
             </span>{" "}
-            <span className="text-white">Dashboard</span>
+            <span className="text-white">{t("teams.dashboard")}</span>
           </h1>
           <p className="text-gray-400 text-sm">
-            Real-time analytics and performance metrics for team combinations
+            {t("teams.subtitle")}
           </p>
         </div>
 
@@ -962,7 +964,7 @@ export default function TeamsPage() {
                     : "text-gray-500 hover:text-white"
                 }`}
               >
-                PAIRS
+                {t("teams.pairs")}
               </button>
               <button
                 onClick={() => handleSecondaryViewChange("bans")}
@@ -972,7 +974,7 @@ export default function TeamsPage() {
                     : "text-gray-500 hover:text-white"
                 }`}
               >
-                BANS
+                {t("teams.bans")}
               </button>
             </div>
           )}
@@ -987,7 +989,7 @@ export default function TeamsPage() {
                   : "text-gray-500 hover:text-white"
               }`}
             >
-              General Data
+              {t("teams.generalData")}
             </button>
             <button
               onClick={() => setViewMode("maps")}
@@ -997,7 +999,7 @@ export default function TeamsPage() {
                   : "text-gray-500 hover:text-white"
               }`}
             >
-              Maps Data
+              {t("teams.mapsData")}
             </button>
           </div>
         </div>
@@ -1005,7 +1007,7 @@ export default function TeamsPage() {
 
       {isInitializing ? (
         <div className="flex items-center justify-center h-[500px]">
-          <div className="text-gray-400">Loading teams…</div>
+          <div className="text-gray-400">{t("teams.loading")}</div>
         </div>
       ) : (
         <div className="flex flex-col xl:flex-row gap-4 w-full">
@@ -1019,7 +1021,7 @@ export default function TeamsPage() {
               <div className="flex items-center justify-between p-4 border-b border-white/10">
                 {!sidebarCollapsed && (
                   <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                    Filters
+                    {t("common.filters")}
                   </span>
                 )}
                 <button
@@ -1039,7 +1041,7 @@ export default function TeamsPage() {
                   {/* 1. FECHAS + GAME/SET */}
                   <div>
                     <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                      Date Range
+                      {t("teams.dateRange")}
                     </label>
                     <TimeRangeControl value={timeRange} onChange={setTimeRange} />
                     <div className="flex rounded-xl p-1 border border-white/10 shadow-inner mt-2 w-fit bg-black/40">
@@ -1053,7 +1055,7 @@ export default function TeamsPage() {
                               : "text-gray-400 hover:text-white"
                           }`}
                         >
-                          {mode === "game" ? "GAME" : "SET ★"}
+                          {mode === "game" ? t("common.gameMode") : `${t("common.setMode")} ★`}
                         </button>
                       ))}
                     </div>
@@ -1062,7 +1064,7 @@ export default function TeamsPage() {
                   {/* 2. EQUIPO (con selector de región) */}
                   <div>
                     <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                      Team
+                      {t("common.team")}
                     </label>
                     <div className="flex rounded-xl p-1 border border-white/10 shadow-inner mb-2 flex-wrap bg-black/40">
                       {REGIONS.map((r) => (
@@ -1178,8 +1180,8 @@ export default function TeamsPage() {
               <div className="flex flex-col gap-4 w-full">
                 <Panel
                   icon={<Shield className="w-4 h-4 text-primary" />}
-                  title="Most Picked"
-                  subtitle="Brawlers picked by this team"
+                  title={t("teams.mostPicked")}
+                  subtitle={t("teams.mostPickedDesc")}
                   onZoom={() => setZoomPanel("with")}
                   heightFull={true}
                 >
@@ -1198,8 +1200,8 @@ export default function TeamsPage() {
               <div className="flex flex-col gap-4 w-full">
                 <Panel
                   icon={<Swords className="w-4 h-4 text-primary" />}
-                  title="Countered By"
-                  subtitle="Opponent brawlers played against this team"
+                  title={t("teams.counteredBy")}
+                  subtitle={t("teams.counteredByDesc")}
                   onZoom={() => setZoomPanel("against")}
                   heightFull={true}
                 >
@@ -1216,7 +1218,7 @@ export default function TeamsPage() {
                 <div className="bg-[#0c1017]/70 border border-white/10 p-4 rounded-xl flex items-center justify-between shadow-xl">
                   <div>
                     <div className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">
-                      Win Rate on {selectedMap?.name || "All Maps"}
+                      {t("brawlers.winRateOn", { map: selectedMap?.name || t("common.allMaps") })}
                     </div>
                     <div
                       className={`text-2xl font-black mt-1 ${
@@ -1239,8 +1241,8 @@ export default function TeamsPage() {
                 {secondaryView === "pairs" ? (
                   <Panel
                     icon={<Users className="w-4 h-4 text-primary" />}
-                    title="Best Pairs"
-                    subtitle="Most used brawler duos by this team"
+                    title={t("teams.bestPairs")}
+                    subtitle={t("teams.bestPairsDesc")}
                     onZoom={() => setZoomPanel("pairs")}
                     heightFull={true}
                   >
@@ -1256,8 +1258,8 @@ export default function TeamsPage() {
                 ) : (
                   <Panel
                     icon={<Shield className="w-4 h-4 text-red-400" />}
-                    title="Most Banned"
-                    subtitle="Brawlers banned by this team"
+                    title={t("teams.mostBanned")}
+                    subtitle={t("teams.mostBannedDesc")}
                     onZoom={() => setZoomPanel("bans")}
                     heightFull={true}
                   >
@@ -1277,7 +1279,7 @@ export default function TeamsPage() {
                 <div className="bg-[#0c1017]/70 border border-white/10 p-4 rounded-xl flex items-center justify-between shadow-xl">
                   <div>
                     <div className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">
-                      {gameMode === "set" ? "Sets Played" : "Games Played"}
+                      {gameMode === "set" ? t("brawlers.setsPlayed") : t("brawlers.gamesPlayed")}
                     </div>
                     <div className="text-2xl font-black text-white mt-1">
                       {brawlerStats
@@ -1293,8 +1295,8 @@ export default function TeamsPage() {
               <div className="flex flex-col gap-4 w-full">
                 <Panel
                   icon={<Layers className="w-4 h-4 text-primary" />}
-                  title="Full Sets"
-                  subtitle="Every game: our 3 picks, opponent (by tag) and result"
+                  title={t("teams.fullSets")}
+                  subtitle={t("teams.fullSetsDesc")}
                   onZoom={() => setZoomPanel("sets")}
                   heightFull={true}
                 >
@@ -1367,8 +1369,8 @@ export default function TeamsPage() {
 
               <Panel
                 icon={<Gamepad2 className="w-4 h-4 text-primary" />}
-                title="Gamemodes"
-                subtitle={`Mode breakdown (${gamesWord}) — ${selectedTeam?.name || ""}`}
+                title={t("teams.gamemodes")}
+                subtitle={t("teams.modeBreakdown", { unit: gamesWord, team: selectedTeam?.name || "" })}
                 heightFull={true}
               >
                 <GamemodesRankedList

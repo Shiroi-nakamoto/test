@@ -5,8 +5,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthProvider';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from '@/lib/i18n';
 
 export default function AccessPage() {
+    const { t } = useTranslation();
     const [username, setUsername] = useState('');
     const [code, setCode] = useState('');
     const [error, setError] = useState('');
@@ -34,7 +36,7 @@ export default function AccessPage() {
             redirected.current = true;
             router.replace('/');
         } else {
-            setError(result.error || 'Access denied. Check your credentials.');
+            setError(result.error || t('access.denied'));
             setIsSubmitting(false);
         }
     };
@@ -83,7 +85,7 @@ export default function AccessPage() {
                         transition={{ delay: 0.3 }}
                         className="text-gray-400 font-medium"
                     >
-                        Enter your credentials to continue
+                        {t('access.subtitle')}
                     </motion.p>
                 </div>
 
@@ -98,7 +100,7 @@ export default function AccessPage() {
                                 htmlFor="access-username"
                                 className="block text-xs font-bold uppercase tracking-widest text-primary mb-2 ml-1"
                             >
-                                Username
+                                {t('access.username')}
                             </label>
                             <div className="relative group">
                                 <input
@@ -106,7 +108,7 @@ export default function AccessPage() {
                                     type="text"
                                     value={username}
                                     onChange={(e) => setUsername(e.target.value)}
-                                    placeholder="Your username"
+                                    placeholder={t('access.usernamePlaceholder')}
                                     autoComplete="username"
                                     className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-6 text-base font-medium focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all duration-300 group-hover:bg-white/10"
                                     required
@@ -120,7 +122,7 @@ export default function AccessPage() {
                                 htmlFor="access-code"
                                 className="block text-xs font-bold uppercase tracking-widest text-primary mb-2 ml-1"
                             >
-                                Access Code
+                                {t('access.code')}
                             </label>
                             <div className="relative group">
                                 <input
@@ -155,26 +157,25 @@ export default function AccessPage() {
                         <button
                             type="submit"
                             disabled={isSubmitting || !code || !username}
-                            className={`w-full relative overflow-hidden group py-4 rounded-2xl font-bold text-lg transition-all duration-300 ${
-                                isSubmitting || !code || !username
-                                    ? 'bg-gray-800 text-gray-500 cursor-not-allowed'
-                                    : 'bg-white text-black hover:scale-[1.02] active:scale-[0.98]'
-                            }`}
+                            className={`w-full relative overflow-hidden group py-4 rounded-2xl font-bold text-lg transition-all duration-300 ${isSubmitting || !code || !username
+                                ? 'bg-gray-800 text-gray-500 cursor-not-allowed'
+                                : 'bg-white text-black hover:scale-[1.02] active:scale-[0.98]'
+                                }`}
                         >
                             {isSubmitting ? (
                                 <div className="flex items-center justify-center gap-2">
                                     <div className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin" />
-                                    <span>VERIFYING...</span>
+                                    <span>{t('access.verifying')}</span>
                                 </div>
                             ) : (
-                                <span>ACCESS ANALYTICS</span>
+                                <span>{t('access.submit')}</span>
                             )}
                         </button>
                     </form>
                 </div>
 
                 <p className="text-center mt-8 text-gray-600 text-xs font-bold uppercase tracking-widest">
-                    Secure system • L.U.N.E Project
+                    {t('access.footer')}
                 </p>
             </motion.div>
         </div>

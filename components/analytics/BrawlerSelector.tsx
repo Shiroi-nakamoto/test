@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { Search, ChevronDown } from 'lucide-react'
+import { useTranslation } from '@/lib/i18n'
 
 export interface SimpleBrawler {
   id: number;
@@ -17,6 +18,7 @@ export interface BrawlerSelectorProps {
 }
 
 export default function BrawlerSelector({ brawlers, selectedBrawlers, onSelectBrawlers, multiple = false, max = 10 }: BrawlerSelectorProps) {
+  const { t } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const containerRef = useRef<HTMLDivElement>(null)
@@ -88,7 +90,7 @@ export default function BrawlerSelector({ brawlers, selectedBrawlers, onSelectBr
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
               <input
                 type="text"
-                placeholder="Search brawlers..."
+                placeholder={t('common.searchBrawlers')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full pl-9 pr-4 py-2 bg-gray-800/50 border border-gray-700/50 rounded-lg text-white text-xs placeholder-gray-500 focus:outline-none focus:border-primary/50"
@@ -104,7 +106,7 @@ export default function BrawlerSelector({ brawlers, selectedBrawlers, onSelectBr
                   onClick={() => onSelectBrawlers([])}
                   className="text-[10px] text-primary hover:underline font-bold uppercase tracking-wider"
                 >
-                  Reset
+                  {t('common.reset')}
                 </button>
               </div>
             )}
@@ -113,7 +115,7 @@ export default function BrawlerSelector({ brawlers, selectedBrawlers, onSelectBr
           {/* Grid of brawlers */}
           <div className="max-h-72 overflow-y-auto custom-scrollbar">
             {filteredBrawlers.length === 0 ? (
-              <div className="p-4 text-center text-gray-500 text-xs">No brawler found</div>
+              <div className="p-4 text-center text-gray-500 text-xs">{t('common.noResults')}</div>
             ) : (
               <div className="grid grid-cols-4 gap-1.5 p-2">
                 {filteredBrawlers.map(brawler => {

@@ -42,23 +42,32 @@ function computeTeamRegion(players: Player[]): string {
     return best
 }
 
+let cachedTeams: Team[] | null = null
+let cachedTagToTeam: Map<string, string> | null = null
+
 export function getAllTeams(): Team[] {
+    if (cachedTeams) return cachedTeams
+
     const players = getAllPlayers()
     const teamMap = new Map<string, Player[]>()
 
     players.forEach(player => {
-        // Ignore players without a team or with placeholders like "//"
-        if (!player.TEAM || player.TEAM === '//' || player.TEAM === 'n/a' || player.TEAM === '') {
+        // Ignore players without a team or with placeholders like "?", "//", "n/a", "unknown"
+        const rawTeam = (player.TEAM || '').trim()
+        const lower = rawTeam.toLowerCase()
+        if (!rawTeam || rawTeam === '//' || rawTeam === '?' || lower === 'n/a' || lower === 'unknown' || lower === 'ukn') {
             return
         }
 
-        if (!teamMap.has(player.TEAM)) {
-            teamMap.set(player.TEAM, [])
+        if (!teamMap.has(rawTeam)) {
+            teamMap.set(rawTeam, [])
         }
-        teamMap.get(player.TEAM)?.push(player)
+        teamMap.get(rawTeam)?.push(player)
     })
 
     const teams: Team[] = []
+    const tagMap = new Map<string, string>()
+
     teamMap.forEach((players, rawName) => {
         const name = rawName.trim()
         // Only include teams with at least 2 players as requested
@@ -72,6 +81,11 @@ export function getAllTeams(): Team[] {
                 else if (t && !highestTier) highestTier = t;
             }
 
+            for (const p of players) {
+                const cleanTag = (p.TAG || '').toUpperCase().replace('#', '').trim()
+                if (cleanTag) tagMap.set(cleanTag, name)
+            }
+
             teams.push({
                 name,
                 players,
@@ -82,7 +96,9 @@ export function getAllTeams(): Team[] {
         }
     })
 
-    return teams.sort((a, b) => a.name.localeCompare(b.name))
+    cachedTeams = teams.sort((a, b) => a.name.localeCompare(b.name))
+    cachedTagToTeam = tagMap
+    return cachedTeams
 }
 
 export function getTeamsByRegion(teams: Team[], region: string): Team[] {
@@ -91,24 +107,27 @@ export function getTeamsByRegion(teams: Team[], region: string): Team[] {
 }
 
 export function getTeamFromTags(tags: string[], minMatches: number = 1): string | null {
-    const teams = getAllTeams()
-    const cleanedTags = tags.map(t => t.toUpperCase().replace('#', '').trim())
+    if (!cachedTagToTeam) getAllTeams()
+    const tagMap = cachedTagToTeam!
 
-    for (const team of teams) {
-        if (team.name === '?' || team.name.toLowerCase() === 'unknown') continue;
+    const counts = new Map<string, number>()
+    let bestTeam: string | null = null
+    let bestCount = 0
 
-        const teamTags = team.players
-            .map(p => p.TAG.toUpperCase().replace('#', '').trim())
-            .filter(tag => tag !== '')
-
-        // Count how many of the provided tags belong to this team
-        const matchCount = cleanedTags.filter(tag => tag !== '' && teamTags.includes(tag)).length
-        if (matchCount >= minMatches) {
-            return team.name
+    for (const raw of tags) {
+        const tag = (raw || '').toUpperCase().replace('#', '').trim()
+        if (!tag) continue
+        const team = tagMap.get(tag)
+        if (!team) continue
+        const next = (counts.get(team) || 0) + 1
+        counts.set(team, next)
+        if (next > bestCount) {
+            bestCount = next
+            bestTeam = team
         }
     }
 
-    return null
+    return bestCount >= minMatches ? bestTeam : null
 }
 
 export function getTeamLogoUrl(teamName?: string | null): string {

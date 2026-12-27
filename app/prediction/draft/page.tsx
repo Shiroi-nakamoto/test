@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from "react";
+import { useTranslation } from "@/lib/i18n";
 import { createPortal } from "react-dom";
 import {
   Users,
@@ -393,6 +394,7 @@ function getTagBadgeStyle(tag: RecommendationTag): string {
 }
 
 export default function DraftAssistantPage() {
+  const { t, L } = useTranslation();
   const { hiddenMaps } = useAnalyticsFilters();
 
   // Reference Data
@@ -910,7 +912,7 @@ export default function DraftAssistantPage() {
       {/* ============================================================ */}
       <div>
         <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white flex items-center gap-2">
-          <span className="text-primary">Draft</span> Assistant
+          <span className="text-primary">{t("draft.title")}</span> {t("draft.titleSuffix")}
         </h1>
       </div>
 
@@ -929,7 +931,7 @@ export default function DraftAssistantPage() {
               <div className="flex items-center gap-2">
                 <SlidersHorizontal className="w-4 h-4 text-white/70" />
                 <span className="text-xs font-black uppercase tracking-wider text-white">
-                  Filters
+                  {t("common.filters")}
                 </span>
               </div>
               {fearlessMode !== "off" && (
@@ -943,7 +945,7 @@ export default function DraftAssistantPage() {
             <div className="space-y-1.5">
               <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
                 <Flame className="w-3.5 h-3.5 text-primary" />
-                Fearless Draft
+                {t("draft.fearless")}
               </span>
               <div className="flex rounded-xl p-1 border border-white/10 shadow-inner bg-black/40 gap-1">
                 {(
@@ -974,7 +976,7 @@ export default function DraftAssistantPage() {
             {/* Side: First Pick (Dark Blue) vs Last Pick (Red) */}
             <div className="space-y-1.5">
               <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
-                Your Side
+                {L("Your Side", "先攻 / 後攻")}
               </span>
               <div className="flex rounded-xl p-1 border border-white/10 shadow-inner bg-black/40 gap-1">
                 <button
@@ -986,7 +988,7 @@ export default function DraftAssistantPage() {
                       : "text-gray-400 hover:text-blue-300"
                   }`}
                 >
-                  FP (1st)
+                  {L("FP (1st)", "先攻 (FP)")}
                 </button>
                 <button
                   type="button"
@@ -997,7 +999,7 @@ export default function DraftAssistantPage() {
                       : "text-gray-400 hover:text-red-300"
                   }`}
                 >
-                  LP (6th)
+                  {L("LP (6th)", "後攻 (LP)")}
                 </button>
               </div>
             </div>
@@ -1005,13 +1007,13 @@ export default function DraftAssistantPage() {
             {/* Phase: Bans vs Picks */}
             <div className="space-y-1.5">
               <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
-                Draft Phase
+                {L("Draft Phase", "ドラフトフェーズ")}
               </span>
               <div className="flex rounded-xl p-1 border border-white/10 shadow-inner bg-black/40 gap-1">
                 {(
                   [
-                    { id: "bans", label: "Bans" },
-                    { id: "picks", label: "Picks" },
+                    { id: "bans", label: L("Bans", "BAN") },
+                    { id: "picks", label: L("Picks", "ピック") },
                   ] as const
                 ).map((opt) => (
                   <button
@@ -1037,7 +1039,7 @@ export default function DraftAssistantPage() {
           {/* 2. TIME RANGE (COMPACTO EN UNA SOLA FILA CON CUSTOM AL LADO) */}
           <div className="space-y-1.5">
             <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
-              Time Range
+              {L("Time Range", "集計期間")}
             </span>
             <div className="flex items-center gap-1.5">
               <div className="flex rounded-xl p-1 border border-white/10 shadow-inner bg-black/40 items-center gap-1 shrink-0">
@@ -1112,7 +1114,7 @@ export default function DraftAssistantPage() {
           {/* 3. REGION DATA */}
           <div className="space-y-1.5">
             <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
-              Region Data
+              {L("Region Data", "リージョンデータ")}
             </span>
             <div className="flex rounded-xl p-1 border border-white/10 shadow-inner bg-black/40 flex-wrap gap-1">
               {REGIONS.map((r) => (
@@ -1138,7 +1140,7 @@ export default function DraftAssistantPage() {
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1 truncate">
                   <Users className="w-3 h-3 text-primary shrink-0" />
-                  <span className="truncate">Team Local</span>
+                  <span className="truncate">{L("Team Local", "自チーム")}</span>
                 </span>
                 {localTeam && (
                   <button
@@ -1146,7 +1148,7 @@ export default function DraftAssistantPage() {
                     onClick={() => setLocalTeam(null)}
                     className="text-[10px] text-primary hover:underline font-bold shrink-0"
                   >
-                    Clear
+                    {t("common.clear")}
                   </button>
                 )}
               </div>
@@ -1162,7 +1164,7 @@ export default function DraftAssistantPage() {
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1 truncate">
                   <Users className="w-3 h-3 text-red-400 shrink-0" />
-                  <span className="truncate">Team Opponent</span>
+                  <span className="truncate">{L("Team Opponent", "相手チーム")}</span>
                 </span>
                 {opponentTeam && (
                   <button
@@ -1170,7 +1172,7 @@ export default function DraftAssistantPage() {
                     onClick={() => setOpponentTeam(null)}
                     className="text-[10px] text-red-400 hover:underline font-bold shrink-0"
                   >
-                    Clear
+                    {t("common.clear")}
                   </button>
                 )}
               </div>
@@ -1187,7 +1189,7 @@ export default function DraftAssistantPage() {
           <div className="space-y-1.5">
             <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-green-400" />
-              Match Map
+              {L("Match Map", "試合マップ")}
             </span>
             <CompactMapPicker
               maps={availableCompMaps}
@@ -1202,18 +1204,18 @@ export default function DraftAssistantPage() {
               type="button"
               onClick={handleResetMapDraft}
               className="h-9 px-3 rounded-xl bg-black/50 hover:bg-white/10 border border-white/10 text-[11px] font-black uppercase tracking-wider text-gray-300 hover:text-white transition-all flex items-center justify-center gap-1.5"
-              title="Reset map bans & picks while keeping Global Bans"
+              title={L("Reset map bans & picks while keeping Global Bans", "グローバルBANを残したままこのマップのドラフトをリセット")}
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              Reset Map
+              {L("Reset Map", "マップリセット")}
             </button>
             <button
               type="button"
               onClick={handleClearEverything}
               className="h-9 px-3 rounded-xl bg-primary hover:bg-primary/90 text-[var(--color-on-primary)] text-[11px] font-black uppercase tracking-wider transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-1.5"
-              title="Reset everything including Global Bans and Fearless series"
+              title={L("Reset everything including Global Bans and Fearless series", "グローバルBANやフィアレス履歴を含めすべてリセット")}
             >
-              Clear All
+              {L("Clear All", "すべてクリア")}
             </button>
           </div>
           </div>
@@ -1225,7 +1227,7 @@ export default function DraftAssistantPage() {
                 <div className="flex items-center gap-2">
                   <Layers className="w-3.5 h-3.5 text-primary" />
                   <span className="text-[11px] font-black uppercase tracking-wider text-white">
-                    Maps
+                    {t("common.maps")}
                   </span>
                   <span className="text-[10px] font-black text-gray-500 tabular-nums">
                     {seriesSets.length}/5
@@ -1236,10 +1238,10 @@ export default function DraftAssistantPage() {
                     type="button"
                     onClick={handleAddPlannedMap}
                     className="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[9.5px] font-black uppercase tracking-wider text-gray-300 hover:text-white transition-all flex items-center gap-1"
-                    title="Add another map slot (up to 5)"
+                    title={L("Add another map slot (up to 5)", "マップスロットを追加（最大5）")}
                   >
                     <Plus className="w-3 h-3 text-primary" />
-                    Add Map
+                    {L("Add Map", "マップ追加")}
                   </button>
                 )}
               </div>
@@ -1410,7 +1412,7 @@ export default function DraftAssistantPage() {
               <div className="flex items-center gap-1.5">
                 <CustomBanIcon className="w-3.5 h-3.5 text-white/60" />
                 <span className="text-[10px] font-black uppercase tracking-widest text-gray-300">
-                  Global Bans
+                  {L("Global Bans", "グローバルBAN")}
                 </span>
               </div>
               <div className="grid grid-cols-4 gap-2 w-full max-w-[340px]">
@@ -1477,7 +1479,7 @@ export default function DraftAssistantPage() {
                   <div className="flex items-center gap-1.5">
                     <Flame className="w-3.5 h-3.5 text-primary" />
                     <span className="text-[9.5px] font-black uppercase tracking-widest text-gray-400">
-                      Fearless Burned ({fearlessMode.toUpperCase()})
+                      {L(`Fearless Burned (${fearlessMode.toUpperCase()})`, `フィアレス使用済み (${fearlessMode.toUpperCase()})`)}
                     </span>
                   </div>
 
@@ -1886,7 +1888,7 @@ export default function DraftAssistantPage() {
                     {localName} {analysis.winProbability.localWinPct}%
                   </span>
                   <span className="text-[9px] font-black uppercase tracking-widest text-gray-400">
-                    MATCHUP %
+                    {L("MATCHUP %", "予想勝率")}
                   </span>
                   <span className="text-red-400">
                     {analysis.winProbability.enemyWinPct}% {enemyName}
@@ -1917,11 +1919,11 @@ export default function DraftAssistantPage() {
                 <h2 className="text-sm font-black uppercase tracking-wider text-white">
                   {phase === "bans"
                     ? viewMode === "local"
-                      ? `Best Map Bans for ${localName}`
-                      : `Predicted Bans by ${enemyName}`
+                      ? L(`Best Map Bans for ${localName}`, `${localName} のおすすめBAN`)
+                      : L(`Predicted Bans by ${enemyName}`, `${enemyName} のBAN予測`)
                     : viewMode === "local"
-                    ? `Best Picks for ${localName}`
-                    : `Predicted Next Pick by ${enemyName}`}
+                    ? L(`Best Picks for ${localName}`, `${localName} のおすすめピック`)
+                    : L(`Predicted Next Pick by ${enemyName}`, `${enemyName} の次ピック予測`)}
                 </h2>
                 {isCalculating && (
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-primary ml-1" />
@@ -1939,7 +1941,7 @@ export default function DraftAssistantPage() {
                       : "text-gray-400 hover:text-white"
                   }`}
                 >
-                  Assistant ({localName})
+                  {L(`Assistant (${localName})`, `推奨 (${localName})`)}
                 </button>
                 <button
                   type="button"
@@ -1950,7 +1952,7 @@ export default function DraftAssistantPage() {
                       : "text-gray-400 hover:text-white"
                   }`}
                 >
-                  Predictor ({enemyName})
+                  {L(`Predictor (${enemyName})`, `相手予測 (${enemyName})`)}
                 </button>
               </div>
             </div>
@@ -2140,7 +2142,7 @@ export default function DraftAssistantPage() {
                               }
                             >
                               <Plus className="w-3 h-3" />
-                              <span>{phase === "bans" ? "Ban" : "Pick"}</span>
+                              <span>{phase === "bans" ? "BAN" : L("Pick", "ピック")}</span>
                             </button>
                           </div>
                         );
@@ -2153,13 +2155,13 @@ export default function DraftAssistantPage() {
               <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl p-12 text-center space-y-2">
                 <Loader2 className="w-7 h-7 mx-auto animate-spin text-primary" />
                 <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">
-                  Calculating...
+                  {L("Calculating...", "計算中...")}
                 </p>
               </div>
             ) : (
               <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl p-12 text-center">
                 <p className="text-xs font-bold text-gray-400">
-                  No data for current filters
+                  {L("No data for current filters", "現在の条件に該当するデータがありません")}
                 </p>
               </div>
             )}

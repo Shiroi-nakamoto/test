@@ -16,6 +16,7 @@ import {
     Hand
 } from 'lucide-react'
 import { DrawingTool, DrawingStyle } from '@/types/strategy'
+import { useTranslation } from '@/lib/i18n'
 
 interface DrawingToolbarProps {
     selectedTool: DrawingTool
@@ -69,15 +70,26 @@ export default function DrawingToolbar({
     canUndo,
     canRedo
 }: DrawingToolbarProps) {
+    const { L } = useTranslation()
+    const localizedTools = [
+        { id: DrawingTool.SELECT, icon: MousePointer2, label: L('Select (V)', '選択 (V)') },
+        { id: DrawingTool.HAND, icon: Hand, label: L('Pan (H)', '移動 (H)') },
+        { id: DrawingTool.PEN, icon: Pen, label: L('Pen (P)', 'ペン (P)') },
+        { id: DrawingTool.ERASER, icon: Eraser, label: L('Eraser', '消しゴム') },
+        { id: DrawingTool.RECTANGLE, icon: Square, label: L('Rectangle', '四角形') },
+        { id: DrawingTool.CIRCLE, icon: Circle, label: L('Circle', '円') },
+        { id: DrawingTool.LINE, icon: Minus, label: L('Line', '直線') },
+        { id: DrawingTool.ARROW, icon: ArrowUp, label: L('Arrow', '矢印') },
+    ]
     return (
         <div className="flex flex-col gap-3">
             {/* Tools */}
             <div className="bg-black/40 border border-white/10 rounded-xl p-2.5">
                 <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                    Tools
+                    {L('Tools', 'ツール')}
                 </label>
                 <div className="grid grid-cols-4 gap-1.5">
-                    {tools.map(tool => {
+                    {localizedTools.map(tool => {
                         const Icon = tool.icon
                         const isActive = selectedTool === tool.id
                         return (
@@ -102,7 +114,7 @@ export default function DrawingToolbar({
             {/* Color Picker */}
             <div className="bg-black/40 border border-white/10 rounded-xl p-2.5">
                 <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                    Color
+                    {L('Color', 'カラー')}
                 </label>
                 <div className="grid grid-cols-5 gap-1.5 mb-2">
                     {colorPresets.map(color => (
@@ -136,7 +148,7 @@ export default function DrawingToolbar({
             {/* Stroke Width */}
             <div className="bg-black/40 border border-white/10 rounded-xl p-2.5">
                 <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                    Stroke Width
+                    {L('Stroke Width', '線の太さ')}
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
                     {strokeWidths.map(width => (
@@ -166,7 +178,7 @@ export default function DrawingToolbar({
             {/* Actions */}
             <div className="bg-black/40 border border-white/10 rounded-xl p-2.5">
                 <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                    Actions
+                    {L('Actions', '操作')}
                 </label>
                 <div className="flex flex-col gap-1.5">
                     <div className="grid grid-cols-2 gap-1.5">
@@ -179,10 +191,10 @@ export default function DrawingToolbar({
                                     ? 'bg-black/40 text-white hover:bg-white/10 border-white/10'
                                     : 'bg-black/20 text-gray-600 border-white/5 cursor-not-allowed'
                             }`}
-                            title="Undo"
+                            title={L('Undo', '元に戻す')}
                         >
                             <Undo2 className="w-3.5 h-3.5" />
-                            <span>Undo</span>
+                            <span>{L('Undo', '戻す')}</span>
                         </button>
                         <button
                             type="button"
@@ -193,10 +205,10 @@ export default function DrawingToolbar({
                                     ? 'bg-black/40 text-white hover:bg-white/10 border-white/10'
                                     : 'bg-black/20 text-gray-600 border-white/5 cursor-not-allowed'
                             }`}
-                            title="Redo"
+                            title={L('Redo', 'やり直す')}
                         >
                             <Redo2 className="w-3.5 h-3.5" />
-                            <span>Redo</span>
+                            <span>{L('Redo', '進む')}</span>
                         </button>
                     </div>
 
@@ -205,19 +217,19 @@ export default function DrawingToolbar({
                             type="button"
                             onClick={onSave}
                             className="h-8 rounded-lg transition-all flex items-center justify-center gap-1.5 bg-primary hover:bg-primary/90 text-[var(--color-on-primary)] text-[10px] font-black uppercase shadow-md shadow-primary/20"
-                            title="Save Plan"
+                            title={L('Save Plan', 'プランを保存')}
                         >
                             <Save className="w-3.5 h-3.5" />
-                            <span>Save</span>
+                            <span>{L('Save', '保存')}</span>
                         </button>
                         <button
                             type="button"
                             onClick={onLoad}
                             className="h-8 rounded-lg transition-all flex items-center justify-center gap-1.5 bg-black/40 text-gray-300 hover:text-white hover:bg-white/10 border border-white/10 text-[10px] font-black uppercase"
-                            title="Load Plan"
+                            title={L('Load Plan', 'プランを読み込む')}
                         >
                             <FolderOpen className="w-3.5 h-3.5" />
-                            <span>Load</span>
+                            <span>{L('Load', '読込')}</span>
                         </button>
                     </div>
 
@@ -225,10 +237,10 @@ export default function DrawingToolbar({
                         type="button"
                         onClick={onClear}
                         className="h-8 rounded-lg transition-all flex items-center justify-center gap-1.5 bg-red-500/15 text-red-400 hover:bg-red-500/25 border border-red-500/30 text-[10px] font-black uppercase"
-                        title="Clear Canvas"
+                        title={L('Clear Canvas', 'ボードをクリア')}
                     >
                         <Trash2 className="w-3.5 h-3.5" />
-                        <span>Clear All</span>
+                        <span>{L('Clear All', 'すべてクリア')}</span>
                     </button>
                 </div>
             </div>

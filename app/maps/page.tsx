@@ -10,6 +10,7 @@ import MapSelector from "@/components/analytics/MapSelector";
 import ZoomModal from "@/components/analytics/ZoomModal";
 import BrawlerSelector, { SimpleBrawler } from "@/components/analytics/BrawlerSelector";
 import { getAllBrawlers } from "@/lib/brawlers";
+import { useTranslation } from "@/lib/i18n";
 
 const REGIONS = ["ALL", "EMEA", "NA", "SA", "APAC"];
 const TIME_OPTIONS = [
@@ -63,6 +64,7 @@ function Panel({
 }
 
 export default function MapsPage() {
+  const { t } = useTranslation();
   const [maps, setMaps] = useState<MapType[]>([]);
   const [allBrawlers, setAllBrawlers] = useState<SimpleBrawler[]>([]);
   const [selectedMap, setSelectedMap] = useState<MapType | null>(null);
@@ -227,7 +229,7 @@ export default function MapsPage() {
         {/* Filtros */}
         <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl flex flex-col w-full p-4 gap-4 h-full shadow-xl">
           <div className="text-center font-black text-white uppercase tracking-widest text-lg border-b border-white/10 pb-2">
-            FILTERS
+            {t("common.filters")}
           </div>
 
           <div className="flex rounded-xl p-1 border border-white/10 shadow-inner bg-black/40">
@@ -239,13 +241,13 @@ export default function MapsPage() {
                   gameMode === mode ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]" : "text-gray-500 hover:text-white"
                 }`}
               >
-                {mode === "game" ? "GAME" : "SET ★"}
+                {mode === "game" ? t("common.gameMode") : `${t("common.setMode")} ★`}
               </button>
             ))}
           </div>
 
           <div className="text-center font-black text-gray-400 uppercase tracking-widest text-[10px] border-b border-white/10 pb-2 pt-2">
-            SELECT MAP
+            {t("common.selectMap")}
           </div>
           <MapSelector
             maps={maps}
@@ -270,7 +272,7 @@ export default function MapsPage() {
           </div>
 
           <div className="text-center font-black text-red-500/80 uppercase tracking-widest text-[10px] border-b border-white/10 pb-2 pt-2">
-            EXCLUDE BRAWLERS
+            {t("maps.excludeBrawlers")}
           </div>
           <BrawlerSelector
             brawlers={allBrawlers}
@@ -282,7 +284,7 @@ export default function MapsPage() {
 
           <div className="flex items-center justify-between mt-2 pt-4 border-t border-white/10">
             <span className="text-[10px] text-gray-400 uppercase font-black tracking-widest">
-              Total {gameMode === "set" ? "Sets" : "Games"}
+              {gameMode === "set" ? t("maps.totalSets") : t("maps.totalGames")}
             </span>
             <span className="text-lg font-black text-primary">
               {totalMatches.toLocaleString()}
@@ -301,11 +303,11 @@ export default function MapsPage() {
             </div>
             <div>
               <h2 className="text-2xl font-black text-white tracking-tighter uppercase leading-tight">
-                {selectedMap?.name || "Global Meta"}
+                {selectedMap?.name || t("maps.globalMeta")}
               </h2>
               <div className="text-[10px] text-gray-400 mt-0.5 flex items-center justify-center xl:justify-start gap-2">
                  <span className="flex items-center gap-1 uppercase tracking-tight font-black text-primary/80">
-                    {totalMatches.toLocaleString()} MATCHES ANALYZED
+                    {t("maps.matchesAnalyzed", { count: totalMatches.toLocaleString() })}
                  </span>
               </div>
             </div>
@@ -380,8 +382,11 @@ export default function MapsPage() {
           <div className="flex flex-col gap-4 w-full h-full min-w-0">
             <Panel
               icon={<Shield className="w-4 h-4 text-primary" />}
-              title={`Most Picked at ${selectedMap?.name || "All Maps"} in ${regionFilter}`}
-              subtitle={`Top played brawlers (Page ${currentPage} of ${totalPages})`}
+              title={t("maps.mostPickedAt", {
+                map: selectedMap?.name || t("common.allMaps"),
+                region: regionFilter === "ALL" ? t("common.allRegions") : regionFilter,
+              })}
+              subtitle={t("maps.topPlayedPage", { page: currentPage, total: totalPages })}
               onZoom={() => setZoomPanel("mostPicked")}
             >
               <div className="flex-1 flex flex-col justify-between">
@@ -441,8 +446,8 @@ export default function MapsPage() {
           <div className="flex flex-col gap-4 w-full h-full min-w-0">
             <Panel
               icon={<Ban className="w-4 h-4 text-red-400" />}
-              title="Most Banned"
-              subtitle={`Top bans on ${selectedMap?.name || "Map"}`}
+              title={t("maps.mostBanned")}
+              subtitle={t("maps.topBansOn", { map: selectedMap?.name || t("common.map") })}
               onZoom={() => setZoomPanel("mostBanned")}
             >
               <RankedStatsTable
@@ -450,7 +455,7 @@ export default function MapsPage() {
                 isLoading={isLoadingStats}
                 isBans={true}
                 itemsPerPage={15}
-                emptyLabel="No bans recorded"
+                emptyLabel={t("maps.noBansRecorded")}
               />
             </Panel>
           </div>
@@ -459,8 +464,8 @@ export default function MapsPage() {
           <div className="flex flex-col gap-4 w-full h-full min-w-0">
             <Panel
               icon={<Users className="w-4 h-4 text-primary" />}
-              title="Best Pairs"
-              subtitle="Most successful brawler duos"
+              title={t("maps.bestPairs")}
+              subtitle={t("maps.bestPairsDesc")}
               onZoom={() => setZoomPanel("bestPairs")}
             >
               <RankedStatsTable
@@ -469,7 +474,7 @@ export default function MapsPage() {
                 isPairs={true}
                 gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
                 itemsPerPage={15}
-                emptyLabel="No pairs recorded"
+                emptyLabel={t("maps.noPairsRecorded")}
               />
             </Panel>
           </div>
@@ -480,7 +485,7 @@ export default function MapsPage() {
       <ZoomModal
         isOpen={zoomPanel === "mostPicked"}
         onClose={() => setZoomPanel(null)}
-        title="Most Picked Brawlers"
+        title={t("maps.mostPickedBrawlers")}
       >
         <RankedStatsTable
           data={mapStatsAsMatchup}
@@ -492,7 +497,7 @@ export default function MapsPage() {
       <ZoomModal
         isOpen={zoomPanel === "mostBanned"}
         onClose={() => setZoomPanel(null)}
-        title={`Most Banned on ${selectedMap?.name || "Map"}`}
+        title={t("maps.mostBannedOn", { map: selectedMap?.name || t("common.map") })}
       >
         <RankedStatsTable
           data={bansAsMatchup}
@@ -503,7 +508,7 @@ export default function MapsPage() {
       <ZoomModal
         isOpen={zoomPanel === "bestPairs"}
         onClose={() => setZoomPanel(null)}
-        title="Best Pairs"
+        title={t("maps.bestPairs")}
       >
         <RankedStatsTable
           data={pairsAsMatchup}

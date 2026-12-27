@@ -38,6 +38,7 @@ import ZoomModal from "@/components/analytics/ZoomModal";
 import BrawlerSelector from "@/components/analytics/BrawlerSelector";
 import { getAllBrawlers, SimpleBrawler } from "@/lib/brawlers";
 import type { Map as MapType } from "@/types/brawlers";
+import { useTranslation } from "@/lib/i18n";
 
 const REGIONS = ["ALL", "EMEA", "NA", "SA", "APAC"];
 
@@ -62,6 +63,7 @@ function daysFromRange(range: TimeRangeValue): number | undefined {
 }
 
 export default function BrawlersDashboard() {
+  const { t } = useTranslation();
   const [brawlers, setBrawlers] = useState<SimpleBrawler[]>([]);
   const [regionFilter, setRegionFilter] = useState<string>("ALL");
   const [selectedBrawler, setSelectedBrawler] = useState<SimpleBrawler | null>(null);
@@ -255,7 +257,7 @@ export default function BrawlersDashboard() {
   if (isInitializing) {
     return (
       <div className="flex items-center justify-center h-[500px]">
-        <div className="text-gray-400">Loading Brawlers...</div>
+        <div className="text-gray-400">{t("brawlers.loading")}</div>
       </div>
     );
   }
@@ -266,10 +268,10 @@ export default function BrawlersDashboard() {
       <div className="mt-0 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white flex items-center gap-2">
-            <span className="text-primary">Brawler</span> Data
+            <span className="text-primary">{t("brawlers.title")}</span> {t("brawlers.titleSuffix")}
           </h1>
           <p className="text-xs text-gray-400 mt-0.5">
-            Deep dive analytics for individual brawlers
+            {t("brawlers.subtitle")}
           </p>
         </div>
       </div>
@@ -285,7 +287,7 @@ export default function BrawlersDashboard() {
             <div className="flex items-center justify-between p-4 border-b border-white/10">
               {!sidebarCollapsed && (
                 <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                  Filters
+                  {t("common.filters")}
                 </span>
               )}
               <button
@@ -305,7 +307,7 @@ export default function BrawlersDashboard() {
                 {/* DATE & MODE — combined */}
                 <div>
                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                    Date Range &amp; Mode
+                    {t("brawlers.dateRangeMode")}
                   </label>
                   <TimeRangeControl value={timeRange} onChange={setTimeRange} />
                   <div className="flex rounded-xl p-1 border border-white/10 shadow-inner mt-2 w-fit bg-black/40">
@@ -319,7 +321,7 @@ export default function BrawlersDashboard() {
                             : "text-gray-400 hover:text-white"
                         }`}
                       >
-                        {mode === "game" ? "GAME" : "SET ★"}
+                        {mode === "game" ? t("common.gameMode") : `${t("common.setMode")} ★`}
                       </button>
                     ))}
                   </div>
@@ -328,7 +330,7 @@ export default function BrawlersDashboard() {
                 {/* MAP SELECTOR + PREVIEW */}
                 <div>
                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                    Select A Map
+                    {t("brawlers.selectMap")}
                   </label>
                   <MapSelector
                     maps={maps}
@@ -357,14 +359,14 @@ export default function BrawlersDashboard() {
                     <button
                       className="absolute top-3 right-3 z-30 p-2 backdrop-blur-md border border-white/20 rounded-xl text-white opacity-0 group-hover:opacity-100 transition-all hover:border-primary shadow-xl"
                       onClick={() => setIsMapMaximized(true)}
-                      title="Expand map"
+                      title={t("brawlers.expandMap")}
                     >
                       <Maximize2 className="w-4 h-4" />
                     </button>
                     <div className="absolute bottom-3 left-3 right-3 backdrop-blur-md border border-white/10 p-3 rounded-xl bg-black/40 flex items-center justify-between">
                       <div>
                         <div className="text-[9px] text-primary font-black uppercase tracking-widest">
-                          {selectedMap ? selectedMap.mode : "All Modes"}
+                          {selectedMap ? selectedMap.mode : t("common.allModes")}
                         </div>
                       </div>
                     </div>
@@ -374,7 +376,7 @@ export default function BrawlersDashboard() {
                 {/* REGION */}
                 <div>
                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                    Select Region
+                    {t("brawlers.selectRegion")}
                   </label>
                   <div className="flex rounded-xl p-1 border border-white/10 shadow-inner flex-nowrap justify-between gap-0.5 bg-black/40">
                     {REGIONS.map((r) => (
@@ -396,7 +398,7 @@ export default function BrawlersDashboard() {
                 {/* BRAWLER SELECTOR */}
                 <div>
                   <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                    Select Brawler
+                    {t("brawlers.selectBrawler")}
                   </label>
                   <BrawlerSelector
                     brawlers={brawlers}
@@ -424,7 +426,7 @@ export default function BrawlersDashboard() {
             <div className="w-full flex flex-col">
               <Panel
                 icon={<Shield className="w-4 h-4 text-primary" />}
-                title={`BEST WITH ${selectedBrawler?.name?.toUpperCase() || '...'}`}
+                title={t("brawlers.bestWith", { name: selectedBrawler?.name?.toUpperCase() || "..." })}
                 subtitle=""
                 headerRight={
                   <SortButtons value={withSort} onChange={setWithSort} />
@@ -446,7 +448,7 @@ export default function BrawlersDashboard() {
             <div className="w-full flex flex-col">
               <Panel
                 icon={<Swords className="w-4 h-4 text-primary" />}
-                title={`BEST AGAINST ${selectedBrawler?.name?.toUpperCase() || '...'}`}
+                title={t("brawlers.bestAgainst", { name: selectedBrawler?.name?.toUpperCase() || "..." })}
                 subtitle=""
                 headerRight={
                   <SortButtons value={againstSort} onChange={setAgainstSort} />
@@ -468,7 +470,7 @@ export default function BrawlersDashboard() {
             <div className="w-full flex flex-col">
               <Panel
                 icon={<Users className="w-4 h-4 text-primary" />}
-                title={`BEST BANS WITH ${selectedBrawler?.name?.toUpperCase() || '...'}`}
+                title={t("brawlers.bestBansWith", { name: selectedBrawler?.name?.toUpperCase() || "..." })}
                 subtitle=""
                 headerRight={
                   <SortButtons value={bansSort} onChange={setBansSort} />
@@ -489,7 +491,7 @@ export default function BrawlersDashboard() {
             <div className="w-full flex flex-col">
               <Panel
                 icon={<Layers className="w-4 h-4 text-primary" />}
-                title="FULL GAMES"
+                title={t("brawlers.fullGames")}
                 subtitle=""
                 onZoom={() => setZoomPanel("sets")}
                 heightFull={true}
@@ -506,7 +508,7 @@ export default function BrawlersDashboard() {
             <div className="w-full sm:w-[350px] rounded-xl border border-white/10 bg-[#0c1017]/70 backdrop-blur-xl p-4 flex items-center justify-between shadow-xl">
               <div>
                 <div className="text-[10px] text-primary font-black uppercase tracking-widest mb-1 opacity-80">
-                  Win Rate on {selectedMap ? selectedMap.name : "All Maps"}
+                  {t("brawlers.winRateOn", { map: selectedMap ? selectedMap.name : t("common.allMaps") })}
                 </div>
                 <div className="text-3xl font-black text-yellow-400 drop-shadow-md">
                   {brawlerStats ? `${brawlerStats.overall.winRate.toFixed(1)}%` : "—"}
@@ -518,7 +520,7 @@ export default function BrawlersDashboard() {
             <div className="w-full sm:w-[350px] rounded-xl border border-white/10 bg-[#0c1017]/70 backdrop-blur-xl p-4 flex items-center justify-between shadow-xl">
               <div>
                 <div className="text-[10px] text-primary font-black uppercase tracking-widest mb-1 opacity-80">
-                  Games Played
+                  {t("brawlers.gamesPlayed")}
                 </div>
                 <div className="text-3xl font-black text-white drop-shadow-md">
                   {brawlerStats ? brawlerStats.overall.totalGames.toLocaleString() : "—"}

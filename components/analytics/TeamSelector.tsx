@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Search, ChevronDown, Users, Shield } from 'lucide-react'
 import { Team } from '@/lib/teams'
+import { useTranslation } from '@/lib/i18n'
 
 export interface TeamSelectorProps {
     teams: Team[];
@@ -61,6 +62,7 @@ function TeamLogo({ src, alt, className = "" }: { src?: string; alt: string; cla
 }
 
 export default function TeamSelector({ teams, selectedTeam, onSelectTeam, variant = 'default' }: TeamSelectorProps) {
+    const { t } = useTranslation()
     const [isOpen, setIsOpen] = useState(false)
     const [searchTerm, setSearchTerm] = useState('')
     const buttonRef = useRef<HTMLButtonElement | null>(null)
@@ -137,9 +139,11 @@ export default function TeamSelector({ teams, selectedTeam, onSelectTeam, varian
         }
     }, [isOpen])
 
-    const filteredTeams = teams.filter(team =>
-        team.name.toLowerCase().includes(searchTerm.toLowerCase())
-    )
+    const filteredTeams = teams.filter(team => {
+        const clean = team.name.trim().toLowerCase()
+        if (!clean || clean === '?' || clean === 'unknown' || clean === 'ukn') return false
+        return clean.includes(searchTerm.toLowerCase())
+    })
 
     return (
         <div className="relative">
@@ -168,7 +172,7 @@ export default function TeamSelector({ teams, selectedTeam, onSelectTeam, varian
                                 </span>
                                 {!isCompact && (
                                     <div className="text-xs text-gray-400">
-                                        {selectedTeam.players.length} Players
+                                        {selectedTeam.players.length} {t('common.players')}
                                     </div>
                                 )}
                             </div>
@@ -176,7 +180,7 @@ export default function TeamSelector({ teams, selectedTeam, onSelectTeam, varian
                     ) : (
                         <div className="flex items-center space-x-2 text-gray-400 text-xs">
                             <Users className="w-4 h-4" />
-                            <span>Select a Team</span>
+                            <span>{t('common.selectTeam')}</span>
                         </div>
                     )}
                 </div>
@@ -201,7 +205,7 @@ export default function TeamSelector({ teams, selectedTeam, onSelectTeam, varian
                                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
                                 <input
                                     type="text"
-                                    placeholder="Search a team..."
+                                    placeholder={t('common.searchTeams')}
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                     className="w-full pl-9 pr-3 py-1.5 bg-black/60 border border-gray-700 rounded-lg text-white text-xs placeholder-gray-500 focus:outline-none focus:border-primary/50"
@@ -213,7 +217,7 @@ export default function TeamSelector({ teams, selectedTeam, onSelectTeam, varian
                         {/* Teams Grid List */}
                         <div className="max-h-80 overflow-y-auto custom-scrollbar bg-[#0d1117]">
                             {filteredTeams.length === 0 ? (
-                                <div className="p-4 text-center text-xs text-gray-500">No team found</div>
+                                <div className="p-4 text-center text-xs text-gray-500">{t('common.noResults')}</div>
                             ) : (
                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-2">
                                     {filteredTeams.map((team) => (
@@ -250,7 +254,7 @@ export default function TeamSelector({ teams, selectedTeam, onSelectTeam, varian
 
                         {/* Footer with counter */}
                         <div className="p-2 border-t border-gray-800 text-[10px] text-gray-400 text-center bg-gray-900/80">
-                            {filteredTeams.length} / {teams.length} teams
+                            {filteredTeams.length} / {teams.length} {t('common.teams')}
                         </div>
                     </div>
                 </div>,

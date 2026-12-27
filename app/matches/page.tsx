@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useTranslation } from "@/lib/i18n";
 import {
   Download,
   Filter,
@@ -41,6 +42,7 @@ function daysFromRange(range: TimeRangeValue): number | undefined {
 }
 
 export default function MatchesPage() {
+  const { t, L } = useTranslation();
   // Static datasets
   const [allTeams, setAllTeams] = useState<Team[]>([]);
   const [allMaps, setAllMaps] = useState<MapType[]>([]);
@@ -686,7 +688,7 @@ export default function MatchesPage() {
           <div className="flex items-center gap-2">
             <Filter className="w-5 h-5 text-primary" />
             <h1 className="text-lg font-black uppercase tracking-wider text-white">
-              Matches Stage Console
+              {t("matches.consoleTitle")}
             </h1>
           </div>
 
@@ -698,7 +700,7 @@ export default function MatchesPage() {
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-black text-xs font-black transition-all shadow-lg shadow-primary/25 disabled:opacity-50"
             >
               <Download className="w-4 h-4" />
-              <span>{isExporting ? "GENERATING IMAGE..." : "DOWNLOAD IMAGE (A4)"}</span>
+              <span>{isExporting ? t("matches.generatingImage") : t("matches.downloadA4")}</span>
             </button>
           </div>
         </div>
@@ -708,7 +710,7 @@ export default function MatchesPage() {
           {/* 1. Game / Set Mode */}
           <div className="flex flex-col gap-1.5">
             <label className="text-[10px] font-black uppercase text-gray-400 tracking-wider">
-              Mode
+              {t("common.mode")}
             </label>
             <div className="flex rounded-xl p-1 border border-white/10 bg-black/40 h-10 items-center">
               {(["game", "set"] as const).map((mode) => (
@@ -721,7 +723,7 @@ export default function MatchesPage() {
                       : "text-gray-400 hover:text-white"
                   }`}
                 >
-                  {mode === "game" ? "GAME" : "SET ★"}
+                  {mode === "game" ? t("common.gameMode") : `${t("common.setMode")} ★`}
                 </button>
               ))}
             </div>
@@ -730,7 +732,7 @@ export default function MatchesPage() {
           {/* 2. Region (Sin CN) */}
           <div className="flex flex-col gap-1.5">
             <label className="text-[10px] font-black uppercase text-gray-400 tracking-wider">
-              Region
+              {L("Region", "リージョン")}
             </label>
             <div className="flex rounded-xl p-1 border border-white/10 bg-black/40 h-10 items-center">
               {REGIONS.map((r) => (
@@ -752,7 +754,7 @@ export default function MatchesPage() {
           {/* 3. Team Selector (Muestra todos los equipos independientemente de la región seleccionada) */}
           <div className="flex flex-col gap-1.5">
             <label className="text-[10px] font-black uppercase text-gray-400 tracking-wider">
-              Team ({allTeams.length})
+              {L("Team", "チーム")} ({allTeams.length})
             </label>
             <TeamSelector
               teams={allTeams}
@@ -765,7 +767,7 @@ export default function MatchesPage() {
           {/* 4. Map Selector */}
           <div className="flex flex-col gap-1.5">
             <label className="text-[10px] font-black uppercase text-gray-400 tracking-wider">
-              Map ({allMaps.length})
+              {L("Map", "マップ")} ({allMaps.length})
             </label>
             <MapSelector
               maps={allMaps}
@@ -778,7 +780,7 @@ export default function MatchesPage() {
           {/* 5. Date / Time Range */}
           <div className="flex flex-col gap-1.5">
             <label className="text-[10px] font-black uppercase text-gray-400 tracking-wider">
-              Date Range
+              {L("Date Range", "集計期間")}
             </label>
             <TimeRangeControl value={timeRange} onChange={setTimeRange} />
           </div>
@@ -786,7 +788,7 @@ export default function MatchesPage() {
           {/* 6. Pairs / Bans Selector Toggle */}
           <div className="flex flex-col gap-1.5">
             <label className="text-[10px] font-black uppercase text-gray-400 tracking-wider">
-              Secondary View
+              {L("Secondary View", "サブ表示")}
             </label>
             <div className="flex rounded-xl p-1 border border-white/10 bg-black/40 h-10 items-center">
               <button
@@ -797,7 +799,7 @@ export default function MatchesPage() {
                     : "text-gray-400 hover:text-white"
                 }`}
               >
-                PAIRS
+                {L("PAIRS", "デュオ")}
               </button>
               <button
                 onClick={() => setSecondaryView("bans")}
@@ -807,7 +809,7 @@ export default function MatchesPage() {
                     : "text-gray-400 hover:text-white"
                 }`}
               >
-                BANS
+                {L("BANS", "BAN")}
               </button>
             </div>
           </div>
@@ -833,7 +835,7 @@ export default function MatchesPage() {
             {/* Top Left: 4 Global Bans */}
             <div className="flex flex-col gap-1">
               <span className="text-[10px] font-black tracking-widest text-gray-400 uppercase">
-                GLOBAL BANS (4)
+                {L("GLOBAL BANS (4)", "グローバルBAN (4)")}
               </span>
               <div className="flex items-center gap-2">
                 {globalBans.map((banId, idx) => {
@@ -843,7 +845,7 @@ export default function MatchesPage() {
                     <button
                       key={idx}
                       onClick={() =>
-                        handleOpenBanModal("global", idx, `Select Global Ban #${idx + 1}`)
+                        handleOpenBanModal("global", idx, L(`Select Global Ban #${idx + 1}`, `グローバルBAN #${idx + 1} を選択`))
                       }
                       className={`relative w-14 h-14 rounded-xl border-2 transition-all flex items-center justify-center overflow-hidden group ${
                         brawler
@@ -852,7 +854,7 @@ export default function MatchesPage() {
                             : "border-blue-500/80 bg-blue-950/40 shadow-[0_0_10px_rgba(59,130,246,0.25)]"
                           : "border-dashed border-gray-700 bg-gray-900/60 hover:border-primary/60"
                       }`}
-                      title={brawler ? brawler.name : "Click to select Global Ban"}
+                      title={brawler ? brawler.name : L("Click to select Global Ban", "クリックしてグローバルBANを選択")}
                     >
                       {brawler ? (
                         <>
@@ -866,7 +868,7 @@ export default function MatchesPage() {
                           />
                           <div className="absolute inset-0 bg-red-900/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                             <span className="text-[9px] font-black text-white px-1 py-0.5 rounded bg-black/80">
-                              CHANGE
+                              {L("CHANGE", "変更")}
                             </span>
                           </div>
                           <div className="absolute top-1/2 left-0 right-0 h-[2px] bg-red-500 -rotate-45 pointer-events-none opacity-80" />
@@ -891,10 +893,10 @@ export default function MatchesPage() {
                 <div className="flex flex-col items-end">
                   <div className="flex items-center gap-3">
                     <span className="text-2xl font-black text-gray-400 uppercase tracking-tight">
-                      MATCH VS
+                      {L("MATCH VS", "対戦 VS")}
                     </span>
                     <span className="text-3xl font-black text-white uppercase tracking-tighter drop-shadow-md">
-                      {selectedTeam?.name || "ANY TEAM"}
+                      {selectedTeam?.name || L("ANY TEAM", "全チーム")}
                     </span>
                     {selectedTeam && (
                       <div className="w-12 h-12 rounded-xl bg-gray-900 border border-primary/30 p-1 flex items-center justify-center overflow-hidden shadow-lg">
@@ -913,7 +915,7 @@ export default function MatchesPage() {
                     )}
                     <span className="text-2xl font-black text-primary px-1">-</span>
                     <span className="text-3xl font-black text-primary uppercase tracking-tighter drop-shadow-md">
-                      {selectedMap?.name || "ALL MAPS"}
+                      {selectedMap?.name || L("ALL MAPS", "全マップ")}
                     </span>
                     <div className="w-12 h-12 rounded-xl bg-gray-900 border border-primary/30 overflow-hidden shadow-lg">
                       <img
@@ -936,8 +938,8 @@ export default function MatchesPage() {
                       onClick={() => setPrintableWhiteTheme((prev) => !prev)}
                       title={
                         printableWhiteTheme
-                          ? "Switch back to dark notes/bans"
-                          : "Switch notes/bans to light theme for writing with blue pen"
+                          ? L("Switch back to dark notes/bans", "メモ・BAN欄をダーク表示に戻す")
+                          : L("Switch notes/bans to light theme for writing with blue pen", "印刷・書き込み用にメモ・BAN欄を白背景に切り替え")
                       }
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-black uppercase tracking-wider transition-all ml-2 shadow-sm ${
                         printableWhiteTheme
@@ -948,12 +950,12 @@ export default function MatchesPage() {
                       {printableWhiteTheme ? (
                         <>
                           <Sun className="w-3.5 h-3.5 text-amber-500" />
-                          <span>PRINT LIGHT</span>
+                          <span>{L("PRINT LIGHT", "印刷用ライト")}</span>
                         </>
                       ) : (
                         <>
                           <Moon className="w-3.5 h-3.5 text-gray-400" />
-                          <span>PRINT LIGHT</span>
+                          <span>{L("PRINT LIGHT", "印刷用ライト")}</span>
                         </>
                       )}
                     </button>
@@ -961,19 +963,22 @@ export default function MatchesPage() {
 
                   <div className="flex items-center gap-4 text-[10px] font-black uppercase text-gray-400 mt-1">
                     <span>
-                      Region: <strong className="text-white">{selectedRegion}</strong>
+                      {L("Region:", "リージョン:")}{" "}
+                      <strong className="text-white">
+                        {selectedRegion === "ALL" ? t("common.allRegions") : selectedRegion}
+                      </strong>
                     </span>
                     <span>•</span>
                     <span>
-                      Mode: <strong className="text-white">{gameMode.toUpperCase()}</strong>
+                      {L("Mode:", "モード:")} <strong className="text-white">{gameMode === "set" ? t("common.setMode") : t("common.gameMode")}</strong>
                     </span>
                     <span>•</span>
                     <span>
-                      Team Games: <strong className="text-primary">{teamTotalGames}</strong>
+                      {L("Team Games:", "チーム試合数:")} <strong className="text-primary">{teamTotalGames}</strong>
                     </span>
                     <span>•</span>
                     <span>
-                      Map Games: <strong className="text-primary">{mapTotalMatches}</strong>
+                      {L("Map Games:", "マップ試合数:")} <strong className="text-primary">{mapTotalMatches}</strong>
                     </span>
                   </div>
                 </div>
@@ -993,10 +998,13 @@ export default function MatchesPage() {
               <div className="pb-1.5 mb-1.5 border-b border-white/10 flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-black text-white uppercase tracking-tight truncate">
-                    Team Most Picked
+                    {L("Team Most Picked", "チーム上位ピック")}
                   </h3>
                   <p className="text-[9px] text-gray-400 truncate">
-                    {selectedTeam?.name || "Team"} on {selectedMap?.name || "Map"}
+                    {L(
+                      `${selectedTeam?.name || "Team"} on ${selectedMap?.name || "Map"}`,
+                      `${selectedTeam?.name || "チーム"} / ${selectedMap?.name || "全マップ"}`
+                    )}
                   </p>
                 </div>
                 <span className="text-[10px] font-black text-primary font-mono">
@@ -1012,7 +1020,7 @@ export default function MatchesPage() {
                   itemsPerPage={15}
                   hidePagination={true}
                   hidePickRate={true}
-                  emptyLabel="No picks recorded"
+                  emptyLabel={L("No picks recorded", "ピック記録がありません")}
                 />
               </div>
             </div>
@@ -1023,10 +1031,10 @@ export default function MatchesPage() {
                 <div className="pb-1.5 mb-1.5 border-b border-white/10 flex items-center justify-between">
                   <div>
                     <h3 className="text-xs font-black text-white uppercase tracking-tight truncate">
-                      Team Pairs
+                      {L("Team Pairs", "チーム主力デュオ")}
                     </h3>
                     <p className="text-[9px] text-gray-400 truncate">
-                      Duos played by {selectedTeam?.name || "Team"}
+                      {L(`Duos played by ${selectedTeam?.name || "Team"}`, `${selectedTeam?.name || "チーム"} の使用デュオ`)}
                     </p>
                   </div>
                   <span className="text-[10px] font-black text-primary font-mono">
@@ -1041,7 +1049,7 @@ export default function MatchesPage() {
                     gamesLabel={gameMode === "set" ? "SETS" : "GAMES"}
                     itemsPerPage={15}
                     hidePagination={true}
-                    emptyLabel="No pairs recorded"
+                    emptyLabel={L("No pairs recorded", "デュオ記録がありません")}
                   />
                 </div>
               </div>
@@ -1050,10 +1058,13 @@ export default function MatchesPage() {
                 <div className="pb-1.5 mb-1.5 border-b border-red-500/20 flex items-center justify-between">
                   <div>
                     <h3 className="text-xs font-black text-red-400 uppercase tracking-tight truncate">
-                      Opponent Bans
+                      {L("Opponent Bans", "相手チームのBAN")}
                     </h3>
                     <p className="text-[9px] text-gray-400 truncate">
-                      Bans vs {selectedTeam?.name || "Team"} ({totalMatchesWithBans} sets)
+                      {L(
+                        `Bans vs ${selectedTeam?.name || "Team"} (${totalMatchesWithBans} sets)`,
+                        `対 ${selectedTeam?.name || "チーム"} BAN（${totalMatchesWithBans} セット）`
+                      )}
                     </p>
                   </div>
                   <span className="text-[10px] font-black text-red-400 font-mono">
@@ -1067,7 +1078,7 @@ export default function MatchesPage() {
                     isBans={true}
                     itemsPerPage={15}
                     hidePagination={true}
-                    emptyLabel="No bans recorded"
+                    emptyLabel={L("No bans recorded", "BAN記録がありません")}
                   />
                 </div>
               </div>
@@ -1078,10 +1089,13 @@ export default function MatchesPage() {
               <div className="pb-1.5 mb-1.5 border-b border-white/10 flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-black text-white uppercase tracking-tight truncate">
-                    Map Meta
+                    {L("Map Meta", "マップメタ")}
                   </h3>
                   <p className="text-[9px] text-gray-400 truncate">
-                    Top 30 picks on {selectedMap?.name || "Map"} ({selectedRegion})
+                    {L(
+                      `Top 30 picks on ${selectedMap?.name || "Map"} (${selectedRegion === "ALL" ? "All Regions" : selectedRegion})`,
+                      `${selectedMap?.name || "マップ"}（${selectedRegion === "ALL" ? "全リージョン" : selectedRegion}）上位30ピック`
+                    )}
                   </p>
                 </div>
                 <span className="text-[10px] font-black text-primary font-mono">1 - 30</span>
@@ -1096,7 +1110,7 @@ export default function MatchesPage() {
                   startIndexOffset={0}
                   hidePagination={true}
                   hidePickRate={true}
-                  emptyLabel="No map data"
+                  emptyLabel={L("No map data", "マップデータがありません")}
                 />
                 <RankedStatsTable
                   data={mapPicksCol2}
@@ -1107,7 +1121,7 @@ export default function MatchesPage() {
                   startIndexOffset={15}
                   hidePagination={true}
                   hidePickRate={true}
-                  emptyLabel="No extended data"
+                  emptyLabel={L("No extended data", "追加データがありません")}
                 />
               </div>
             </div>
@@ -1133,14 +1147,14 @@ export default function MatchesPage() {
                         printableWhiteTheme ? "bg-blue-600" : "bg-blue-500 animate-pulse"
                       }`}
                     />
-                    FP BANS
+                    {L("FP BANS", "先攻 BAN")}
                   </span>
                   <span
                     className={`text-[9px] ${
                       printableWhiteTheme ? "text-gray-600 font-bold" : "text-gray-400"
                     }`}
                   >
-                    First Pick
+                    {L("First Pick", "先攻 (FP)")}
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -1150,7 +1164,7 @@ export default function MatchesPage() {
                       <button
                         key={idx}
                         onClick={() =>
-                          handleOpenBanModal("fp", idx, `Select FP Ban #${idx + 1}`)
+                          handleOpenBanModal("fp", idx, L(`Select FP Ban #${idx + 1}`, `先攻BAN #${idx + 1} を選択`))
                         }
                         className={`relative aspect-square rounded-lg border-2 transition-all flex items-center justify-center overflow-hidden group ${
                           brawler
@@ -1161,7 +1175,7 @@ export default function MatchesPage() {
                             ? "border-dashed border-gray-300 bg-gray-50 hover:border-blue-500"
                             : "border-dashed border-gray-700 bg-gray-900/60 hover:border-blue-400"
                         }`}
-                        title={brawler ? brawler.name : "Select FP Ban"}
+                        title={brawler ? brawler.name : L("Select FP Ban", "先攻BANを選択")}
                       >
                         {brawler ? (
                           <>
@@ -1209,14 +1223,14 @@ export default function MatchesPage() {
                         printableWhiteTheme ? "bg-red-600" : "bg-red-500 animate-pulse"
                       }`}
                     />
-                    LP BANS
+                    {L("LP BANS", "後攻 BAN")}
                   </span>
                   <span
                     className={`text-[9px] ${
                       printableWhiteTheme ? "text-gray-600 font-bold" : "text-gray-400"
                     }`}
                   >
-                    Last Pick
+                    {L("Last Pick", "後攻 (LP)")}
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -1226,7 +1240,7 @@ export default function MatchesPage() {
                       <button
                         key={idx}
                         onClick={() =>
-                          handleOpenBanModal("lp", idx, `Select LP Ban #${idx + 1}`)
+                          handleOpenBanModal("lp", idx, L(`Select LP Ban #${idx + 1}`, `後攻BAN #${idx + 1} を選択`))
                         }
                         className={`relative aspect-square rounded-lg border-2 transition-all flex items-center justify-center overflow-hidden group ${
                           brawler
@@ -1237,7 +1251,7 @@ export default function MatchesPage() {
                             ? "border-dashed border-gray-300 bg-gray-50 hover:border-red-500"
                             : "border-dashed border-gray-700 bg-gray-900/60 hover:border-red-400"
                         }`}
-                        title={brawler ? brawler.name : "Select LP Ban"}
+                        title={brawler ? brawler.name : L("Select LP Ban", "後攻BANを選択")}
                       >
                         {brawler ? (
                           <>
@@ -1285,20 +1299,23 @@ export default function MatchesPage() {
                     }`}
                   >
                     <Edit3 className="w-3 h-3" />
-                    NOTES
+                    {L("NOTES", "メモ")}
                   </span>
                   <span
                     className={`text-[9px] font-mono ${
                       printableWhiteTheme ? "text-gray-500 font-bold" : "text-gray-500"
                     }`}
                   >
-                    Stage Strategy
+                    {L("Stage Strategy", "ステージ戦略")}
                   </span>
                 </div>
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Stage notes, counters, draft order, lane priorities..."
+                  placeholder={L(
+                    "Stage notes, counters, draft order, lane priorities...",
+                    "試合メモ、カウンター、ドラフト順、レーン優先度など..."
+                  )}
                   className={`w-full flex-1 rounded-lg p-2 text-xs resize-none font-sans leading-relaxed focus:outline-none transition-colors ${
                     printableWhiteTheme
                       ? "bg-gray-50/80 border border-gray-200 text-gray-900 placeholder:text-gray-400 focus:border-gray-400"
@@ -1311,8 +1328,8 @@ export default function MatchesPage() {
 
           {/* FOOTER BAR: PRINT STRATS */}
           <div className="flex items-center justify-between pt-3 mt-3 border-t border-gray-800/80 text-[10px] text-gray-500 font-mono">
-            <div>Print Strats</div>
-            <div>A4 Landscape</div>
+            <div>{L("Print Strats", "戦略シート印刷")}</div>
+            <div>{L("A4 Landscape", "A4 横向き")}</div>
           </div>
         </div>
       </div>
@@ -1321,7 +1338,7 @@ export default function MatchesPage() {
       <BrawlerSelectModal
         isOpen={activeBanSlot !== null}
         onClose={() => setActiveBanSlot(null)}
-        title={activeBanSlot?.title || "Select Brawler"}
+        title={activeBanSlot?.title || t("common.selectBrawler")}
         allBrawlers={allBrawlers}
         disabledBrawlerIds={allSelectedBanIds}
         currentSelectedId={

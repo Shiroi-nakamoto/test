@@ -33,9 +33,11 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthProvider'
 import { useAppContext } from '../app/context/Appcontext'
+import { useTranslation } from '@/lib/i18n'
 
 export default function Navbar() {
   const { isNavbarOpen, setIsNavbarOpen } = useAppContext()
+  const { t } = useTranslation()
   const [isDashboardsOpen, setIsDashboardsOpen] = useState(false)
   const [isStrategyOpen, setIsStrategyOpen] = useState(false)
   const dashboardsRef = useRef<HTMLDivElement>(null)
@@ -63,26 +65,26 @@ export default function Navbar() {
   }, [])
 
   const dashboardsItems = [
-    { name: 'Matches', href: '/matches', icon: <Sword className="w-4 h-4" /> },
-    { name: 'Scrims', href: '/scrims', icon: <Swords className="w-4 h-4" /> },
-    { name: 'Maps', href: '/maps', icon: <Map className="w-4 h-4" /> },
-    { name: 'Brawlers', href: '/brawlers/analytics', icon: <BarChart3 className="w-4 h-4" /> },
-    { name: 'Teams', href: '/teams', icon: <AreaChart className="w-4 h-4" /> },
-    { name: 'Prediction', href: '/prediction', icon: <ScatterChart className="w-4 h-4" /> },
-    { name: 'Globans Predict', href: '/prediction/globans', icon: <Ban className="w-4 h-4" /> },
-    { name: 'Draft Assistant', href: '/prediction/draft', icon: <Sparkles className="w-4 h-4" /> },
+    { name: t('nav.matches'), href: '/matches', icon: <Sword className="w-4 h-4" /> },
+    { name: t('nav.scrims'), href: '/scrims', icon: <Swords className="w-4 h-4" /> },
+    { name: t('nav.maps'), href: '/maps', icon: <Map className="w-4 h-4" /> },
+    { name: t('nav.brawlers'), href: '/brawlers/analytics', icon: <BarChart3 className="w-4 h-4" /> },
+    { name: t('nav.teams'), href: '/teams', icon: <AreaChart className="w-4 h-4" /> },
+    { name: t('nav.prediction'), href: '/prediction', icon: <ScatterChart className="w-4 h-4" /> },
+    { name: t('nav.globans'), href: '/prediction/globans', icon: <Ban className="w-4 h-4" /> },
+    { name: t('nav.draftAssistant'), href: '/prediction/draft', icon: <Sparkles className="w-4 h-4" /> },
   ]
 
   const strategyItems = [
-    { name: 'Positions', href: '/strategy', icon: <Target className="w-4 h-4" /> },
-    { name: 'Grids', href: '/strategy/grille', icon: <Grid3X3 className="w-4 h-4" /> },
+    { name: t('nav.positions'), href: '/strategy', icon: <Target className="w-4 h-4" /> },
+    { name: t('nav.grids'), href: '/strategy/grille', icon: <Grid3X3 className="w-4 h-4" /> },
   ]
 
 
 
   const otherNavItems = [
-    { name: 'Home', href: '/', icon: <Home className="w-4 h-4" /> },
-    { name: 'Settings', href: '/settings', icon: <Settings className="w-4 h-4" /> },
+    { name: t('nav.home'), href: '/', icon: <Home className="w-4 h-4" /> },
+    { name: t('nav.settings'), href: '/settings', icon: <Settings className="w-4 h-4" /> },
   ]
 
   const isDashboardActive = dashboardsItems.some(item => pathname === item.href)
@@ -152,7 +154,7 @@ export default function Navbar() {
                                       `}
                   >
                     <PencilRuler className="w-4 h-4" />
-                    <span>Strategy</span>
+                    <span>{t('nav.strategy')}</span>
                     <ChevronDown className={`w-3 h-3 transition-transform ${isStrategyOpen ? 'rotate-180' : ''}`} />
                   </button>
 
@@ -194,7 +196,7 @@ export default function Navbar() {
                                     `}
                 >
                   <PieChart className="w-4 h-4" />
-                  <span>Dashboards</span>
+                  <span>{t('nav.dashboards')}</span>
                   <ChevronDown className={`w-3 h-3 transition-transform ${isDashboardsOpen ? 'rotate-180' : ''}`} />
                 </button>
 
@@ -244,10 +246,10 @@ export default function Navbar() {
               <button
                 onClick={logout}
                 className="flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-bold text-primary hover:text-primary/80 hover:bg-primary/10 transition-all border border-primary/20 hover:border-primary/40"
-                title="Logout"
+                title={t('nav.logout')}
               >
                 <LogOut className="w-4 h-4" />
-                <span className="md:hidden lg:inline">Logout</span>
+                <span className="md:hidden lg:inline">{t('nav.logout')}</span>
               </button>
             </div>
 
@@ -293,7 +295,7 @@ export default function Navbar() {
               <div className="px-4 py-2">
                 <div className="text-xs font-black text-gray-500 uppercase tracking-widest mb-2 flex items-center gap-2">
                   <PencilRuler className="w-3 h-3" />
-                  Strategy
+                  {t('nav.strategy')}
                 </div>
                 <div className="space-y-1 ml-2 border-l border-white/10 pl-2">
                   {strategyItems.map((item) => (
@@ -321,7 +323,7 @@ export default function Navbar() {
             <div className="px-4 py-2">
               <div className="text-xs font-black text-gray-500 uppercase tracking-widest mb-2 flex items-center gap-2">
                 <PieChart className="w-3 h-3" />
-                Dashboards
+                {t('nav.dashboards')}
               </div>
               <div className="space-y-1 ml-2 border-l border-white/10 pl-2">
                 {dashboardsItems.map((item) => (
@@ -372,7 +374,7 @@ export default function Navbar() {
               className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-base font-bold text-primary hover:text-primary/80 hover:bg-primary/10 transition-all text-left"
             >
               <LogOut className="w-5 h-5" />
-              <span>Logout</span>
+              <span>{t('nav.logout')}</span>
             </button>
           </div>
         </div>

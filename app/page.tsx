@@ -2,8 +2,11 @@
 
 import InteractiveBackground from '../components/InteractiveBackground'
 import Hero from '@/components/Hero'
+import { useTranslation } from '@/lib/i18n'
 
 export default function Home() {
+  const { t } = useTranslation()
+
   return (
     <div className="relative overflow-hidden h-screen w-full">
       <div className="fixed inset-0 pointer-events-none z-0">
@@ -20,7 +23,7 @@ export default function Home() {
           </h1>
 
           <div className="mt-12 flex flex-col items-center gap-2 animate-bounce">
-            <span className="text-[10px] uppercase tracking-[0.2em] text-gray-500 font-bold">Brawl Stars Analysis Tool</span>
+            <span className="text-[10px] uppercase tracking-[0.2em] text-gray-500 font-bold">{t('home.subtitle')}</span>
             <div className="w-[1px] h-10 bg-gradient-to-b from-primary to-transparent" />
           </div>
         </div>

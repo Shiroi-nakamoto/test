@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react'
 import { Search, X, Check } from 'lucide-react'
 import { getAllBrawlers } from '@/lib/brawlers'
+import { useTranslation } from '@/lib/i18n'
 
 interface BrawlerIconSelectorProps {
     selectedBrawlerId: number | null
@@ -13,6 +14,7 @@ export default function BrawlerIconSelector({
     selectedBrawlerId,
     onSelectBrawler
 }: BrawlerIconSelectorProps) {
+    const { t, L } = useTranslation()
     const brawlers = useMemo(() => getAllBrawlers(), [])
     const [searchQuery, setSearchQuery] = useState('')
 
@@ -31,7 +33,7 @@ export default function BrawlerIconSelector({
         <div className="flex flex-col gap-2.5 h-full min-h-0">
             <div className="flex items-center justify-between shrink-0">
                 <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                    Brawlers ({brawlers.length})
+                    {t('common.brawlers')} ({brawlers.length})
                 </span>
                 {selectedBrawler && (
                     <button
@@ -39,7 +41,7 @@ export default function BrawlerIconSelector({
                         onClick={() => onSelectBrawler(null, '')}
                         className="text-[10px] font-bold text-primary hover:underline"
                     >
-                        Clear
+                        {t('common.clear')}
                     </button>
                 )}
             </div>
@@ -51,7 +53,7 @@ export default function BrawlerIconSelector({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search brawler..."
+                    placeholder={t('common.searchBrawlers')}
                     className="w-full pl-8 pr-8 py-1.5 rounded-xl bg-black/40 border border-white/10 text-white text-xs placeholder-gray-500 focus:outline-none focus:border-primary/60 transition-all"
                 />
                 {searchQuery && (
@@ -79,7 +81,7 @@ export default function BrawlerIconSelector({
                         />
                         <div className="min-w-0">
                             <div className="text-[8px] font-black uppercase tracking-widest text-primary/80">
-                                Selected — Click on map
+                                {L('Selected — Click on map', '選択中 — マップをクリックして配置')}
                             </div>
                             <div className="text-[11px] font-black text-white uppercase truncate leading-tight">
                                 {selectedBrawler.name}
@@ -93,7 +95,7 @@ export default function BrawlerIconSelector({
             <div className="flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
                 {filteredBrawlers.length === 0 ? (
                     <div className="text-center text-gray-500 text-xs py-8 font-bold">
-                        No brawler found
+                        {t('common.noResults')}
                     </div>
                 ) : (
                     <div className="grid grid-cols-4 gap-1.5">

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { MapPin, ChevronDown, Search } from 'lucide-react'
 import { useAnalyticsFilters } from '@/context/AnalyticsContext'
+import { useTranslation } from '@/lib/i18n'
 
 interface Map {
   id: number
@@ -25,6 +26,7 @@ function getMapImageUrl(map: Map): string {
 }
 
 export default function MapSelector({ maps, selectedMap, onSelectMap, variant = 'full' }: MapSelectorProps) {
+  const { t } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [mapIconStates, setMapIconStates] = useState<Record<string, boolean>>({})
@@ -163,7 +165,7 @@ export default function MapSelector({ maps, selectedMap, onSelectMap, variant = 
               )}
               <div className="text-left flex flex-col justify-center">
                 <span className={`inline-block rounded-md font-bold ${variant === 'compact' ? 'text-gray-300 text-sm' : 'text-gray-300 bg-gray-500/20 px-2 py-0.5'}`}>
-                  All Maps
+                  {t('common.allMaps')}
                 </span>
               </div>
             </>
@@ -186,7 +188,7 @@ export default function MapSelector({ maps, selectedMap, onSelectMap, variant = 
                 <input
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
-                  placeholder="Search a map..."
+                  placeholder={t('common.searchMaps')}
                   className="w-full pl-10 pr-4 py-2 bg-gray-800/50 rounded-lg text-white outline-none"
                 />
               </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useTranslation } from '@/lib/i18n'
 import { Map as MapType } from '@/types/brawlers'
 import { DrawingTool, DrawingElement, DrawingStyle, SavedPlan } from '@/types/strategy'
 import { getAvailableMaps } from '@/lib/analytics/calculations'
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react'
 
 export default function StrategyPage() {
+  const { t, L } = useTranslation()
   const { hiddenMaps } = useAnalyticsFilters()
 
   const [maps, setMaps] = useState<MapType[]>([])
@@ -196,7 +198,7 @@ export default function StrategyPage() {
       {/* ============================================================ */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white flex items-center gap-2">
-          <span className="text-primary">Positions</span> Planner
+          <span className="text-primary">{t('strategy.title')}</span> {t('strategy.titleSuffix')}
         </h1>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -219,7 +221,7 @@ export default function StrategyPage() {
             className="h-10 px-6 min-w-[140px] rounded-xl bg-primary hover:bg-primary/90 text-[var(--color-on-primary)] transition-all text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-primary/20"
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Plans ({savedPlans.length})</span>
+            <span>{t('strategy.plans', { count: savedPlans.length })}</span>
           </button>
         </div>
       </div>
@@ -261,10 +263,10 @@ export default function StrategyPage() {
                 </div>
                 {currentPlanId && (
                   <div className="text-[10px] font-bold text-gray-400 shrink-0">
-                    Plan:{' '}
+                    {L('Plan:', 'プラン:')}{' '}
                     <span className="text-primary font-black">
                       {savedPlans.find((p) => p.id === currentPlanId)?.name ||
-                        'Untitled'}
+                        L('Untitled', '無題')}
                     </span>
                   </div>
                 )}
@@ -290,8 +292,12 @@ export default function StrategyPage() {
               {/* Compact Footer Hint */}
               <div className="mt-2 px-3 py-1.5 rounded-lg bg-black/30 border border-white/5 shrink-0">
                 <p className="text-[9.5px] text-gray-400 font-bold uppercase tracking-wider truncate">
-                  Shift+Drag to pan • Mouse wheel to zoom • Del to remove selected
-                  {selectedBrawlerId && ' • Click map to place selected brawler'}
+                  {L(
+                    'Shift+Drag to pan • Mouse wheel to zoom • Del to remove selected',
+                    'Shift+ドラッグで移動 • ホイールで拡大縮小 • Deleteで選択削除'
+                  )}
+                  {selectedBrawlerId &&
+                    L(' • Click map to place selected brawler', ' • マップをクリックしてキャラを配置')}
                 </p>
               </div>
             </>
@@ -299,7 +305,7 @@ export default function StrategyPage() {
             <div className="flex-1 flex flex-col items-center justify-center text-gray-500 gap-2">
               <Layers className="w-10 h-10 opacity-20" />
               <p className="text-xs font-bold uppercase tracking-wider">
-                Select a map to start
+                {L('Select a map to start', 'マップを選択して開始')}
               </p>
             </div>
           )}
@@ -327,13 +333,13 @@ export default function StrategyPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-black text-white uppercase tracking-tight mb-3">
-              Save <span className="text-primary">Plan</span>
+              {L('Save', 'プランを')} <span className="text-primary">{L('Plan', '保存')}</span>
             </h3>
             <input
               type="text"
               value={planName}
               onChange={(e) => setPlanName(e.target.value)}
-              placeholder="Plan name..."
+              placeholder={L('Plan name...', 'プラン名を入力...')}
               className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-primary/60 transition-all mb-4"
               autoFocus
               onKeyDown={(e) => e.key === 'Enter' && confirmSave()}
@@ -344,7 +350,7 @@ export default function StrategyPage() {
                 onClick={() => setShowSaveDialog(false)}
                 className="flex-1 px-4 py-2 rounded-xl bg-black/40 text-gray-400 hover:text-white hover:bg-white/10 border border-white/10 transition-all text-xs font-black uppercase"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 type="button"
@@ -353,7 +359,7 @@ export default function StrategyPage() {
                 className="flex-1 px-4 py-2 rounded-xl bg-primary text-[var(--color-on-primary)] hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all text-xs font-black uppercase flex items-center justify-center gap-1.5"
               >
                 <Save className="w-3.5 h-3.5" />
-                Save
+                {t('common.save')}
               </button>
             </div>
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from "react";
+import { useTranslation } from "@/lib/i18n";
 import { createPortal } from "react-dom";
 import {
   MapPin,
@@ -338,6 +339,7 @@ function CompactSingleMapSlot({
 }
 
 export default function GlobansPredictPage() {
+  const { t, L } = useTranslation();
   const [teams, setTeams] = useState<Team[]>([]);
   const [allMaps, setAllMaps] = useState<MapType[]>([]);
 
@@ -431,10 +433,10 @@ export default function GlobansPredictPage() {
       {/* ============================================================ */}
       <div>
         <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white flex items-center gap-2">
-          <span className="text-primary">Global Bans</span> Predict
+          <span className="text-primary">{t("globans.title")}</span> {t("globans.titleSuffix")}
         </h1>
         <p className="text-xs text-gray-400 mt-0.5">
-          Predict the 2 global bans your opponent will make based on region meta, your team's top picks, and opponent history
+          {t("globans.subtitle")}
         </p>
       </div>
 
@@ -448,16 +450,16 @@ export default function GlobansPredictPage() {
             <div className="flex items-center gap-2">
               <CustomBanIcon className="w-4 h-4 text-white/70" />
               <span className="text-xs font-black uppercase tracking-wider text-white">
-                Prediction Filters
+                {t("globans.filters")}
               </span>
             </div>
-            <span className="text-[10px] text-gray-400 font-bold">Parameters</span>
+            <span className="text-[10px] text-gray-400 font-bold">{t("globans.parameters")}</span>
           </div>
 
           {/* 1. TIME RANGE (MISMO BORDE QUE REGION DATA CON SOPORTE CUSTOM RANGE) */}
           <div className="space-y-2">
             <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
-              Time Range
+              {t("globans.timeRange")}
             </span>
             <div className="space-y-2">
               <div className="flex rounded-xl p-1.5 border border-white/10 shadow-inner bg-black/40 items-center justify-between gap-1">
@@ -496,7 +498,7 @@ export default function GlobansPredictPage() {
                       ? "bg-[var(--filter-active-bg)] text-[var(--filter-active-text)] shadow-lg shadow-primary/20 border border-[var(--filter-active-border)]"
                       : "text-gray-400 hover:text-white"
                   }`}
-                  title="Custom Date Range"
+                  title={L("Custom Date Range", "カスタム期間")}
                 >
                   <Calendar className="w-3.5 h-3.5" />
                 </button>
@@ -514,7 +516,7 @@ export default function GlobansPredictPage() {
                       className="text-[10px] text-white font-black focus:outline-none [color-scheme:dark] w-24 bg-transparent"
                     />
                     <span className="text-[10px] font-black text-gray-500">
-                      TO
+                      {t("common.to")}
                     </span>
                     <input
                       type="date"
@@ -533,7 +535,7 @@ export default function GlobansPredictPage() {
           {/* 2. REGION DATA */}
           <div className="space-y-2">
             <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
-              Region Data
+              {L("Region Data", "リージョンデータ")}
             </span>
             <div className="flex rounded-xl p-1.5 border border-white/10 shadow-inner bg-black/40 flex-wrap">
               {REGIONS.map((r) => (
@@ -557,14 +559,14 @@ export default function GlobansPredictPage() {
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5 text-primary" />
-                Team Local
+                {L("Team Local", "自チーム")}
               </span>
               {localTeam && (
                 <button
                   onClick={() => setLocalTeam(null)}
                   className="text-[10px] text-primary hover:underline font-bold"
                 >
-                  Clear
+                  {t("common.clear")}
                 </button>
               )}
             </div>
@@ -581,14 +583,14 @@ export default function GlobansPredictPage() {
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5 text-red-400" />
-                Team Opponent
+                {L("Team Opponent", "相手チーム")}
               </span>
               {opponentTeam && (
                 <button
                   onClick={() => setOpponentTeam(null)}
                   className="text-[10px] text-red-400 hover:underline font-bold"
                 >
-                  Clear
+                  {t("common.clear")}
                 </button>
               )}
             </div>
@@ -605,14 +607,14 @@ export default function GlobansPredictPage() {
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-green-400" />
-                Draft Maps (Pick 1 - 5)
+                {L("Draft Maps (Pick 1 - 5)", "対象マップ（Pick 1〜5）")}
               </span>
               {mapSlots.some((m) => m !== null) && (
                 <button
                   onClick={() => setMapSlots([null, null, null, null, null])}
                   className="text-[10px] text-primary hover:underline font-bold"
                 >
-                  Reset Maps
+                  {L("Reset Maps", "マップをリセット")}
                 </button>
               )}
             </div>
@@ -666,8 +668,8 @@ export default function GlobansPredictPage() {
               className="w-full max-w-[320px] h-11 px-5 rounded-xl bg-primary hover:bg-primary/90 text-[var(--color-on-primary)] disabled:opacity-40 disabled:cursor-not-allowed font-black text-sm uppercase tracking-wide transition-all shadow-lg shadow-primary/25 active:scale-95 flex items-center justify-center gap-2.5"
               title={
                 !localTeam || !opponentTeam
-                  ? "Select both Local and Opponent teams first"
-                  : "Calculate Global Bans Prediction"
+                  ? L("Select both Local and Opponent teams first", "先に自チームと相手チームの両方を選択してください")
+                  : L("Calculate Global Bans Prediction", "グローバルBANを予測する")
               }
             >
               {isCalculating ? (
@@ -675,7 +677,7 @@ export default function GlobansPredictPage() {
               ) : (
                 <SlidersHorizontal className="w-4 h-4" />
               )}
-              <span>{isCalculating ? "Analyzing..." : "Analyze Bans"}</span>
+              <span>{isCalculating ? L("Analyzing...", "分析中...") : L("Analyze Bans", "BANを分析")}</span>
             </button>
           </div>
         </div>
@@ -687,7 +689,7 @@ export default function GlobansPredictPage() {
             <div className="flex items-center gap-2.5">
               <CustomBanIcon className="w-4 h-4 text-white/70 shrink-0" />
               <h2 className="text-sm font-black uppercase tracking-wider text-white">
-                Ban Suggestions (Rank 1 - 12)
+                {L("Ban Suggestions (Rank 1 - 12)", "おすすめBAN候補（1位〜12位）")}
               </h2>
             </div>
           </div>
@@ -733,11 +735,11 @@ export default function GlobansPredictPage() {
                               isTop1 || isTop2 ? "text-red-400" : "text-gray-400"
                             }`}
                           >
-                            PREDICTED BAN #{idx + 1}
+                            {L(`PREDICTED BAN #${idx + 1}`, `BAN予測 #${idx + 1}`)}
                           </span>
                           {(isTop1 || isTop2) && (
                             <span className="px-1.5 py-0.2 rounded text-[8px] font-black bg-red-500/20 text-red-300 border border-red-500/30 uppercase">
-                              Primary
+                              {L("Primary", "最有力")}
                             </span>
                           )}
                         </div>
@@ -758,7 +760,7 @@ export default function GlobansPredictPage() {
                           className="text-[8px] text-gray-400 font-bold uppercase tracking-wider truncate"
                           title={`${localTeam?.name || "Local"} Pick Rate`}
                         >
-                          {localTeam ? `${localTeam.name} Pick Rate` : "Local Pick Rate"}
+                          {localTeam ? L(`${localTeam.name} Pick Rate`, `${localTeam.name} ピック率`) : L("Local Pick Rate", "自チームピック率")}
                         </div>
                         <div className="text-xs md:text-sm font-black text-yellow-400 mt-0.5">
                           {res.localPickRate.toFixed(1)}%
@@ -771,7 +773,7 @@ export default function GlobansPredictPage() {
                           className="text-[8px] text-gray-400 font-bold uppercase tracking-wider truncate"
                           title={`${opponentTeam?.name || "Opponent"} Pick Rate`}
                         >
-                          {opponentTeam ? `${opponentTeam.name} Pick Rate` : "Opponent Pick Rate"}
+                          {opponentTeam ? L(`${opponentTeam.name} Pick Rate`, `${opponentTeam.name} ピック率`) : L("Opponent Pick Rate", "相手ピック率")}
                         </div>
                         <div className="text-xs md:text-sm font-black text-red-400 mt-0.5">
                           {(res.opponentOwnPickRate || 0).toFixed(1)}%
@@ -784,7 +786,7 @@ export default function GlobansPredictPage() {
                           className="text-[8px] text-gray-400 font-bold uppercase tracking-wider truncate"
                           title={`Faced by ${opponentTeam?.name || "Opponent"}`}
                         >
-                          {opponentTeam ? `Faced by ${opponentTeam.name}` : "Faced by Opponent"}
+                          {opponentTeam ? L(`Faced by ${opponentTeam.name}`, `${opponentTeam.name} 対面率`) : L("Faced by Opponent", "相手対面率")}
                         </div>
                         <div className="text-xs md:text-sm font-black text-red-400 mt-0.5">
                           {res.opponentAgainstPickRate.toFixed(1)}%
@@ -794,7 +796,7 @@ export default function GlobansPredictPage() {
                       {/* 4. Region Meta Pick */}
                       <div className="bg-black/40 rounded-lg px-2.5 py-1.5 border border-white/10 text-left">
                         <div className="text-[8px] text-gray-400 font-bold uppercase tracking-wider truncate">
-                          Region Meta Pick
+                          {L("Region Meta Pick", "リージョン採用率")}
                         </div>
                         <div className="text-xs md:text-sm font-black text-primary mt-0.5">
                           {res.regionPickRate.toFixed(1)}%
@@ -808,9 +810,12 @@ export default function GlobansPredictPage() {
           ) : isCalculating ? (
             <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl p-16 text-center space-y-3">
               <Loader2 className="w-8 h-8 mx-auto animate-spin text-red-500" />
-              <p className="text-sm font-bold text-white">Analyzing Bans &amp; Meta...</p>
+              <p className="text-sm font-bold text-white">{L("Analyzing Bans & Meta...", "BANとメタを分析中...")}</p>
               <p className="text-xs text-gray-400">
-                Evaluating pick frequencies, opponent history and regional statistics
+                {L(
+                  "Evaluating pick frequencies, opponent history and regional statistics",
+                  "ピック頻度・相手の対戦履歴・リージョン統計を解析しています"
+                )}
               </p>
             </div>
           ) : (
@@ -819,11 +824,13 @@ export default function GlobansPredictPage() {
                 <CustomBanIcon className="w-7 h-7 text-white/50" />
               </div>
               <h3 className="text-base font-black text-white uppercase tracking-wider">
-                Ready to Predict Global Bans
+                {L("Ready to Predict Global Bans", "グローバルBAN予測の準備完了")}
               </h3>
               <p className="text-xs text-gray-400 max-w-md mx-auto">
-                Select your team, the opponent team, and optionally 1 to 5 draft maps, then click{" "}
-                <strong className="text-white">Analyze Bans</strong> to see the top 12 recommended bans.
+                {L(
+                  "Select your team, the opponent team, and optionally 1 to 5 draft maps, then click Analyze Bans to see the top 12 recommended bans.",
+                  "自チーム・相手チーム（任意でマップ1〜5つ）を選択し、「BANを分析」をクリックすると上位12体のBAN予測が表示されます。"
+                )}
               </p>
             </div>
           )}

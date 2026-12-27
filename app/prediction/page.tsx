@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "@/lib/i18n";
 import {
   Shield,
   MapPin,
@@ -104,6 +105,7 @@ function Panel({
 }
 
 export default function PredictionDashboardPage() {
+  const { t, L } = useTranslation();
   const [teams, setTeams] = useState<Team[]>([]);
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
 
@@ -207,10 +209,10 @@ export default function PredictionDashboardPage() {
       <div className="mt-0 mb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white flex items-center gap-2">
-            <span className="text-primary">Prediction</span> Dashboard
+            <span className="text-primary">{t("prediction.title")}</span> {t("prediction.dashboard")}
           </h1>
           <p className="text-xs text-gray-400 mt-1">
-            Analyze what a specific team picks based on specific brawler matchups
+            {t("prediction.subtitle")}
           </p>
         </div>
       </div>
@@ -226,7 +228,7 @@ export default function PredictionDashboardPage() {
             <div className="flex items-center justify-between p-4 border-b border-white/10">
               {!sidebarCollapsed && (
                 <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                  Filters
+                  {t("common.filters")}
                 </span>
               )}
               <button
@@ -246,7 +248,7 @@ export default function PredictionDashboardPage() {
                 {/* DATE & MODE — combined */}
                 <div>
                   <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">
-                    Date Range &amp; Mode
+                    {t("brawlers.dateRangeMode")}
                   </label>
                   <TimeRangeControl value={timeRange} onChange={setTimeRange} />
                   <div className="flex rounded-xl p-1 border border-white/10 shadow-inner mt-2 w-fit bg-black/40">
@@ -260,7 +262,7 @@ export default function PredictionDashboardPage() {
                             : "text-gray-400 hover:text-white"
                         }`}
                       >
-                        {mode === "game" ? "GAME" : "SET ★"}
+                        {mode === "game" ? t("common.gameMode") : `${t("common.setMode")} ★`}
                       </button>
                     ))}
                   </div>
@@ -269,7 +271,7 @@ export default function PredictionDashboardPage() {
                 {/* TEAM SELECTOR */}
                 <div>
                   <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">
-                    Select Team
+                    {L("Select Team", "チームを選択")}
                   </label>
                   <TeamSelector
                     teams={teams}
@@ -282,7 +284,7 @@ export default function PredictionDashboardPage() {
                 {/* MAP SELECTOR + PREVIEW */}
                 <div>
                   <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">
-                    Target Brawler
+                    {L("Target Brawler", "対象キャラクター")}
                   </label>
                   <BrawlerSelector
                     brawlers={brawlers}
@@ -301,7 +303,7 @@ export default function PredictionDashboardPage() {
                 {/* MAP SELECTOR + PREVIEW */}
                 <div>
                   <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 block">
-                    Select A Map
+                    {L("Select A Map", "マップを選択")}
                   </label>
                   <MapSelector
                     maps={maps}
@@ -331,14 +333,14 @@ export default function PredictionDashboardPage() {
                     <button
                       className="absolute top-3 right-3 z-30 p-2 backdrop-blur-md border border-white/20 rounded-xl text-white opacity-0 group-hover:opacity-100 transition-all hover:border-primary shadow-xl"
                       onClick={() => setIsMapMaximized(true)}
-                      title="Expand map"
+                      title={L("Expand map", "マップを拡大")}
                     >
                       <Maximize2 className="w-4 h-4" />
                     </button>
                     <div className="absolute bottom-3 left-3 right-3 backdrop-blur-md border border-primary/20 p-3 rounded-xl bg-black/40 flex items-center justify-between">
                       <div>
                         <div className="text-[9px] text-primary font-black uppercase tracking-widest">
-                          {selectedMap ? selectedMap.mode : "All Modes"}
+                          {selectedMap ? selectedMap.mode : t("common.allModes")}
                         </div>
                       </div>
                     </div>
@@ -355,10 +357,13 @@ export default function PredictionDashboardPage() {
             <div className="flex-1 flex flex-col items-center justify-center border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl min-h-[400px] shadow-xl">
               <Target className="w-16 h-16 text-primary/30 mb-4" />
               <h2 className="text-xl font-bold text-white mb-2">
-                Select a Team
+                {L("Select a Team", "チームを選択")}
               </h2>
               <p className="text-gray-400 text-sm max-w-md text-center">
-                Choose a team from the sidebar to analyze their draft patterns and matchups.
+                {L(
+                  "Choose a team from the sidebar to analyze their draft patterns and matchups.",
+                  "左のサイドバーからチームを選択して、ドラフト傾向と対面ピックを分析します。"
+                )}
               </p>
             </div>
           ) : (
@@ -376,10 +381,28 @@ export default function PredictionDashboardPage() {
                       <Shield className="w-4 h-4 text-primary" />
                     )
                   }
-                  title={`PICKS ${predictionMode.toUpperCase()} ${
-                    selectedBrawler?.name?.toUpperCase() || "..."
-                  }`}
-                  subtitle={`What ${selectedTeam.name} picks when playing ${predictionMode} ${selectedBrawler?.name || "..."}`}
+                  title={
+                    predictionMode === "against"
+                      ? L(
+                          `PICKS AGAINST ${selectedBrawler?.name?.toUpperCase() || "..."}`,
+                          `対 ${selectedBrawler?.name || "..."} ピック`
+                        )
+                      : L(
+                          `PICKS WITH ${selectedBrawler?.name?.toUpperCase() || "..."}`,
+                          `${selectedBrawler?.name || "..."} と同時ピック`
+                        )
+                  }
+                  subtitle={
+                    predictionMode === "against"
+                      ? L(
+                          `What ${selectedTeam.name} picks when playing against ${selectedBrawler?.name || "..."}`,
+                          `${selectedTeam.name} が ${selectedBrawler?.name || "..."} 対面で出すキャラ`
+                        )
+                      : L(
+                          `What ${selectedTeam.name} picks when playing with ${selectedBrawler?.name || "..."}`,
+                          `${selectedTeam.name} が ${selectedBrawler?.name || "..."} と組ませるキャラ`
+                        )
+                  }
                   onZoom={() => setZoomPanel("picks")}
                   headerRight={
                     <div className="flex items-center gap-3">
@@ -394,7 +417,7 @@ export default function PredictionDashboardPage() {
                                 : "text-gray-400 hover:text-white"
                             }`}
                           >
-                            {mode}
+                            {mode === "against" ? L("against", "対面") : L("with", "味方")}
                           </button>
                         ))}
                       </div>
@@ -404,7 +427,7 @@ export default function PredictionDashboardPage() {
                   <div className="flex-1 flex flex-col">
                     {!selectedBrawler ? (
                       <div className="flex-1 flex items-center justify-center text-gray-500 text-sm">
-                        Select a Target Brawler from the header above
+                        {L("Select a Target Brawler from the sidebar", "サイドバーから対象キャラクターを選択してください")}
                       </div>
                     ) : (
                       <RankedStatsTable
@@ -423,8 +446,8 @@ export default function PredictionDashboardPage() {
                 <Panel
                   heightFull={true}
                   icon={<Layers className="w-4 h-4 text-primary" />}
-                  title="Full Sets"
-                  subtitle="Every game: our 3 picks, opponent (by tag) and result"
+                  title={t("teams.fullSets")}
+                  subtitle={t("teams.fullSetsDesc")}
                   onZoom={() => setZoomPanel("sets")}
                 >
                   <div className="flex-1 flex flex-col">
@@ -446,7 +469,7 @@ export default function PredictionDashboardPage() {
               <div className="w-full sm:w-[280px] rounded-xl border border-white/10 bg-[#0c1017]/70 backdrop-blur-xl py-2.5 px-4 flex items-center justify-between shadow-xl">
                 <div>
                   <div className="text-[9px] text-primary font-black uppercase tracking-widest mb-0.5 opacity-80">
-                    Win Rate on {selectedMap ? selectedMap.name : "All Maps"}
+                    {t("brawlers.winRateOn", { map: selectedMap ? selectedMap.name : t("common.allMaps") })}
                   </div>
                   <div className={`text-2xl font-black drop-shadow-md ${stats.totalGames > 0 ? getWinRateColor(globalWinRate) : "text-gray-500"}`}>
                     {stats.totalGames > 0 ? `${globalWinRate.toFixed(1)}%` : "—"}
@@ -458,7 +481,7 @@ export default function PredictionDashboardPage() {
               <div className="w-full sm:w-[280px] rounded-xl border border-white/10 bg-[#0c1017]/70 backdrop-blur-xl py-2.5 px-4 flex items-center justify-between shadow-xl">
                 <div>
                   <div className="text-[9px] text-primary font-black uppercase tracking-widest mb-0.5 opacity-80">
-                    Games Played
+                    {t("brawlers.gamesPlayed")}
                   </div>
                   <div className="text-2xl font-black text-white drop-shadow-md">
                     {stats.totalGames > 0 ? stats.totalGames.toLocaleString() : "—"}

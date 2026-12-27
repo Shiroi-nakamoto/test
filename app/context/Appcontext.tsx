@@ -6,6 +6,7 @@ import { getStoredCode } from '@/lib/auth'
 interface AppSettings {
   theme: 'light' | 'dark' | 'system'
   colorScheme: string
+  language: 'en' | 'ja'
   timeRange: string
   region: string
   notifications: boolean
@@ -25,6 +26,7 @@ interface AppContextType {
 const defaultSettings: AppSettings = {
   theme: 'dark',
   colorScheme: 'white',
+  language: 'en',
   timeRange: 'all',
   region: 'all',
   notifications: true,
@@ -50,7 +52,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const saved = localStorage.getItem(storageKey)
       if (saved) {
         try {
-          setSettings(JSON.parse(saved))
+          const parsed = JSON.parse(saved)
+          setSettings({ ...defaultSettings, ...parsed })
         } catch (error) {
           console.error('Error loading settings:', error)
         }
@@ -66,6 +69,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       // Appliquer le schéma de couleurs via attribut data (pour éviter de casser next-themes)
       document.documentElement.setAttribute('data-theme', settings.colorScheme)
+      document.documentElement.lang = settings.language || 'en'
     }
   }, [settings, hasLoaded])
 
@@ -75,9 +79,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const saveSettings = () => {
     if (typeof window !== 'undefined') {
-      localStorage.setItem('brawlnalytics-settings', JSON.stringify(settings))
-      // Afficher une notification de succès (à implémenter avec un toast)
-      alert('Paramètres sauvegardés avec succès !')
+      localStorage.setItem(storageKey, JSON.stringify(settings))
     }
   }
 

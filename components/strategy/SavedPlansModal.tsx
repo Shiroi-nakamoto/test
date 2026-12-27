@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { X, Trash2, Download, Upload, FileText } from 'lucide-react'
 import { SavedPlan } from '@/types/strategy'
 import { deletePlan, exportPlan, importPlan } from '@/lib/strategy/storage'
+import { useTranslation } from '@/lib/i18n'
 
 interface SavedPlansModalProps {
     isOpen: boolean
@@ -20,6 +21,7 @@ export default function SavedPlansModal({
     onLoadPlan,
     onPlansChange
 }: SavedPlansModalProps) {
+    const { L } = useTranslation()
     const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
 
     if (!isOpen) return null
@@ -83,10 +85,10 @@ export default function SavedPlansModal({
                 <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between bg-black/30">
                     <div>
                         <h2 className="text-lg font-black text-white uppercase tracking-tight">
-                            Saved <span className="text-primary">Plans</span>
+                            {L('Saved', '保存済み')} <span className="text-primary">{L('Plans', 'プラン')}</span>
                         </h2>
                         <p className="text-[10px] text-gray-400 mt-0.5 font-bold uppercase tracking-widest">
-                            {plans.length} plan{plans.length !== 1 ? 's' : ''} available
+                            {L(`${plans.length} plan${plans.length !== 1 ? 's' : ''} available`, `${plans.length} 件のプラン`)}
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -94,10 +96,10 @@ export default function SavedPlansModal({
                             type="button"
                             onClick={handleImport}
                             className="px-3 py-1.5 rounded-xl bg-primary/15 text-primary hover:bg-primary/25 border border-primary/30 transition-all text-xs font-black uppercase flex items-center gap-1.5"
-                            title="Import plan"
+                            title={L('Import plan', 'プランをインポート')}
                         >
                             <Upload className="w-3.5 h-3.5" />
-                            <span>Import</span>
+                            <span>{L('Import', 'インポート')}</span>
                         </button>
                         <button
                             type="button"
@@ -114,7 +116,7 @@ export default function SavedPlansModal({
                     {plans.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-16 text-gray-500 gap-3">
                             <FileText className="w-12 h-12 opacity-25" />
-                            <p className="text-xs font-bold uppercase tracking-wider">No saved plans yet</p>
+                            <p className="text-xs font-bold uppercase tracking-wider">{L('No saved plans yet', '保存されたプランはありません')}</p>
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -150,13 +152,13 @@ export default function SavedPlansModal({
                                             }}
                                             className="flex-1 px-3 py-1.5 rounded-lg bg-primary text-[var(--color-on-primary)] text-[11px] font-black uppercase hover:bg-primary/90 transition-all"
                                         >
-                                            Load
+                                            {L('Load', '読み込む')}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => handleExport(plan.id)}
                                             className="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/10 text-gray-400 hover:text-white hover:bg-white/10 transition-all"
-                                            title="Export"
+                                            title={L('Export', 'エクスポート')}
                                         >
                                             <Download className="w-3.5 h-3.5" />
                                         </button>
@@ -166,14 +168,14 @@ export default function SavedPlansModal({
                                                 onClick={() => handleDelete(plan.id)}
                                                 className="px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-[10px] font-black uppercase hover:bg-red-500 transition-all"
                                             >
-                                                Confirm
+                                                {L('Confirm', '確定')}
                                             </button>
                                         ) : (
                                             <button
                                                 type="button"
                                                 onClick={() => setConfirmDelete(plan.id)}
                                                 className="px-2.5 py-1.5 rounded-lg bg-red-500/15 border border-red-500/30 text-red-400 hover:bg-red-500/25 transition-all"
-                                                title="Delete"
+                                                title={L('Delete', '削除')}
                                             >
                                                 <Trash2 className="w-3.5 h-3.5" />
                                             </button>

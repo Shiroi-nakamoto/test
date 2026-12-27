@@ -27,6 +27,7 @@ import { getAllTeams, REGIONS, Team, getTeamsByRegion } from "@/lib/teams";
 import TeamSelector from "@/components/analytics/TeamSelector";
 import TimeRangeControl, { TimeRangeValue } from "@/components/analytics/TimeRangeControl";
 import activeMapsData from "@/data/active_maps.json";
+import { useTranslation } from "@/lib/i18n";
 
 // Map lookup helper
 const mapIdToImage = new Map<number, string>();
@@ -116,6 +117,7 @@ function MultiMapSelector({
   onToggleMap: (mapName: string) => void;
   onClear: () => void;
 }) {
+  const { t, L } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -190,13 +192,13 @@ function MultiMapSelector({
                 />
               </div>
               <span className="text-xs font-bold text-primary truncate">
-                {selectedMaps.length === 1 ? selectedMaps[0] : `${selectedMaps.length} Maps`}
+                {selectedMaps.length === 1 ? selectedMaps[0] : L(`${selectedMaps.length} Maps`, `${selectedMaps.length} マップ`)}
               </span>
             </>
           ) : (
             <div className="flex items-center space-x-2 text-gray-400 text-xs">
               <MapPin className="w-4 h-4" />
-              <span>Select Maps</span>
+              <span>{t("scrims.selectMaps")}</span>
             </div>
           )}
         </div>
@@ -224,16 +226,16 @@ function MultiMapSelector({
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search map..."
+                placeholder={t("common.searchMaps")}
                 className="w-full bg-transparent text-xs text-white placeholder-gray-500 focus:outline-none"
               />
               {selectedMaps.length > 0 && (
                 <button
                   onClick={onClear}
                   className="text-[10px] text-gray-400 hover:text-white px-1.5 py-0.5 rounded bg-white/5"
-                  title="Clear all"
+                  title={t("scrims.clearAll")}
                 >
-                  Clear
+                  {t("common.clear")}
                 </button>
               )}
             </div>
@@ -283,6 +285,7 @@ const DEFAULT_TIME_RANGE: TimeRangeValue = {
 };
 
 export default function ScrimsPage() {
+  const { t, L } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [matchups, setMatchups] = useState<ScrimMatchup[]>([]);
   const [mostActive, setMostActive] = useState<MostActiveTeam[]>([]);
@@ -393,10 +396,10 @@ export default function ScrimsPage() {
       {/* HEADER */}
       <div>
         <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white flex items-center gap-2">
-          <span className="text-primary">Scrims</span> Dashboard
+          <span className="text-primary">{t("scrims.title")}</span> {t("scrims.dashboard")}
         </h1>
         <p className="text-xs text-gray-400 mt-1">
-          Competitive scrim sessions, bo3 sets breakdowns and global bans (Tier S & A)
+          {t("scrims.subtitle")}
         </p>
       </div>
 
@@ -406,7 +409,7 @@ export default function ScrimsPage() {
           {/* 1. DATE RANGE */}
           <div className="flex flex-col">
             <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 block">
-              Date Range
+              {t("teams.dateRange")}
             </span>
             <TimeRangeControl value={timeRange} onChange={setTimeRange} />
           </div>
@@ -414,7 +417,7 @@ export default function ScrimsPage() {
           {/* 2. REGION SELECTOR */}
           <div className="flex flex-col">
             <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 block">
-              Region
+              {t("common.region")}
             </span>
             <div className="flex rounded-xl p-1 border border-white/10 shadow-inner flex-wrap">
               {REGIONS.map((r) => (
@@ -440,14 +443,14 @@ export default function ScrimsPage() {
           <div className="w-48 flex flex-col">
             <div className="flex items-center justify-between mb-1.5 h-4">
               <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                Team
+                {t("common.team")}
               </span>
               {selectedTeam && (
                 <button
                   onClick={() => setSelectedTeam(null)}
                   className="text-[10px] text-primary hover:underline font-bold"
                 >
-                  Clear
+                  {t("common.clear")}
                 </button>
               )}
             </div>
@@ -463,14 +466,14 @@ export default function ScrimsPage() {
           <div className="w-48 flex flex-col">
             <div className="flex items-center justify-between mb-1.5 h-4">
               <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                Maps
+                {t("common.maps")}
               </span>
               {selectedMaps.length > 0 && (
                 <button
                   onClick={() => setSelectedMaps([])}
                   className="text-[10px] text-primary hover:underline font-bold"
                 >
-                  Clear ({selectedMaps.length})
+                  {t("common.clear")} ({selectedMaps.length})
                 </button>
               )}
             </div>
@@ -493,10 +496,10 @@ export default function ScrimsPage() {
                   ? "bg-primary text-black hover:bg-primary/90 shadow-lg shadow-primary/20 cursor-pointer active:scale-95"
                   : "bg-white/5 text-gray-500 border border-white/5 cursor-not-allowed opacity-40"
               }`}
-              title="Reset all filters to default"
+              title={t("scrims.resetFilters")}
             >
               <RotateCcw className={`w-3.5 h-3.5 ${isFiltered ? "text-black" : "text-gray-500"}`} />
-              <span>Clear All</span>
+              <span>{t("scrims.clearAll")}</span>
             </button>
           </div>
         </div>
@@ -512,10 +515,10 @@ export default function ScrimsPage() {
               <div className="flex items-center gap-1.5">
                 <Flame className="w-3.5 h-3.5 text-orange-400" />
                 <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                  Most Active
+                  {t("scrims.mostActive")}
                 </span>
               </div>
-              <span className="text-[10px] text-gray-400 font-bold">Set Record</span>
+              <span className="text-[10px] text-gray-400 font-bold">{t("scrims.setRecord")}</span>
             </div>
 
             {loading ? (
@@ -525,7 +528,7 @@ export default function ScrimsPage() {
                 ))}
               </div>
             ) : mostActive.length === 0 ? (
-              <div className="text-center py-4 text-xs text-gray-400">No scrims found</div>
+              <div className="text-center py-4 text-xs text-gray-400">{t("scrims.noScrims")}</div>
             ) : (
               <div className="space-y-1.5">
                 {mostActive.slice(0, 10).map((team, idx) => (
@@ -571,10 +574,10 @@ export default function ScrimsPage() {
               <div className="flex items-center gap-1.5">
                 <Gamepad2 className="w-3.5 h-3.5 text-primary" />
                 <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                  Modes Played
+                  {t("scrims.modesPlayed")}
                 </span>
               </div>
-              <span className="text-[10px] text-gray-400 font-bold">Sets</span>
+              <span className="text-[10px] text-gray-400 font-bold">{t("common.sets")}</span>
             </div>
 
             {loading ? (
@@ -584,7 +587,7 @@ export default function ScrimsPage() {
                 ))}
               </div>
             ) : modesPlayed.length === 0 ? (
-              <div className="text-center py-4 text-xs text-gray-400">No data</div>
+              <div className="text-center py-4 text-xs text-gray-400">{t("common.noData")}</div>
             ) : (
               <div className="space-y-1.5">
                 {modesPlayed.map((m) => (
@@ -627,7 +630,7 @@ export default function ScrimsPage() {
           ) : displayedMatchups.length === 0 ? (
             <div className="border border-white/10 rounded-xl bg-[#0c1017]/70 backdrop-blur-xl p-12 text-center text-gray-400">
               <Swords className="w-8 h-8 mx-auto mb-2 opacity-40 text-primary" />
-              <p className="text-sm">No Tier S/A scrim matchups found with current filters.</p>
+              <p className="text-sm">{L("No Tier S/A scrim matchups found with current filters.", "現在の条件に一致するTier S/Aスクリムが見つかりません。")}</p>
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -652,8 +655,8 @@ export default function ScrimsPage() {
                           className="flex items-center gap-1.5 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 w-full"
                           title={
                             matchup.gbStatus === "not_enough_sets"
-                              ? "Scrims with 4 or fewer sets do not attempt to predict global bans"
-                              : "Predicted Global Bans"
+                              ? L("Scrims with 4 or fewer sets do not attempt to predict global bans", "4セット以下のスクリムではグローバルBAN予測を行いません")
+                              : L("Predicted Global Bans", "予測グローバルBAN")
                           }
                         >
                           <ShieldAlert className="w-3.5 h-3.5 text-yellow-400 flex-shrink-0" />
@@ -668,11 +671,11 @@ export default function ScrimsPage() {
                             </div>
                           ) : matchup.gbStatus === "not_enough_sets" ? (
                             <span className="text-[10px] text-gray-400 font-bold italic truncate">
-                              Not enough sets
+                              {L("Not enough sets", "セット数不足")}
                             </span>
                           ) : (
                             <span className="text-[10px] text-gray-400 font-bold italic truncate">
-                              (Probably no G.B.)
+                              {L("(Probably no G.B.)", "（グロバンなし推定）")}
                             </span>
                           )}
                         </div>
@@ -755,7 +758,7 @@ export default function ScrimsPage() {
                         <div className="text-right">
                           <div className="text-[11px] font-bold text-gray-300">{matchup.date}</div>
                           <div className="text-[10px] text-gray-400 font-bold">
-                            {matchup.sets.length} sets
+                            {matchup.sets.length} {L("sets", "セット")}
                           </div>
                         </div>
                         <div className="p-1 rounded border border-white/10 bg-black/30 text-gray-400">
@@ -772,7 +775,7 @@ export default function ScrimsPage() {
                     {isExpanded && (
                       <div className="border-t border-white/10 bg-black/30 p-3.5 space-y-2">
                         <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-2 mb-1.5">
-                          Sets Breakdown (Map · Picks & Bans · BO3 Result)
+                          {L("Sets Breakdown (Map · Picks & Bans · BO3 Result)", "セット詳細（マップ・ピック＆BAN・BO3結果）")}
                         </div>
 
                         <div className="space-y-2">

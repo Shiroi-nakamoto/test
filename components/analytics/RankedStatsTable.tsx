@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { MatchupStats } from "@/types/brawlers";
+import { useTranslation } from "@/lib/i18n";
 
 interface RankedStatsTableProps {
   data: MatchupStats[];
@@ -37,7 +38,7 @@ export default function RankedStatsTable({
   itemsPerPage = 15,
   totalGamesForPickRate,
   isLoading = false,
-  emptyLabel = "No data available for this selection",
+  emptyLabel,
   isPairs = false,
   isBans = false,
   showBanRate = false,
@@ -46,6 +47,14 @@ export default function RankedStatsTable({
   hidePagination = false,
   hidePickRate = false,
 }: RankedStatsTableProps) {
+  const { t, language } = useTranslation();
+  const resolvedEmptyLabel = emptyLabel ?? t("common.noData");
+  const resolvedGamesLabel =
+    language === "ja"
+      ? gamesLabel.toUpperCase() === "SETS"
+        ? "セット"
+        : "試合"
+      : gamesLabel;
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
@@ -95,18 +104,18 @@ export default function RankedStatsTable({
         className="items-center px-1.5 pb-2.5 border-b border-gray-700/50 text-[10px] font-black text-gray-500 uppercase tracking-widest"
       >
         <span className="text-right pr-0.5 w-full">#</span>
-        <span>{isPairs ? "Pair" : "Brawler"}</span>
+        <span>{isPairs ? (language === "ja" ? "デュオ" : "Pair") : t("common.brawler")}</span>
         {isBans ? (
           <>
-            <span className="text-center">BANS</span>
-            <span className="text-right pr-0.5">{showBanRate ? "BR" : "WR"}</span>
+            <span className="text-center">BAN</span>
+            <span className="text-right pr-0.5">{showBanRate ? (language === "ja" ? "BAN率" : "BR") : (language === "ja" ? "勝率" : "WR")}</span>
           </>
         ) : (
           <>
-            <span className="text-center">{gamesLabel}</span>
-            <span className="text-center pl-1.5">Win</span>
-            <span className="text-right pr-0.5">WR</span>
-            {hasPickRate && <span className="text-center">PR</span>}
+            <span className="text-center">{resolvedGamesLabel}</span>
+            <span className="text-center pl-1.5">{t("common.win")}</span>
+            <span className="text-right pr-0.5">{language === "ja" ? "勝率" : "WR"}</span>
+            {hasPickRate && <span className="text-center">{language === "ja" ? "採用" : "PR"}</span>}
           </>
         )}
       </div>
@@ -226,7 +235,7 @@ export default function RankedStatsTable({
           </>
         ) : (
           <div className="p-8 text-center text-gray-500 text-xs">
-            {emptyLabel}
+            {resolvedEmptyLabel}
           </div>
         )}
       </div>

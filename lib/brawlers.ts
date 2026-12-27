@@ -6,17 +6,23 @@ export interface SimpleBrawler {
   name: string
 }
 
+const ALL_BRAWLERS: SimpleBrawler[] = brawlersData.items
+  .map(item => ({
+    id: item.id,
+    name: item.name
+  }))
+  .sort((a, b) => a.name.localeCompare(b.name))
+
+const BRAWLER_BY_ID = new Map<number, SimpleBrawler>(
+  ALL_BRAWLERS.map(b => [b.id, b])
+)
+
 export function getAllBrawlers(): SimpleBrawler[] {
-  return brawlersData.items
-    .map(item => ({
-      id: item.id,
-      name: item.name
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name))
+  return ALL_BRAWLERS
 }
 
 export function getBrawlerById(id: number): SimpleBrawler | undefined {
-  return getAllBrawlers().find(b => b.id === id)
+  return BRAWLER_BY_ID.get(id)
 }
 
 // update v1.1
