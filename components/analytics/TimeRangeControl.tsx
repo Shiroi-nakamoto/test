@@ -42,7 +42,7 @@ export default function TimeRangeControl({
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <div className="flex rounded-xl p-1 border border-primary/20 shadow-inner">
+      <div className="flex rounded-xl p-1 border border-white/10 bg-black/40 shadow-inner">
         {resolvedOptions.map((opt) => (
           <button
             key={opt.value}
@@ -73,7 +73,7 @@ export default function TimeRangeControl({
       </div>
 
       {showCustomDate && (
-        <div className="flex items-center rounded-xl p-1 border border-primary/20 shadow-inner animate-in fade-in slide-in-from-right-4 duration-500">
+        <div className="flex items-center rounded-xl p-1 border border-white/10 bg-black/40 shadow-inner animate-in fade-in slide-in-from-right-4 duration-500">
           <div className="flex items-center px-2 py-0.5 gap-2">
             <input
               type="date"

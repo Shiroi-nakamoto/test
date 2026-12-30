@@ -36,6 +36,7 @@ export interface ScrimMatchup {
   sets: ScrimSet[];
   predictedGlobalBans: { id: number; name: string }[];
   gbStatus: "bans" | "no_gb" | "not_enough_sets";
+  isFearless?: boolean;
 }
 
 export interface ScrimsFilterParams {
@@ -655,6 +656,35 @@ export async function getScrimsDashboardData(
       gbStatus = predictedGlobalBans.length > 0 ? "bans" : "no_gb";
     }
 
+    // Detección discreta de Hard Fearless: >=3 sets sin repetir ningún brawler entre sets
+    let isFearless = false;
+    if (normalizedSets.length >= 3) {
+      const seenAcrossSets = new Set<string>();
+      let repeated = false;
+      let setsWithPicks = 0;
+      for (const st of normalizedSets) {
+        const repGame = st.games[st.games.length - 1] || st.games[0];
+        if (!repGame) continue;
+        const setPicks = new Set<string>();
+        for (const p of [...repGame.t1Picks, ...repGame.t2Picks]) {
+          const key = p.id ? String(p.id) : (p.name || "").trim().toUpperCase();
+          if (key) setPicks.add(key);
+        }
+        if (setPicks.size >= 4) {
+          setsWithPicks++;
+          for (const k of setPicks) {
+            if (seenAcrossSets.has(k)) {
+              repeated = true;
+              break;
+            }
+            seenAcrossSets.add(k);
+          }
+        }
+        if (repeated) break;
+      }
+      isFearless = !repeated && setsWithPicks >= 3;
+    }
+
     matchups.push({
       id: `${firstSet.date}-${team1}-${team2}-${idx}`,
       date: firstSet.date,
@@ -668,6 +698,7 @@ export async function getScrimsDashboardData(
       sets: normalizedSets,
       predictedGlobalBans,
       gbStatus,
+      isFearless,
     });
   }
 

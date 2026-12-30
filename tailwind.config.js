@@ -9,7 +9,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primary: 'var(--color-primary)',
+        primary: 'rgba(var(--color-primary-rgb), <alpha-value>)',
         secondary: 'var(--color-secondary)',
       }
     }

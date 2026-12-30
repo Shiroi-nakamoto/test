@@ -30,6 +30,7 @@ import {
   Swords,
   ClipboardPenLine,
   Sparkles,
+  Flame,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthProvider'
 import { useAppContext } from '../app/context/Appcontext'
@@ -73,6 +74,7 @@ export default function Navbar() {
     { name: t('nav.prediction'), href: '/prediction', icon: <ScatterChart className="w-4 h-4" /> },
     { name: t('nav.globans'), href: '/prediction/globans', icon: <Ban className="w-4 h-4" /> },
     { name: t('nav.draftAssistant'), href: '/prediction/draft', icon: <Sparkles className="w-4 h-4" /> },
+    { name: t('nav.seriesImpact'), href: '/prediction/impact', icon: <Flame className="w-4 h-4" /> },
   ]
 
   const strategyItems = [

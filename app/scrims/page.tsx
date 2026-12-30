@@ -179,7 +179,7 @@ function MultiMapSelector({
         ref={buttonRef}
         type="button"
         onClick={() => (isOpen ? setIsOpen(false) : openDropdown())}
-        className="flex items-center justify-between w-full h-10 px-3 rounded-xl bg-gradient-to-br from-gray-800/60 to-gray-900/60 border border-gray-700/50 hover:border-primary transition-all duration-300"
+        className="flex items-center justify-between w-full h-10 px-3 rounded-xl bg-black/40 border border-white/10 hover:border-white/25 transition-all duration-200"
       >
         <div className="flex items-center space-x-2.5 overflow-hidden">
           {selectedMaps.length > 0 ? (
@@ -754,7 +754,15 @@ export default function ScrimsPage() {
                       </div>
 
                       {/* Right: Date, Total Sets & Chevron (ANCHO FIJO A LA DERECHA) */}
-                      <div className="w-[120px] flex-shrink-0 flex items-center justify-end gap-2.5">
+                      <div className="w-[140px] flex-shrink-0 flex items-center justify-end gap-2">
+                        {matchup.isFearless && (
+                          <span
+                            className="px-1.5 py-0.5 rounded bg-primary/15 text-primary border border-primary/35 text-[9px] font-black uppercase tracking-wider shrink-0"
+                            title={L("Hard Fearless scrim (0 repeated brawlers across sets)", "ハードフィアレス（セット間でキャラ重複なし）")}
+                          >
+                            FL
+                          </span>
+                        )}
                         <div className="text-right">
                           <div className="text-[11px] font-bold text-gray-300">{matchup.date}</div>
                           <div className="text-[10px] text-gray-400 font-bold">

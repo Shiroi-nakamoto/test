@@ -936,7 +936,7 @@ export default function DraftAssistantPage() {
               </div>
               {fearlessMode !== "off" && (
                 <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/30">
-                  Set {activeSetIndex + 1}
+                  M{activeSetIndex + 1}
                 </span>
               )}
             </div>
@@ -1279,7 +1279,7 @@ export default function DraftAssistantPage() {
                                 : "bg-white/10 text-gray-400"
                             }`}
                           >
-                            S{idx + 1}
+                            M{idx + 1}
                           </span>
                           {modeIcon ? (
                             <img
@@ -2020,10 +2020,10 @@ export default function DraftAssistantPage() {
                                       <span
                                         className="text-[8.5px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/35 shrink-0"
                                         title={`High priority on upcoming ${rec.keyFutureSets
-                                          .map((n) => `Set ${n}`)
+                                          .map((n) => `Map ${n}`)
                                           .join(", ")}`}
                                       >
-                                        KEY {rec.keyFutureSets.map((n) => `S${n}`).join("/")}
+                                        KEY {rec.keyFutureSets.map((n) => `M${n}`).join("/")}
                                       </span>
                                     )}
                                 </div>

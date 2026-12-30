@@ -20,6 +20,7 @@ export const translations = {
     'nav.prediction': 'Prediction',
     'nav.globans': 'Globans Predict',
     'nav.draftAssistant': 'Draft Assistant',
+    'nav.seriesImpact': 'Brawler Impact',
     'nav.settings': 'Settings',
     'nav.logout': 'Logout',
 
@@ -324,6 +325,7 @@ export const translations = {
     'nav.prediction': '勝率予測',
     'nav.globans': 'グローバルBAN予測',
     'nav.draftAssistant': 'ドラフトアシスタント',
+    'nav.seriesImpact': 'キャラインパクト',
     'nav.settings': '設定',
     'nav.logout': 'ログアウト',
 

@@ -48,7 +48,7 @@ export default function BrawlerSelector({ brawlers, selectedBrawlers, onSelectBr
       {/* ── Trigger button – fixed height, images fill a wrapping grid ── */}
       <button
         onClick={() => setIsOpen(prev => !prev)}
-        className="flex items-center justify-between w-full px-3 py-2 rounded-xl bg-gradient-to-br from-gray-800/60 to-gray-900/60 border border-gray-700/50 hover:border-primary transition-all duration-300 min-h-[56px]"
+        className="flex items-center justify-between w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 hover:border-white/25 transition-all duration-200 min-h-[40px]"
       >
         {selectedBrawlers.length === 0 ? (
           /* placeholder */

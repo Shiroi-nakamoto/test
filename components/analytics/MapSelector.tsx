@@ -96,10 +96,10 @@ export default function MapSelector({ maps, selectedMap, onSelectMap, variant = 
       <button
         ref={buttonRef}
         onClick={() => (isOpen ? closeDropdown() : openDropdown())}
-        className={`flex items-center justify-between w-full transition-all ${
+        className={`flex items-center justify-between w-full transition-all rounded-xl bg-black/40 border border-white/10 hover:border-white/25 ${
           variant === 'compact' 
-            ? 'px-3 py-2 bg-gray-800/80 border border-gray-700/50 rounded-xl hover:bg-gray-700/80 hover:border-primary/50' 
-            : 'p-4 rounded-xl bg-gradient-to-br from-gray-800/60 to-gray-900/60 border border-gray-700/50 hover:border-primary'
+            ? 'px-3 py-2 h-10' 
+            : 'p-4'
         }`}
       >
         <div className={`flex items-center ${variant === 'compact' ? 'space-x-3' : 'space-x-4'}`}>

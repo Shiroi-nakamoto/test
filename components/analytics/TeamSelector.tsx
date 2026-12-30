@@ -152,8 +152,8 @@ export default function TeamSelector({ teams, selectedTeam, onSelectTeam, varian
                 ref={buttonRef}
                 type="button"
                 onClick={() => (isOpen ? closeDropdown() : openDropdown())}
-                className={`flex items-center justify-between w-full rounded-xl bg-gradient-to-br from-gray-800/60 to-gray-900/60 border border-gray-700/50 hover:border-primary transition-all duration-300 ${
-                    isCompact ? 'p-2 h-10' : 'p-4'
+                className={`flex items-center justify-between w-full rounded-xl bg-black/40 border border-white/10 hover:border-white/25 transition-all duration-200 ${
+                    isCompact ? 'px-2.5 py-2 h-10' : 'p-4'
                 }`}
             >
                 <div className="flex items-center space-x-3 overflow-hidden">
