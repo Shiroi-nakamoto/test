@@ -143,7 +143,7 @@ export default function BanStatsTable({
                       item.brawlerIds.map((id) => (
                         <div key={id} className="w-8 h-8 rounded-lg bg-primary/15 border border-primary/20 flex-shrink-0 flex items-center justify-center overflow-hidden">
                           <img
-                            src={`/brawlers/${id}.png`}
+                            src={id ? `/brawlers/${id}.png` : '/brawlers/default.png'}
                             alt={`Brawler ${id}`}
                             className="w-full h-full object-cover"
                             onError={(e) => {
@@ -155,7 +155,7 @@ export default function BanStatsTable({
                     ) : (
                       <div className="w-8 h-8 rounded-lg bg-primary/15 border border-primary/20 flex-shrink-0 flex items-center justify-center overflow-hidden">
                         <img
-                          src={`/brawlers/${item.brawlerId}.png`}
+                          src={item.brawlerId ? `/brawlers/${item.brawlerId}.png` : '/brawlers/default.png'}
                           alt={item.brawlerName}
                           className="w-full h-full object-cover"
                           onError={(e) => {

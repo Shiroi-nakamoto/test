@@ -18,6 +18,103 @@ export interface Team {
 
 export const REGIONS = ['ALL', 'EMEA', 'NA', 'SA', 'APAC'] as const;
 
+// Mapa exacto de logos disponibles en /public/team/ (slug normalizado -> nombre real de archivo)
+// Evita peticiones 404 en consola para equipos sin logo y respeta mayúsculas/espacios en Linux/Vercel.
+const TEAM_LOGO_FILES: Record<string, string> = {
+    '0ping': '0ping.png',
+    'abc': 'abc.png',
+    'ace_xero': 'ace_xero.png',
+    'al': 'al.png',
+    'amn': 'amn.png',
+    'axis': 'AXIS.png',
+    'axr': 'axr.png',
+    'bc_eu': 'bc EU.png',
+    'bgt': 'bgt.png',
+    'bh': 'bh.png',
+    'bhg': 'bhg.png',
+    'big': 'big.png',
+    'big_chal': 'big_chal.png',
+    'bigs': 'bigs.png',
+    'cgn': 'cgn.png',
+    'cmm': 'cmm.png',
+    'cne': 'cne.png',
+    'cr': 'cr.png',
+    'daycare': 'daycare.png',
+    'dontfinxso': 'dontfinxso.png',
+    'elevate': 'elevate.png',
+    'eno': 'eno.png',
+    'er': 'er.png',
+    'eternal': 'eternal.png',
+    'fa_homeless': 'fa_homeless.png',
+    'fennel': 'fennel.png',
+    'fg': 'fg.png',
+    'fl': 'fl.png',
+    'fnrs': 'FNRS.png',
+    'frenzy': 'FRENZY.png',
+    'fut': 'fut.png',
+    'fut_aca': 'fut_aca.png',
+    'fz': 'fz.png',
+    'hmb': 'hmb.png',
+    'hmble': 'hmble.png',
+    'igm': 'IGM.png',
+    'ins': 'ins.png',
+    'kaio': 'kaio.png',
+    'kbp': 'kbp.png',
+    'kds': 'kds.png',
+    'kebap': 'kebap.png',
+    'kozaki': 'KOZAKI.png',
+    'kru': 'kru.png',
+    'legacy': 'legacy.png',
+    'lev': 'lev.png',
+    'loud': 'loud.png',
+    'mad': 'mad.png',
+    'metiz': 'METIZ.png',
+    'mtz': 'mtz.png',
+    'mzp': 'mzp.png',
+    'navi': 'navi.png',
+    'nhg': 'nhg.png',
+    'ninguem': 'ninguem.png',
+    'nns': 'nns.png',
+    'novo': 'novo.png',
+    'ns_na': 'ns_na.png',
+    'ns_sa': 'ns_sa.png',
+    'ocx': 'OCX.png',
+    'olimpo': 'olimpo.png',
+    'rcf': 'rcf.png',
+    'red': 'red.png',
+    'reject': 'REJECT.png',
+    'rev_eu': 'REV EU.png',
+    'rival': 'RIVAL.png',
+    'rlm': 'rlm.png',
+    'rlm_aca': 'rlm aca.png',
+    'rntx': 'rntx.png',
+    'sk': 'sk.png',
+    'skc': 'skc.png',
+    'skc_ea': 'skc_ea.png',
+    'skc_sa': 'skc_sa.png',
+    'sks': 'sks.png',
+    'sn_fa': 'SN_FA.png',
+    'sol': 'sol.png',
+    'ssg': 'ssg.png',
+    'stmn': 'stmn.png',
+    'sup': 'sup.png',
+    'sxs': 'sxs.png',
+    'te': 'te.png',
+    'th': 'th.png',
+    'tlf': 'tlf.png',
+    'trb': 'trb.png',
+    'tribe': 'tribe.png',
+    'ttm': 'ttm.png',
+    'vatic': 'vatic.png',
+    'vic_day': 'vic day.png',
+    'vl': 'vl.png',
+    'vtc': 'vtc.png',
+    'wwl': 'wwl.png',
+    'zenith': 'ZENITH.png',
+    'zeta': 'zeta.png',
+    'zoos': 'zoos.png',
+};
+
 export function getAllPlayers(): Player[] {
     return sheetData as Player[]
 }
@@ -89,7 +186,7 @@ export function getAllTeams(): Team[] {
             teams.push({
                 name,
                 players,
-                logoUrl: `/team/${name.toLowerCase().replace(/\s+/g, '_')}.png`,
+                logoUrl: getTeamLogoUrl(name),
                 region: computeTeamRegion(players),
                 tier: highestTier || 'C',
             })
@@ -136,7 +233,9 @@ export function getTeamLogoUrl(teamName?: string | null): string {
     }
     const clean = teamName.trim();
     const snake = clean.toLowerCase().replace(/[\s_]+/g, '_');
-    return `/team/${snake}.png`;
+    const filename = TEAM_LOGO_FILES[snake];
+    if (!filename) return '/team/default.png';
+    return `/team/${encodeURIComponent(filename)}`;
 }
 
 // update v1.1

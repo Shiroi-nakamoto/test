@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabaseClient";
-import { getTeamFromTags, getAllTeams, Team } from "@/lib/teams";
+import { getTeamFromTags, getAllTeams, getTeamLogoUrl, Team } from "@/lib/teams";
 import brawlersData from "@/data/brawlers.json";
 
 export interface ScrimGame {
@@ -110,10 +110,51 @@ export const MODE_CONFIG: Record<string, { label: string; iconUrl: string }> = {
   },
 };
 
+const SCRIMS_CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutos
+const SCRIMS_CACHE_MAX_ENTRIES = 24;
+const scrimsCache = new Map<string, { data: ScrimsDashboardData; timestamp: number }>();
+const scrimsInFlight = new Map<string, Promise<ScrimsDashboardData>>();
+
 /**
  * Obtiene y agrupa todas las scrims por enfrentamientos (Matchups) y sets
+ * Con caché en memoria (3 min) y deduplicación de peticiones concurrentes.
  */
 export async function getScrimsDashboardData(
+  params: ScrimsFilterParams = {}
+): Promise<ScrimsDashboardData> {
+  const cacheKey = JSON.stringify({
+    region: (params.region || "ALL").toUpperCase(),
+    days: params.startDate || params.endDate ? null : (params.days ?? 0),
+    startDate: params.startDate || null,
+    endDate: params.endDate || null,
+  });
+
+  const cached = scrimsCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < SCRIMS_CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  const inFlight = scrimsInFlight.get(cacheKey);
+  if (inFlight) return inFlight;
+
+  const promise = computeScrimsDashboardData(params).then((result) => {
+    if (scrimsCache.size >= SCRIMS_CACHE_MAX_ENTRIES) {
+      const oldestKey = scrimsCache.keys().next().value;
+      if (oldestKey !== undefined) scrimsCache.delete(oldestKey);
+    }
+    scrimsCache.set(cacheKey, { data: result, timestamp: Date.now() });
+    return result;
+  });
+
+  scrimsInFlight.set(cacheKey, promise);
+  try {
+    return await promise;
+  } finally {
+    scrimsInFlight.delete(cacheKey);
+  }
+}
+
+async function computeScrimsDashboardData(
   params: ScrimsFilterParams = {}
 ): Promise<ScrimsDashboardData> {
   const allTeams = getAllTeams();
@@ -212,7 +253,7 @@ export async function getScrimsDashboardData(
     if (!teamName || teamName === "UKN" || teamName === "?") return "/team/default.png";
     const found = allTeams.find((t) => t.name.toLowerCase() === teamName.toLowerCase());
     if (found && found.logoUrl) return found.logoUrl;
-    return `/team/${teamName.toLowerCase().replace(/\s+/g, "_")}.png`;
+    return getTeamLogoUrl(teamName);
   };
 
   // 1. Filtrar por región si aplica

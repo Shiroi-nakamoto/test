@@ -130,6 +130,39 @@ export interface MapBrawlerBanStats {
   winRate: number;
 }
 
+// ---------------------------------------------------------------------------
+// In-memory TTL cache + in-flight request deduplication
+// ---------------------------------------------------------------------------
+const MAP_CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutes
+const MAP_CACHE_MAX_ENTRIES = 50;
+
+const rawMatchesCache = new Map<string, { data: any[]; timestamp: number }>();
+const rawMatchesInFlight = new Map<string, Promise<any[]>>();
+
+const rpcAnalyticsCache = new Map<string, { data: MapBrawlerStats[]; timestamp: number }>();
+const rpcAnalyticsInFlight = new Map<string, Promise<MapBrawlerStats[]>>();
+
+const rawBansCache = new Map<string, { data: any[]; timestamp: number }>();
+const rawBansInFlight = new Map<string, Promise<any[]>>();
+
+function setBoundedCache<T>(map: Map<string, { data: T; timestamp: number }>, key: string, data: T) {
+  if (map.size >= MAP_CACHE_MAX_ENTRIES) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) map.delete(oldestKey);
+  }
+  map.set(key, { data, timestamp: Date.now() });
+}
+
+function buildBaseMapKey(params: MapAnalyticsParams): string {
+  return JSON.stringify({
+    map: (params.mapName || "all").toLowerCase(),
+    days: params.startDate || params.endDate ? null : (Number(params.days) || 0),
+    startDate: params.startDate || null,
+    endDate: params.endDate || null,
+    decisiveOnly: !!params.decisiveOnly,
+  });
+}
+
 function buildMatchesQuery(params: MapAnalyticsParams) {
   let query = supabase
     .from("DATABS")
@@ -160,28 +193,64 @@ function buildMatchesQuery(params: MapAnalyticsParams) {
   return query;
 }
 
-async function fetchAllMatches(params: MapAnalyticsParams): Promise<any[]> {
-  const baseQuery = buildMatchesQuery(params);
-  const PAGE_SIZE = 1000;
-  const allMatches: any[] = [];
-  let page = 0;
-  let hasMore = true;
-
-  while (hasMore) {
-    const { data, error } = await baseQuery.range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
-    if (error) {
-      console.error("[mapAnalytics] error fetching matches batch:", error.message);
-      throw error;
-    }
-    const batch = data || [];
-    allMatches.push(...batch);
-    hasMore = batch.length === PAGE_SIZE;
-    page++;
-    
-    // Safety cap to avoid infinite loops
-    if (page >= 5000) break;
+async function fetchAllMatchesUnfiltered(params: MapAnalyticsParams): Promise<any[]> {
+  const key = buildBaseMapKey(params);
+  const cached = rawMatchesCache.get(key);
+  if (cached && Date.now() - cached.timestamp < MAP_CACHE_TTL_MS) {
+    return cached.data;
   }
+  const inFlight = rawMatchesInFlight.get(key);
+  if (inFlight) return inFlight;
 
+  const promise = (async () => {
+    const PAGE_SIZE = 1000;
+    const BATCH_SIZE = 3;
+    const MAX_PAGES = 5000;
+    const allMatches: any[] = [];
+    let page = 0;
+    let hasMore = true;
+
+    while (hasMore && page < MAX_PAGES) {
+      const batchPages: number[] = [];
+      for (let i = 0; i < BATCH_SIZE && page + i < MAX_PAGES; i++) {
+        batchPages.push(page + i);
+      }
+
+      const results = await Promise.all(
+        batchPages.map((p) =>
+          buildMatchesQuery(params).range(p * PAGE_SIZE, (p + 1) * PAGE_SIZE - 1)
+        )
+      );
+
+      for (const { data, error } of results) {
+        if (error) {
+          console.error("[mapAnalytics] error fetching matches batch:", error.message);
+          throw error;
+        }
+        const batch = data || [];
+        allMatches.push(...batch);
+        if (batch.length < PAGE_SIZE) {
+          hasMore = false;
+          break;
+        }
+      }
+      page += batchPages.length;
+    }
+
+    setBoundedCache(rawMatchesCache, key, allMatches);
+    return allMatches;
+  })();
+
+  rawMatchesInFlight.set(key, promise);
+  try {
+    return await promise;
+  } finally {
+    rawMatchesInFlight.delete(key);
+  }
+}
+
+async function fetchAllMatches(params: MapAnalyticsParams): Promise<any[]> {
+  const allMatches = await fetchAllMatchesUnfiltered(params);
   if (params.region && params.region.toUpperCase() !== "ALL") {
     return allMatches.filter((m) => matchBelongsToRegion(m, params.region));
   }
@@ -194,47 +263,77 @@ export async function getMapBrawlerAnalytics(
   const numDays = Number(params.days);
   const region = (params.region || "ALL").toUpperCase().trim();
 
-  // Use fast SQL RPC only when querying ALL regions
+  // Use fast SQL RPC only when querying ALL regions (with 3-min cache + deduplication)
   if (region === "ALL") {
-    try {
-      const { data, error } = await supabase.rpc("get_map_brawler_analytics", {
-        p_map_name: params.mapName || "all",
-        p_region: "ALL",
-        p_days: isNaN(numDays) ? 0 : numDays,
-        p_start_date: params.startDate || null,
-        p_end_date: params.endDate || null,
-        p_decisive_only: params.decisiveOnly ?? false,
-        p_excluded_brawlers: params.excludedBrawlers || [],
-      });
+    const rpcKey = JSON.stringify({
+      map: (params.mapName || "all").toLowerCase(),
+      days: params.startDate || params.endDate ? null : (isNaN(numDays) ? 0 : numDays),
+      startDate: params.startDate || null,
+      endDate: params.endDate || null,
+      decisiveOnly: params.decisiveOnly ?? false,
+      excluded: [...(params.excludedBrawlers || [])].sort((a, b) => a - b),
+    });
 
-      if (!error && Array.isArray(data)) {
-        const rows = data as MapBrawlerAnalyticsRow[];
-        return rows
-          .map((r) => {
-            const wins = Number(r.wins);
-            const games = Number(r.games);
-            const totalMatches = Number(r.total_map_matches || 0);
-            const winRate = games > 0 ? (wins / games) * 100 : 0;
-            const pickRate = totalMatches > 0 ? (games / totalMatches) * 100 : 0;
-            return {
-              brawlerId: r.brawler_id,
-              brawlerName: r.brawler_name,
-              winRate,
-              pickRate,
-              banRate: 0,
-              impactScore: winRate * 0.4 + pickRate * 0.3,
-              games,
-              wins,
-              losses: games - wins,
-              bans: Number(r.bans || 0),
-              totalMapMatches: totalMatches,
-              totalMapBanMatches: Number(r.total_map_ban_matches || 0),
-            };
-          })
-          .sort((a, b) => b.games - a.games);
+    const cachedRpc = rpcAnalyticsCache.get(rpcKey);
+    if (cachedRpc && Date.now() - cachedRpc.timestamp < MAP_CACHE_TTL_MS) {
+      return cachedRpc.data;
+    }
+    const existingRpc = rpcAnalyticsInFlight.get(rpcKey);
+    if (existingRpc) return existingRpc;
+
+    const rpcPromise = (async (): Promise<MapBrawlerStats[] | null> => {
+      try {
+        const { data, error } = await supabase.rpc("get_map_brawler_analytics", {
+          p_map_name: params.mapName || "all",
+          p_region: "ALL",
+          p_days: isNaN(numDays) ? 0 : numDays,
+          p_start_date: params.startDate || null,
+          p_end_date: params.endDate || null,
+          p_decisive_only: params.decisiveOnly ?? false,
+          p_excluded_brawlers: params.excludedBrawlers || [],
+        });
+
+        if (!error && Array.isArray(data)) {
+          const rows = data as MapBrawlerAnalyticsRow[];
+          const mapped = rows
+            .map((r) => {
+              const wins = Number(r.wins);
+              const games = Number(r.games);
+              const totalMatches = Number(r.total_map_matches || 0);
+              const winRate = games > 0 ? (wins / games) * 100 : 0;
+              const pickRate = totalMatches > 0 ? (games / totalMatches) * 100 : 0;
+              return {
+                brawlerId: r.brawler_id,
+                brawlerName: r.brawler_name,
+                winRate,
+                pickRate,
+                banRate: 0,
+                impactScore: winRate * 0.4 + pickRate * 0.3,
+                games,
+                wins,
+                losses: games - wins,
+                bans: Number(r.bans || 0),
+                totalMapMatches: totalMatches,
+                totalMapBanMatches: Number(r.total_map_ban_matches || 0),
+              };
+            })
+            .sort((a, b) => b.games - a.games);
+          setBoundedCache(rpcAnalyticsCache, rpcKey, mapped);
+          return mapped;
+        }
+      } catch (err: any) {
+        console.warn("[mapAnalytics] RPC fallback to JS execution:", err?.message);
       }
-    } catch (err: any) {
-      console.warn("[mapAnalytics] RPC fallback to JS execution:", err?.message);
+      return null;
+    })();
+
+    const wrappedPromise = rpcPromise.then((res) => res ?? []);
+    rpcAnalyticsInFlight.set(rpcKey, wrappedPromise);
+    try {
+      const rpcResult = await rpcPromise;
+      if (rpcResult) return rpcResult;
+    } finally {
+      rpcAnalyticsInFlight.delete(rpcKey);
     }
   }
 
@@ -392,50 +491,96 @@ export async function getMapBrawlerPairs(
     .slice(0, limitNum);
 }
 
+async function fetchRawBanMatches(params: MapAnalyticsParams): Promise<any[]> {
+  const key = buildBaseMapKey(params);
+  const cached = rawBansCache.get(key);
+  if (cached && Date.now() - cached.timestamp < MAP_CACHE_TTL_MS) {
+    return cached.data;
+  }
+  const inFlight = rawBansInFlight.get(key);
+  if (inFlight) return inFlight;
+
+  const buildBanQuery = () => {
+    let query = supabase
+      .from("DATABS")
+      .select(
+        "team1_player1_ban, team1_player1_ban_id, team1_player2_ban, team1_player2_ban_id, team1_player3_ban, team1_player3_ban_id, team2_player1_ban, team2_player1_ban_id, team2_player2_ban, team2_player2_ban_id, team2_player3_ban, team2_player3_ban_id, date, is_decisive_game, average_region_team1, average_region_team2, team1_player1_tag, team1_player2_tag, team1_player3_tag, team2_player1_tag, team2_player2_tag, team2_player3_tag, result_team1, result_team2"
+      )
+      .in("type", ["scrim", "tournament"])
+      .not("team1_player1_ban", "is", null)
+      .order("date", { ascending: false });
+
+    if (params.mapName && params.mapName.toLowerCase() !== "all") {
+      query = query.eq("map", params.mapName);
+    }
+    if (params.decisiveOnly) {
+      query = query.eq("is_decisive_game", true);
+    }
+    if (params.startDate || params.endDate) {
+      if (params.startDate) query = query.gte("date", params.startDate);
+      if (params.endDate) query = query.lte("date", params.endDate);
+    } else {
+      const numDays = Number(params.days);
+      if (numDays > 0) {
+        const d = new Date();
+        d.setDate(d.getDate() - numDays);
+        query = query.gte("date", d.toISOString().split("T")[0]);
+      }
+    }
+    return query;
+  };
+
+  const promise = (async () => {
+    const PAGE_SIZE = 1000;
+    const MAX_PAGES = 5;
+    const BATCH_SIZE = 3;
+    const allMatches: any[] = [];
+    let page = 0;
+    let hasMore = true;
+
+    while (hasMore && page < MAX_PAGES) {
+      const batchPages: number[] = [];
+      for (let i = 0; i < BATCH_SIZE && page + i < MAX_PAGES; i++) {
+        batchPages.push(page + i);
+      }
+
+      const results = await Promise.all(
+        batchPages.map((p) =>
+          buildBanQuery().range(p * PAGE_SIZE, (p + 1) * PAGE_SIZE - 1)
+        )
+      );
+
+      for (const { data, error } of results) {
+        if (error || !data) {
+          hasMore = false;
+          break;
+        }
+        allMatches.push(...data);
+        if (data.length < PAGE_SIZE) {
+          hasMore = false;
+          break;
+        }
+      }
+      page += batchPages.length;
+    }
+
+    setBoundedCache(rawBansCache, key, allMatches);
+    return allMatches;
+  })();
+
+  rawBansInFlight.set(key, promise);
+  try {
+    return await promise;
+  } finally {
+    rawBansInFlight.delete(key);
+  }
+}
+
 export async function getMapBrawlerBans(
   params: MapAnalyticsParams,
   limitNum: number = 30
 ): Promise<MapBrawlerBanStats[]> {
-  let query = supabase
-    .from("DATABS")
-    .select(
-      "team1_player1_ban, team1_player1_ban_id, team1_player2_ban, team1_player2_ban_id, team1_player3_ban, team1_player3_ban_id, team2_player1_ban, team2_player1_ban_id, team2_player2_ban, team2_player2_ban_id, team2_player3_ban, team2_player3_ban_id, date, is_decisive_game, average_region_team1, average_region_team2, team1_player1_tag, team1_player2_tag, team1_player3_tag, team2_player1_tag, team2_player2_tag, team2_player3_tag, result_team1, result_team2"
-    )
-    .in("type", ["scrim", "tournament"])
-    .not("team1_player1_ban", "is", null)
-    .order("date", { ascending: false });
-
-  if (params.mapName && params.mapName.toLowerCase() !== "all") {
-    query = query.eq("map", params.mapName);
-  }
-  if (params.decisiveOnly) {
-    query = query.eq("is_decisive_game", true);
-  }
-  if (params.startDate || params.endDate) {
-    if (params.startDate) query = query.gte("date", params.startDate);
-    if (params.endDate) query = query.lte("date", params.endDate);
-  } else {
-    const numDays = Number(params.days);
-    if (numDays > 0) {
-      const d = new Date();
-      d.setDate(d.getDate() - numDays);
-      query = query.gte("date", d.toISOString().split("T")[0]);
-    }
-  }
-
-  // Fetch all matches with bans for this filter
-  const PAGE_SIZE = 1000;
-  let allMatches: any[] = [];
-  let page = 0;
-  let hasMore = true;
-
-  while (hasMore && page < 5) {
-    const { data, error } = await query.range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
-    if (error || !data) break;
-    allMatches.push(...data);
-    hasMore = data.length === PAGE_SIZE;
-    page++;
-  }
+  let allMatches = await fetchRawBanMatches(params);
 
   // Filter by region if needed
   if (params.region && params.region.toUpperCase() !== "ALL") {

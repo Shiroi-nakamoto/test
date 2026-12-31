@@ -55,6 +55,7 @@ export interface RawRow {
   date: string;
   map: string;
   type: string;
+  is_decisive_game?: boolean | null;
   average_region_team1?: string | null;
   average_region_team2?: string | null;
   team1_name?: string | null;
@@ -79,10 +80,93 @@ export interface RawRow {
   team2_player2_brawler: string;
   team2_player3_brawler_id: string;
   team2_player3_brawler: string;
+  team1_player1_ban_id?: string | null;
+  team1_player1_ban?: string | null;
+  team1_player2_ban_id?: string | null;
+  team1_player2_ban?: string | null;
+  team1_player3_ban_id?: string | null;
+  team1_player3_ban?: string | null;
+  team2_player1_ban_id?: string | null;
+  team2_player1_ban?: string | null;
+  team2_player2_ban_id?: string | null;
+  team2_player2_ban?: string | null;
+  team2_player3_ban_id?: string | null;
+  team2_player3_ban?: string | null;
 }
+
+const TEAM_ROW_COLUMNS = [
+  "date",
+  "map",
+  "type",
+  "is_decisive_game",
+  "average_region_team1",
+  "average_region_team2",
+  "team1_name",
+  "team2_name",
+  "result_team1",
+  "result_team2",
+  "team1_player1_tag",
+  "team1_player2_tag",
+  "team1_player3_tag",
+  "team2_player1_tag",
+  "team2_player2_tag",
+  "team2_player3_tag",
+  "team1_player1_brawler_id",
+  "team1_player1_brawler",
+  "team1_player2_brawler_id",
+  "team1_player2_brawler",
+  "team1_player3_brawler_id",
+  "team1_player3_brawler",
+  "team2_player1_brawler_id",
+  "team2_player1_brawler",
+  "team2_player2_brawler_id",
+  "team2_player2_brawler",
+  "team2_player3_brawler_id",
+  "team2_player3_brawler",
+  "team1_player1_ban_id",
+  "team1_player1_ban",
+  "team1_player2_ban_id",
+  "team1_player2_ban",
+  "team1_player3_ban_id",
+  "team1_player3_ban",
+  "team2_player1_ban_id",
+  "team2_player1_ban",
+  "team2_player2_ban_id",
+  "team2_player2_ban",
+  "team2_player3_ban_id",
+  "team2_player3_ban",
+].join(",");
 
 const PAGE_SIZE = 1000;
 const MAX_PAGES = 5000;
+const TEAM_CACHE_TTL_MS = 3 * 60 * 1000;
+const TEAM_CACHE_MAX_ENTRIES = 60;
+
+const teamRowsCache = new Map<string, { data: RawRow[]; timestamp: number }>();
+const teamRowsInFlight = new Map<string, Promise<RawRow[]>>();
+
+function buildTeamCacheKey(
+  tags: string[],
+  params: TeamDeepDiveParams,
+  decisiveOverride?: boolean,
+): string {
+  return JSON.stringify({
+    tags: [...tags].sort(),
+    map: (params.mapName || "all").toLowerCase(),
+    days: params.startDate || params.endDate ? null : (params.days ?? 0),
+    startDate: params.startDate || null,
+    endDate: params.endDate || null,
+    decisiveOnly: decisiveOverride ?? !!params.decisiveOnly,
+  });
+}
+
+function setTeamCache(key: string, data: RawRow[]) {
+  if (teamRowsCache.size >= TEAM_CACHE_MAX_ENTRIES) {
+    const oldestKey = teamRowsCache.keys().next().value;
+    if (oldestKey !== undefined) teamRowsCache.delete(oldestKey);
+  }
+  teamRowsCache.set(key, { data, timestamp: Date.now() });
+}
 
 export function normTag(tag: string): string {
   return tag.toUpperCase().replace("#", "").trim();
@@ -98,68 +182,111 @@ export function toIntOrNull(v: string | null | undefined): number | null {
  * Trae las filas crudas de db1 que contienen a alguno de los tags del equipo.
  * Es un "superset": después filtramos por el umbral real (>=66% de tags)
  * igual que hace la función SQL `get_team_analytics`.
+ * Incluye caché en memoria (3 min) y deduplicación de peticiones concurrentes.
  */
 export async function fetchRawTeamRows(
   params: TeamDeepDiveParams,
 ): Promise<RawRow[]> {
-  const tags = params.playerTags.map(normTag).filter(Boolean);
+  const tags = Array.from(new Set(params.playerTags.map(normTag).filter(Boolean)));
   if (tags.length === 0) return [];
 
-  const tagColumns = [
-    "team1_player1_tag",
-    "team1_player2_tag",
-    "team1_player3_tag",
-    "team2_player1_tag",
-    "team2_player2_tag",
-    "team2_player3_tag",
-  ];
+  const cacheKey = buildTeamCacheKey(tags, params);
+  const now = Date.now();
 
-  const orConditions = tagColumns
-    .flatMap((col) => tags.map((tag) => `${col}.eq.${tag}`))
-    .join(",");
-
-  const all: RawRow[] = [];
-  let page = 0;
-  let hasMore = true;
-
-  while (hasMore && page < MAX_PAGES) {
-    let query = supabase
-      .from("DATABS")
-      .select("*")
-      .or(orConditions)
-      .in("type", ["scrim", "tournament"])
-      .order("date", { ascending: false })
-      .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
-
-    if (params.startDate || params.endDate) {
-      if (params.startDate) query = query.gte("date", params.startDate);
-      if (params.endDate) query = query.lte("date", params.endDate);
-      else query = query.lte("date", new Date().toISOString().split("T")[0]);
-    } else if (typeof params.days === "number" && params.days > 0) {
-      const threshold = new Date();
-      threshold.setDate(threshold.getDate() - params.days);
-      query = query.gte("date", threshold.toISOString().split("T")[0]);
-    }
-
-    if (params.mapName && params.mapName.toLowerCase() !== "all") {
-      query = query.eq("map", params.mapName);
-    }
-
-    if (params.decisiveOnly) query = query.eq("is_decisive_game", true);
-
-    const { data, error } = await query;
-    if (error) {
-      console.error("fetchRawTeamRows error:", error);
-      break;
-    }
-
-    const batch = (data || []) as RawRow[];
-    all.push(...batch);
-    hasMore = batch.length === PAGE_SIZE;
-    page++;
+  const cached = teamRowsCache.get(cacheKey);
+  if (cached && now - cached.timestamp < TEAM_CACHE_TTL_MS) {
+    return cached.data;
   }
 
-  return all;
+  // Si pedimos decisiveOnly=true y ya tenemos en caché (o en vuelo) el superset decisiveOnly=false,
+  // podemos filtrar en memoria sin hacer otra descarga a Supabase.
+  if (params.decisiveOnly) {
+    const supersetKey = buildTeamCacheKey(tags, params, false);
+    const cachedSuperset = teamRowsCache.get(supersetKey);
+    if (cachedSuperset && now - cachedSuperset.timestamp < TEAM_CACHE_TTL_MS) {
+      const filtered = cachedSuperset.data.filter((r) => r.is_decisive_game === true);
+      setTeamCache(cacheKey, filtered);
+      return filtered;
+    }
+    const supersetInFlight = teamRowsInFlight.get(supersetKey);
+    if (supersetInFlight) {
+      const rows = await supersetInFlight;
+      const filtered = rows.filter((r) => r.is_decisive_game === true);
+      setTeamCache(cacheKey, filtered);
+      return filtered;
+    }
+  }
+
+  const existingPromise = teamRowsInFlight.get(cacheKey);
+  if (existingPromise) {
+    return existingPromise;
+  }
+
+  const fetchPromise = (async (): Promise<RawRow[]> => {
+    const tagColumns = [
+      "team1_player1_tag",
+      "team1_player2_tag",
+      "team1_player3_tag",
+      "team2_player1_tag",
+      "team2_player2_tag",
+      "team2_player3_tag",
+    ];
+
+    const orConditions = tagColumns
+      .flatMap((col) => tags.map((tag) => `${col}.eq.${tag}`))
+      .join(",");
+
+    const all: RawRow[] = [];
+    let page = 0;
+    let hasMore = true;
+
+    while (hasMore && page < MAX_PAGES) {
+      let query = supabase
+        .from("DATABS")
+        .select(TEAM_ROW_COLUMNS)
+        .or(orConditions)
+        .in("type", ["scrim", "tournament"])
+        .order("date", { ascending: false })
+        .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+
+      if (params.startDate || params.endDate) {
+        if (params.startDate) query = query.gte("date", params.startDate);
+        if (params.endDate) query = query.lte("date", params.endDate);
+        else query = query.lte("date", new Date().toISOString().split("T")[0]);
+      } else if (typeof params.days === "number" && params.days > 0) {
+        const threshold = new Date();
+        threshold.setDate(threshold.getDate() - params.days);
+        query = query.gte("date", threshold.toISOString().split("T")[0]);
+      }
+
+      if (params.mapName && params.mapName.toLowerCase() !== "all") {
+        query = query.eq("map", params.mapName);
+      }
+
+      if (params.decisiveOnly) query = query.eq("is_decisive_game", true);
+
+      const { data, error } = await query;
+      if (error) {
+        console.error("fetchRawTeamRows error:", error);
+        break;
+      }
+
+      const batch = (data || []) as unknown as RawRow[];
+      all.push(...batch);
+      hasMore = batch.length === PAGE_SIZE;
+      page++;
+    }
+
+    setTeamCache(cacheKey, all);
+    return all;
+  })();
+
+  teamRowsInFlight.set(cacheKey, fetchPromise);
+  try {
+    return await fetchPromise;
+  } finally {
+    teamRowsInFlight.delete(cacheKey);
+  }
 }
 
 /** Determina qué lado (team1/team2) es "nuestro equipo" para una fila. */

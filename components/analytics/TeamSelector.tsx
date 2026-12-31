@@ -165,8 +165,8 @@ export default function TeamSelector({ teams, selectedTeam, onSelectTeam, varian
                                 <TeamLogo key={selectedTeam.name} src={selectedTeam.logoUrl} alt={selectedTeam.name} />
                             </div>
                             <div className="text-left overflow-hidden">
-                                <span className={`inline-block text-primary font-bold truncate ${
-                                    isCompact ? 'text-xs' : 'bg-primary/30 px-2 py-0.5 rounded text-sm mb-1'
+                                <span className={`inline-block text-white font-bold truncate ${
+                                    isCompact ? 'text-xs' : 'text-sm mb-0.5'
                                 }`}>
                                     {selectedTeam.name}
                                 </span>
@@ -239,8 +239,8 @@ export default function TeamSelector({ teams, selectedTeam, onSelectTeam, varian
                                             <span
                                                 className={`inline-block text-[11px] font-medium px-2 py-0.5 rounded transition-all truncate w-full text-center ${
                                                     selectedTeam?.name === team.name
-                                                        ? 'text-primary bg-primary/30 font-bold'
-                                                        : 'text-white bg-white/10'
+                                                        ? 'text-white font-bold'
+                                                        : 'text-gray-200'
                                                 }`}
                                                 title={team.name}
                                             >

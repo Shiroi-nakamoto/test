@@ -40,6 +40,7 @@ import {
   RecommendationTag,
   getPickOrderNumbers,
 } from "@/lib/analytics/draftAssistant";
+import { loadDashboardState, saveDashboardState } from "@/lib/dashboardState";
 
 interface FearlessSetDraft {
   id: string;
@@ -313,7 +314,7 @@ function CompactMapPicker({
                               className="w-full h-full object-cover"
                               onError={(e) => {
                                 (e.target as HTMLImageElement).src =
-                                  "/maps/default.jpg";
+                                  "/maps/all.png";
                               }}
                             />
                           </div>
@@ -348,7 +349,7 @@ function CompactMapPicker({
           alt={selectedMap ? selectedMap.name : "All Maps"}
           className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform"
           onError={(e) => {
-            (e.target as HTMLImageElement).src = "/maps/default.jpg";
+            (e.target as HTMLImageElement).src = "/maps/all.png";
           }}
         />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-2.5 py-1 flex items-center justify-between">
@@ -488,7 +489,7 @@ export default function DraftAssistantPage() {
     }
   }, [hiddenMaps, availableCompMaps, selectedMap]);
 
-  // Init
+  // Init (restore persisted state if active within inactivity TTL)
   useEffect(() => {
     async function init() {
       try {
@@ -501,33 +502,116 @@ export default function DraftAssistantPage() {
         setAllMaps(loadedMaps);
         setAllBrawlers(brawlers);
 
-        // Set sensible defaults
-        const defLocal =
-          loadedTeams.find(
-            (t) =>
-              t.name.toUpperCase() === "TH" ||
-              t.name.toUpperCase() === "TEAM HERETICS"
-          ) || loadedTeams[0];
-        const defOpp =
-          loadedTeams.find(
-            (t) =>
-              t.name.toUpperCase() === "TTM" ||
-              t.name.toUpperCase() === "HMB" ||
-              t.name.toUpperCase() === "SK"
-          ) || loadedTeams[1];
+        const saved = loadDashboardState<{
+          localTeamName: string | null;
+          opponentTeamName: string | null;
+          region: string;
+          selectedMapId: number | null;
+          draftSide: DraftSide;
+          phase: DraftPhase;
+          viewMode: "local" | "enemy";
+          timeRange: TimeRangeValue;
+          globalBans: (number | null)[];
+          localBans: (number | null)[];
+          enemyBans: (number | null)[];
+          localPicks: (number | null)[];
+          enemyPicks: (number | null)[];
+          fearlessMode: FearlessMode;
+          seriesSets: Array<{
+            id: string;
+            mapId: number | null;
+            draftSide: DraftSide;
+            phase: DraftPhase;
+            localBans: (number | null)[];
+            enemyBans: (number | null)[];
+            localPicks: (number | null)[];
+            enemyPicks: (number | null)[];
+            saved: boolean;
+          }>;
+          activeSetIndex: number;
+        }>("draft");
 
-        if (defLocal) setLocalTeam(defLocal);
-        if (defOpp) setOpponentTeam(defOpp);
+        if (saved) {
+          isSwitchingSetRef.current = true;
+          const foundLocal = saved.localTeamName
+            ? loadedTeams.find((t) => t.name === saved.localTeamName) || null
+            : null;
+          const foundOpp = saved.opponentTeamName
+            ? loadedTeams.find((t) => t.name === saved.opponentTeamName) || null
+            : null;
+          setLocalTeam(foundLocal);
+          setOpponentTeam(foundOpp);
+          if (saved.region) setRegion(saved.region);
+          const foundMap =
+            saved.selectedMapId !== null && saved.selectedMapId !== undefined
+              ? loadedMaps.find((m) => m.id === saved.selectedMapId) || null
+              : null;
+          setSelectedMap(foundMap);
+          if (saved.draftSide) setDraftSide(saved.draftSide);
+          if (saved.phase) setPhase(saved.phase);
+          if (saved.viewMode) setViewMode(saved.viewMode);
+          if (saved.timeRange) setTimeRange(saved.timeRange);
+          if (Array.isArray(saved.globalBans)) setGlobalBans(saved.globalBans);
+          if (Array.isArray(saved.localBans)) setLocalBans(saved.localBans);
+          if (Array.isArray(saved.enemyBans)) setEnemyBans(saved.enemyBans);
+          if (Array.isArray(saved.localPicks)) setLocalPicks(saved.localPicks);
+          if (Array.isArray(saved.enemyPicks)) setEnemyPicks(saved.enemyPicks);
+          if (saved.fearlessMode) setFearlessMode(saved.fearlessMode);
+          if (Array.isArray(saved.seriesSets) && saved.seriesSets.length > 0) {
+            const restoredSets: FearlessSetDraft[] = saved.seriesSets.map((s) => ({
+              id: s.id,
+              map:
+                s.mapId !== null && s.mapId !== undefined
+                  ? loadedMaps.find((m) => m.id === s.mapId) || null
+                  : null,
+              draftSide: s.draftSide || "FP",
+              phase: s.phase || "picks",
+              localBans: s.localBans || [null, null, null],
+              enemyBans: s.enemyBans || [null, null, null],
+              localPicks: s.localPicks || [null, null, null],
+              enemyPicks: s.enemyPicks || [null, null, null],
+              saved: !!s.saved,
+            }));
+            setSeriesSets(restoredSets);
+            setActiveSetIndex(
+              Math.min(
+                Math.max(0, saved.activeSetIndex || 0),
+                restoredSets.length - 1
+              )
+            );
+          }
+          setTimeout(() => {
+            isSwitchingSetRef.current = false;
+          }, 0);
+        } else {
+          // Set sensible defaults
+          const defLocal =
+            loadedTeams.find(
+              (t) =>
+                t.name.toUpperCase() === "TH" ||
+                t.name.toUpperCase() === "TEAM HERETICS"
+            ) || loadedTeams[0];
+          const defOpp =
+            loadedTeams.find(
+              (t) =>
+                t.name.toUpperCase() === "TTM" ||
+                t.name.toUpperCase() === "HMB" ||
+                t.name.toUpperCase() === "SK"
+            ) || loadedTeams[1];
 
-        if (loadedMaps.length > 0) {
-          const compList = loadedMaps.filter(
-            (m) => !hiddenMaps.includes(m.id.toString())
-          );
-          const firstMap =
-            compList.find((m) => m.name.toLowerCase().includes("hard rock")) ||
-            compList[0] ||
-            loadedMaps[0];
-          setSelectedMap(firstMap);
+          if (defLocal) setLocalTeam(defLocal);
+          if (defOpp) setOpponentTeam(defOpp);
+
+          if (loadedMaps.length > 0) {
+            const compList = loadedMaps.filter(
+              (m) => !hiddenMaps.includes(m.id.toString())
+            );
+            const firstMap =
+              compList.find((m) => m.name.toLowerCase().includes("hard rock")) ||
+              compList[0] ||
+              loadedMaps[0];
+            setSelectedMap(firstMap);
+          }
         }
       } catch (e) {
         console.error("Error initializing Draft Assistant", e);
@@ -538,6 +622,57 @@ export default function DraftAssistantPage() {
     init();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Persist Draft Assistant state automatically (auto-resets after inactivity TTL)
+  useEffect(() => {
+    if (isInitializing) return;
+    saveDashboardState("draft", {
+      localTeamName: localTeam?.name ?? null,
+      opponentTeamName: opponentTeam?.name ?? null,
+      region,
+      selectedMapId: selectedMap?.id ?? null,
+      draftSide,
+      phase,
+      viewMode,
+      timeRange,
+      globalBans,
+      localBans,
+      enemyBans,
+      localPicks,
+      enemyPicks,
+      fearlessMode,
+      seriesSets: seriesSets.map((s) => ({
+        id: s.id,
+        mapId: s.map?.id ?? null,
+        draftSide: s.draftSide,
+        phase: s.phase,
+        localBans: s.localBans,
+        enemyBans: s.enemyBans,
+        localPicks: s.localPicks,
+        enemyPicks: s.enemyPicks,
+        saved: s.saved,
+      })),
+      activeSetIndex,
+    });
+  }, [
+    isInitializing,
+    localTeam,
+    opponentTeam,
+    region,
+    selectedMap,
+    draftSide,
+    phase,
+    viewMode,
+    timeRange,
+    globalBans,
+    localBans,
+    enemyBans,
+    localPicks,
+    enemyPicks,
+    fearlessMode,
+    seriesSets,
+    activeSetIndex,
+  ]);
 
   // Sync active draft board edits back into the active Fearless set automatically
   useEffect(() => {

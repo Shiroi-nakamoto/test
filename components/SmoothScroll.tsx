@@ -29,9 +29,10 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
         // Sync ScrollTrigger with Lenis
         lenis.on('scroll', ScrollTrigger.update)
 
-        gsap.ticker.add((time) => {
+        const rafTick = (time: number) => {
             lenis.raf(time * 1000)
-        })
+        }
+        gsap.ticker.add(rafTick)
 
         gsap.ticker.lagSmoothing(0)
 
@@ -59,8 +60,9 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
         })
 
         return () => {
+            gsap.ticker.remove(rafTick)
             lenis.destroy()
-            gsap.ticker.remove(lenis.raf)
+            lenisRef.current = null
         }
     }, [])
 

@@ -34,6 +34,7 @@ import {
   SeriesBrawlerDetail,
   SeriesActionBadge,
 } from "@/lib/analytics/seriesImpact";
+import { loadDashboardState, saveDashboardState } from "@/lib/dashboardState";
 
 function getModeIconUrl(mode?: string): string | null {
   if (!mode) return null;
@@ -276,7 +277,7 @@ function MapSlotPicker({
                             alt={m.name}
                             className="w-full h-full object-cover"
                             onError={(e) => {
-                              (e.target as HTMLImageElement).src = "/maps/default.jpg";
+                              (e.target as HTMLImageElement).src = "/maps/all.png";
                             }}
                           />
                         </div>
@@ -321,6 +322,7 @@ export default function SeriesImpactPage() {
   const [localTeam, setLocalTeam] = useState<Team | null>(null);
   const [opponentTeam, setOpponentTeam] = useState<Team | null>(null);
 
+  const [isInitializing, setIsInitializing] = useState<boolean>(true);
   const [isCalculating, setIsCalculating] = useState<boolean>(false);
   const [result, setResult] = useState<SeriesImpactResult | null>(null);
 
@@ -331,14 +333,76 @@ export default function SeriesImpactPage() {
   const [detailData, setDetailData] = useState<SeriesBrawlerDetail | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState<boolean>(false);
 
-  // Load teams and maps
+  // Load teams, maps & restore persisted state
   useEffect(() => {
-    setTeams(getAllTeams());
-    getAvailableMaps().then((maps) => {
-      const cleaned = maps.filter((m) => m.name.toLowerCase().trim() !== "all");
-      setAllMaps(cleaned);
-    });
+    const loadedTeams = getAllTeams();
+    setTeams(loadedTeams);
+    getAvailableMaps()
+      .then((maps) => {
+        const cleaned = maps.filter((m) => m.name.toLowerCase().trim() !== "all");
+        setAllMaps(cleaned);
+
+        const saved = loadDashboardState<{
+          mapSlotIds: (number | null)[];
+          region: string;
+          timeRange: TimeRangeValue;
+          localTeamName: string | null;
+          opponentTeamName: string | null;
+          detailScopeMap: string;
+          detailTab: "with" | "against" | "bans";
+          result: SeriesImpactResult | null;
+        }>("impact");
+
+        if (saved) {
+          if (Array.isArray(saved.mapSlotIds)) {
+            setMapSlots(
+              saved.mapSlotIds
+                .slice(0, 5)
+                .map((id) => (id !== null ? cleaned.find((m) => m.id === id) || null : null))
+            );
+          }
+          if (saved.region) setRegion(saved.region);
+          if (saved.timeRange) setTimeRange(saved.timeRange);
+          if (saved.localTeamName) {
+            setLocalTeam(loadedTeams.find((t) => t.name === saved.localTeamName) || null);
+          }
+          if (saved.opponentTeamName) {
+            setOpponentTeam(loadedTeams.find((t) => t.name === saved.opponentTeamName) || null);
+          }
+          if (saved.detailScopeMap) setDetailScopeMap(saved.detailScopeMap);
+          if (saved.detailTab) setDetailTab(saved.detailTab);
+          if (saved.result) setResult(saved.result);
+        }
+      })
+      .finally(() => {
+        setIsInitializing(false);
+      });
   }, []);
+
+  // Persist Brawler Impact state automatically
+  useEffect(() => {
+    if (isInitializing) return;
+    saveDashboardState("impact", {
+      mapSlotIds: mapSlots.map((m) => m?.id ?? null),
+      region,
+      timeRange,
+      localTeamName: localTeam?.name ?? null,
+      opponentTeamName: opponentTeam?.name ?? null,
+      detailScopeMap,
+      detailTab,
+      result,
+    });
+  }, [
+    isInitializing,
+    mapSlots,
+    region,
+    timeRange,
+    localTeam,
+    opponentTeam,
+    detailScopeMap,
+    detailTab,
+    result,
+  ]);
 
   const availableCompMaps = useMemo(() => {
     if (!hiddenMaps || hiddenMaps.length === 0) return allMaps;
@@ -396,6 +460,7 @@ export default function SeriesImpactPage() {
 
   // Auto-run automatically whenever maps or filters change
   useEffect(() => {
+    if (isInitializing) return;
     if (activeMaps.length === 0) {
       setResult(null);
       setSelectedBrawler(null);
@@ -405,7 +470,7 @@ export default function SeriesImpactPage() {
       runCalculation();
     }, 200);
     return () => clearTimeout(timer);
-  }, [runCalculation, activeMaps.length]);
+  }, [isInitializing, runCalculation, activeMaps.length]);
 
   // Fetch deep-dive detail when clicking a brawler or switching map scope
   useEffect(() => {

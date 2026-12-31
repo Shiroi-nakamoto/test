@@ -134,11 +134,11 @@ export default function MapSelector({ maps, selectedMap, onSelectMap, variant = 
               )}
 
               <div className="text-left flex flex-col justify-center">
-                <span className={`inline-block text-primary rounded font-bold ${variant === 'compact' ? 'text-sm' : 'bg-primary/30 px-2 py-0.5 mb-1'}`}>
+                <span className={`inline-block text-white font-bold ${variant === 'compact' ? 'text-sm' : 'text-sm mb-0.5'}`}>
                   {selectedMap.name}
                 </span>
                 {variant === 'full' && (
-                  <div className="text-xs text-gray-400 mt-1">
+                  <div className="text-xs text-gray-400 mt-0.5">
                     ID: {selectedMap.id}
                   </div>
                 )}
@@ -164,7 +164,7 @@ export default function MapSelector({ maps, selectedMap, onSelectMap, variant = 
                 </div>
               )}
               <div className="text-left flex flex-col justify-center">
-                <span className={`inline-block rounded-md font-bold ${variant === 'compact' ? 'text-gray-300 text-sm' : 'text-gray-300 bg-gray-500/20 px-2 py-0.5'}`}>
+                <span className="inline-block font-bold text-white text-sm">
                   {t('common.allMaps')}
                 </span>
               </div>
@@ -208,7 +208,7 @@ export default function MapSelector({ maps, selectedMap, onSelectMap, variant = 
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <span className="inline-block text-primary bg-primary/25 px-2 py-0.5 rounded-md text-xs font-medium">
+                  <span className="inline-block text-white text-xs font-bold">
                     All Maps
                   </span>
                 </button>
@@ -232,9 +232,9 @@ export default function MapSelector({ maps, selectedMap, onSelectMap, variant = 
                       </div>
 
                       <span
-                        className={`inline-block text-xs font-medium px-2 py-0.5 rounded transition-all ${selected
-                          ? 'text-primary bg-primary/30 font-bold'
-                          : 'text-white bg-white/10'
+                        className={`inline-block text-xs transition-all ${selected
+                          ? 'text-primary font-bold'
+                          : 'text-gray-200 font-medium'
                           }`}
                       >
                         {map.name}

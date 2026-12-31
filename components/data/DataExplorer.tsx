@@ -9,7 +9,7 @@ import {
     LayoutGrid, List
 } from 'lucide-react'
 import { getAllBrawlers } from '@/lib/brawlers'
-import { getAllTeams, type Team } from '@/lib/teams'
+import { getAllTeams, getTeamLogoUrl, type Team } from '@/lib/teams'
 import { getAvailableMaps } from '@/lib/analytics/calculations'
 import { useAnalyticsFilters } from '@/context/AnalyticsContext'
 import type { SimpleBrawler } from '@/components/analytics/BrawlerSelector'
@@ -833,7 +833,7 @@ export default function DataExplorer({ initialDb }: DataExplorerProps) {
                                         placeholder="Select a team..."
                                         options={[
                                             { id: '', name: 'All Teams' },
-                                            ...teams.map(t => ({ id: t.name, name: t.name, icon: `/team/${t.name.toLowerCase().replace(/\s+/g, '_')}.png` }))
+                                            ...teams.map(t => ({ id: t.name, name: t.name, icon: t.logoUrl || getTeamLogoUrl(t.name) }))
                                         ]}
                                         selectedIds={localTeam ? [localTeam.name] : ['']}
                                         onSelect={(ids) => {
@@ -979,7 +979,7 @@ export default function DataExplorer({ initialDb }: DataExplorerProps) {
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <div className="w-8 h-8 rounded-lg bg-gray-900 border border-white/10 overflow-hidden flex-shrink-0">
-                                                <img src={`/maps/${match.map_id}.png`} alt="" className="w-full h-full object-cover" onError={(e) => (e.target as HTMLImageElement).src = '/maps/default.jpg'} />
+                                                <img src={`/maps/${match.map_id}.png`} alt="" className="w-full h-full object-cover" onError={(e) => (e.target as HTMLImageElement).src = '/maps/all.png'} />
                                             </div>
                                             <span className="text-[11px] font-black truncate max-w-[100px]">{match.map || match.map_name}</span>
                                         </div>
@@ -990,7 +990,7 @@ export default function DataExplorer({ initialDb }: DataExplorerProps) {
                                         <div className="flex items-center gap-8">
                                             <div className="flex items-center gap-2 min-w-0">
                                                 <div className="w-9 h-9 rounded-xl bg-gray-900/50 p-1 flex items-center justify-center flex-shrink-0 border border-white/5">
-                                                    <img src={`/team/${(match.team1_name || match.team_a_name || 'HMB').toLowerCase().replace(/\s+/g, '_')}.png`} className="max-w-full max-h-full object-contain rounded-lg" onError={(e) => (e.target as HTMLImageElement).style.opacity = '0'} alt="" />
+                                                    <img src={getTeamLogoUrl(match.team1_name || match.team_a_name || 'HMB')} className="max-w-full max-h-full object-contain rounded-lg" onError={(e) => (e.target as HTMLImageElement).style.opacity = '0'} alt="" />
                                                 </div>
                                                 <span className="text-[11px] font-black truncate uppercase tracking-tighter max-w-[100px] leading-none text-right">{match.team1_name || match.team_a_name || 'HMB'}</span>
                                             </div>
@@ -1077,7 +1077,7 @@ export default function DataExplorer({ initialDb }: DataExplorerProps) {
                                         <div className="flex items-center gap-8 flex-row-reverse">
                                             <div className="flex items-center gap-2 min-w-0 flex-row-reverse">
                                                 <div className="w-9 h-9 rounded-xl bg-gray-900/50 p-1 flex items-center justify-center flex-shrink-0 border border-white/5">
-                                                    <img src={`/team/${(match.team2_name || match.team_b_name || 'HMB').toLowerCase().replace(/\s+/g, '_')}.png`} className="max-w-full max-h-full object-contain rounded-lg" onError={(e) => (e.target as HTMLImageElement).style.opacity = '0'} alt="" />
+                                                    <img src={getTeamLogoUrl(match.team2_name || match.team_b_name || 'HMB')} className="max-w-full max-h-full object-contain rounded-lg" onError={(e) => (e.target as HTMLImageElement).style.opacity = '0'} alt="" />
                                                 </div>
                                                 <span className="text-[11px] font-black truncate uppercase tracking-tighter max-w-[100px] leading-none text-left">{match.team2_name || match.team_b_name || 'HMB'}</span>
                                             </div>

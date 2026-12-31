@@ -41,25 +41,36 @@ export async function calculateGlobansPrediction(
   const useAllMaps = mapNames.length === 0 || mapNames.some(m => m.toLowerCase() === 'all');
   
   if (useAllMaps) {
-      localRows = await fetchRawTeamRows({ playerTags: localTags, ...timeParams });
-      oppRows = await fetchRawTeamRows({ playerTags: oppTags, ...timeParams });
-      
-      const regionStats = await getMapBrawlerAnalytics({ mapName: 'all', region, ...timeParams, days: timeParams.days ?? 30 });
+      const [lRows, oRows, regionStats] = await Promise.all([
+          fetchRawTeamRows({ playerTags: localTags, ...timeParams }),
+          fetchRawTeamRows({ playerTags: oppTags, ...timeParams }),
+          getMapBrawlerAnalytics({ mapName: 'all', region, ...timeParams, days: timeParams.days ?? 30 }),
+      ]);
+      localRows = lRows;
+      oppRows = oRows;
       for (const st of regionStats) {
           regionBrawlerStatsMap.set(st.brawlerId, { pickRate: st.pickRate });
       }
   } else {
-      // Fetch for each map and combine
+      // Fetch all selected maps in parallel and combine
       let totalRegionMatches = 0;
       const brawlerGamesMap = new Map<number, number>();
 
-      for (const mapName of mapNames) {
-          const lRows = await fetchRawTeamRows({ playerTags: localTags, mapName, ...timeParams });
-          const oRows = await fetchRawTeamRows({ playerTags: oppTags, mapName, ...timeParams });
+      const perMapResults = await Promise.all(
+          mapNames.map(async (mapName) => {
+              const [lRows, oRows, mapRegionStats] = await Promise.all([
+                  fetchRawTeamRows({ playerTags: localTags, mapName, ...timeParams }),
+                  fetchRawTeamRows({ playerTags: oppTags, mapName, ...timeParams }),
+                  getMapBrawlerAnalytics({ mapName, region, ...timeParams, days: timeParams.days ?? 30 }),
+              ]);
+              return { lRows, oRows, mapRegionStats };
+          })
+      );
+
+      for (const { lRows, oRows, mapRegionStats } of perMapResults) {
           localRows = localRows.concat(lRows);
           oppRows = oppRows.concat(oRows);
           
-          const mapRegionStats = await getMapBrawlerAnalytics({ mapName, region, ...timeParams, days: timeParams.days ?? 30 });
           if (mapRegionStats.length > 0) {
               const mapMatches = mapRegionStats[0].totalMapMatches || 0;
               totalRegionMatches += mapMatches;

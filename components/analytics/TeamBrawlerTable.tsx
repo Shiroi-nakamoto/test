@@ -8,6 +8,7 @@ import {
   Users,
 } from 'lucide-react'
 import type { TeamBrawlerStats } from '@/types/brawlers'
+import { getTeamLogoUrl } from '@/lib/teams'
 
 interface TeamBrawlerTableProps {
   data?: TeamBrawlerStats[]
@@ -131,7 +132,7 @@ export default function TeamBrawlerTable({
                       <div className="flex items-center gap-1.5 mb-1">
                         <div className="w-8 h-8 rounded-lg bg-primary/15 border border-primary/20 flex-shrink-0 flex items-center justify-center overflow-hidden">
                           <img
-                            src={`/team/${item.teamName.toLowerCase().replace(/\s+/g, '_')}.png`}
+                            src={getTeamLogoUrl(item.teamName)}
                             alt={item.teamName}
                             className="w-full h-full object-cover"
                             onError={(e) => {

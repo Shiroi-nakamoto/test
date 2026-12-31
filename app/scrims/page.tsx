@@ -28,6 +28,7 @@ import TeamSelector from "@/components/analytics/TeamSelector";
 import TimeRangeControl, { TimeRangeValue } from "@/components/analytics/TimeRangeControl";
 import activeMapsData from "@/data/active_maps.json";
 import { useTranslation } from "@/lib/i18n";
+import { loadDashboardState, saveDashboardState } from "@/lib/dashboardState";
 
 // Map lookup helper
 const mapIdToImage = new Map<number, string>();
@@ -291,6 +292,7 @@ export default function ScrimsPage() {
   const [mostActive, setMostActive] = useState<MostActiveTeam[]>([]);
   const [modesPlayed, setModesPlayed] = useState<ModeCount[]>([]);
 
+  const [isInitializing, setIsInitializing] = useState(true);
   // Filters
   const [regionFilter, setRegionFilter] = useState<string>("ALL");
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
@@ -304,6 +306,37 @@ export default function ScrimsPage() {
   const allProTeams = useMemo(() => {
     return getAllTeams().filter((t) => t.tier === "S" || t.tier === "A");
   }, []);
+
+  // Restore persisted scrims filters (auto-resets after inactivity TTL)
+  useEffect(() => {
+    const saved = loadDashboardState<{
+      regionFilter: string;
+      teamName: string | null;
+      selectedMaps: string[];
+      timeRange: TimeRangeValue;
+    }>("scrims");
+
+    if (saved) {
+      if (saved.regionFilter) setRegionFilter(saved.regionFilter);
+      if (saved.teamName) {
+        setSelectedTeam(allProTeams.find((t) => t.name === saved.teamName) || null);
+      }
+      if (Array.isArray(saved.selectedMaps)) setSelectedMaps(saved.selectedMaps);
+      if (saved.timeRange) setTimeRange(saved.timeRange);
+    }
+    setIsInitializing(false);
+  }, [allProTeams]);
+
+  // Persist scrims filters
+  useEffect(() => {
+    if (isInitializing) return;
+    saveDashboardState("scrims", {
+      regionFilter,
+      teamName: selectedTeam?.name ?? null,
+      selectedMaps,
+      timeRange,
+    });
+  }, [isInitializing, regionFilter, selectedTeam, selectedMaps, timeRange]);
 
   const teamsInRegion = useMemo(() => {
     return getTeamsByRegion(allProTeams, regionFilter);
@@ -379,8 +412,9 @@ export default function ScrimsPage() {
   }, [selectedTeam, regionFilter, timeRange]);
 
   useEffect(() => {
+    if (isInitializing) return;
     fetchData();
-  }, [fetchData]);
+  }, [isInitializing, fetchData]);
 
   // Filtrado por mapas: si se seleccionan mapas, la scrim debe contener TODAS las coincidencias seleccionadas
   const displayedMatchups = useMemo(() => {

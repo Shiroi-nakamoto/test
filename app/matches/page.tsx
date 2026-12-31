@@ -13,7 +13,7 @@ import {
   Moon,
 } from "lucide-react";
 import { toPng } from "html-to-image";
-import { getAllTeams, getAllPlayers, Team } from "@/lib/teams";
+import { getAllTeams, getAllPlayers, getTeamLogoUrl, Team } from "@/lib/teams";
 import { getAvailableMaps } from "@/lib/analytics/calculations";
 import { fetchRawTeamRows, resolveOurSide, sidePicks, RawRow, normTag } from "@/lib/analytics/teamDeepDive";
 import { getAllBrawlers, SimpleBrawler } from "@/lib/brawlers";
@@ -24,6 +24,8 @@ import TimeRangeControl, { TimeRangeValue } from "@/components/analytics/TimeRan
 import RankedStatsTable from "@/components/analytics/RankedStatsTable";
 import BrawlerSelectModal from "@/components/analytics/BrawlerSelectModal";
 import { supabase } from "@/lib/supabaseClient";
+import { loadDashboardState, saveDashboardState } from "@/lib/dashboardState";
+import { useAnalyticsFilters } from "@/context/AnalyticsContext";
 
 // Sin región CN: EMEA, NA, SA, APAC y ALL
 const REGIONS = ["ALL", "EMEA", "NA", "SA", "APAC"];
@@ -35,6 +37,11 @@ const DEFAULT_TIME_RANGE: TimeRangeValue = {
   endDate: "",
 };
 
+// Caché en memoria (3 min) para evitar re-paginar miles de filas al tocar Global Bans o volver a /matches
+const MATCHES_MAP_CACHE_TTL_MS = 3 * 60 * 1000;
+const MATCHES_MAP_CACHE_MAX = 30;
+const matchesMapRowsCache = new Map<string, { data: any[]; timestamp: number }>();
+
 function daysFromRange(range: TimeRangeValue): number | undefined {
   if (range.mode !== "days") return undefined;
   const n = parseInt(range.days, 10);
@@ -43,6 +50,7 @@ function daysFromRange(range: TimeRangeValue): number | undefined {
 
 export default function MatchesPage() {
   const { t, L } = useTranslation();
+  const { hiddenMaps, isInitialized: isFiltersInitialized } = useAnalyticsFilters();
   // Static datasets
   const [allTeams, setAllTeams] = useState<Team[]>([]);
   const [allMaps, setAllMaps] = useState<MapType[]>([]);
@@ -99,12 +107,17 @@ export default function MatchesPage() {
 
   // Load initial static datasets and restore saved selections
   useEffect(() => {
+    if (!isFiltersInitialized) return;
     async function init() {
       setIsInitializing(true);
       const teams = getAllTeams();
       const maps = await getAvailableMaps();
       const brawlers = getAllBrawlers();
       const players = getAllPlayers();
+      const firstVisibleMap =
+        maps.find((m) => !hiddenMaps.includes(m.id.toString())) ||
+        maps[0] ||
+        null;
 
       // Construir mapa rápido tag -> region
       const pMap = new Map<string, string>();
@@ -119,99 +132,88 @@ export default function MatchesPage() {
       setAllMaps(maps);
       setAllBrawlers(brawlers);
 
-      // Load cached filters
-      const cachedTeamId = localStorage.getItem("matches_team");
-      const cachedMapId = localStorage.getItem("matches_map");
-      const cachedRegion = localStorage.getItem("matches_region") || "ALL";
-      const cachedTimeRange = localStorage.getItem("matches_timeRange");
-      const cachedGameMode = localStorage.getItem("matches_gameMode");
-      const cachedPairs = localStorage.getItem("matches_showPairs");
-      const cachedNotes = localStorage.getItem("matches_notes");
+      // Restore persisted state if still within inactivity TTL
+      const saved = loadDashboardState<{
+        teamName: string | null;
+        mapId: number | "all" | null;
+        region: string;
+        timeRange: TimeRangeValue;
+        gameMode: "game" | "set";
+        secondaryView: "pairs" | "bans";
+        notes: string;
+        printableWhiteTheme: boolean;
+        globalBans: (number | null)[];
+        fpBans: (number | null)[];
+        lpBans: (number | null)[];
+      }>("matches");
 
-      setSelectedRegion(cachedRegion);
-
-      if (cachedTeamId) {
-        const foundTeam = teams.find((t) => t.name === cachedTeamId);
-        if (foundTeam) setSelectedTeam(foundTeam);
-        else if (teams.length > 0) setSelectedTeam(teams[0]);
-      } else if (teams.length > 0) {
-        setSelectedTeam(teams[0]);
-      }
-
-      if (cachedMapId === "all") {
-        setSelectedMap(null);
-      } else if (cachedMapId) {
-        const foundMap = maps.find((m) => String(m.id) === cachedMapId || m.name === cachedMapId);
-        if (foundMap) setSelectedMap(foundMap);
-        else if (maps.length > 0) setSelectedMap(maps[0]);
-      } else if (maps.length > 0) {
-        setSelectedMap(maps[0]);
-      }
-
-      if (cachedTimeRange) {
-        try {
-          setTimeRange(JSON.parse(cachedTimeRange));
-        } catch {
-          setTimeRange(DEFAULT_TIME_RANGE);
+      if (saved) {
+        if (saved.region) setSelectedRegion(saved.region);
+        if (saved.teamName) {
+          const foundTeam = teams.find((t) => t.name === saved.teamName);
+          setSelectedTeam(foundTeam || teams[0] || null);
+        } else if (teams.length > 0) {
+          setSelectedTeam(teams[0]);
         }
-      }
 
-      if (cachedGameMode === "game" || cachedGameMode === "set") {
-        setGameMode(cachedGameMode);
-      }
+        if (saved.mapId === "all" || saved.mapId === null) {
+          setSelectedMap(null);
+        } else if (saved.mapId) {
+          const foundMap = maps.find((m) => m.id === saved.mapId);
+          setSelectedMap(foundMap || firstVisibleMap);
+        } else {
+          setSelectedMap(firstVisibleMap);
+        }
 
-      const cachedView = localStorage.getItem("matches_secondaryView");
-      if (cachedView === "pairs" || cachedView === "bans") {
-        setSecondaryView(cachedView);
-      }
-
-      if (cachedNotes) {
-        setNotes(cachedNotes);
-      }
-
-      const cachedPrintWhite = localStorage.getItem("matches_printableWhiteTheme");
-      if (cachedPrintWhite === "true") {
-        setPrintableWhiteTheme(true);
+        if (saved.timeRange) setTimeRange(saved.timeRange);
+        if (saved.gameMode === "game" || saved.gameMode === "set") setGameMode(saved.gameMode);
+        if (saved.secondaryView === "pairs" || saved.secondaryView === "bans") setSecondaryView(saved.secondaryView);
+        if (typeof saved.notes === "string") setNotes(saved.notes);
+        if (typeof saved.printableWhiteTheme === "boolean") setPrintableWhiteTheme(saved.printableWhiteTheme);
+        if (Array.isArray(saved.globalBans)) setGlobalBans(saved.globalBans);
+        if (Array.isArray(saved.fpBans)) setFpBans(saved.fpBans);
+        if (Array.isArray(saved.lpBans)) setLpBans(saved.lpBans);
+      } else {
+        if (teams.length > 0) setSelectedTeam(teams[0]);
+        setSelectedMap(firstVisibleMap);
       }
 
       setIsInitializing(false);
     }
     init();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFiltersInitialized]);
 
-  // Save changes to localStorage
-  useEffect(() => {
-    if (selectedTeam) localStorage.setItem("matches_team", selectedTeam.name);
-  }, [selectedTeam]);
-
+  // Persist Matches dashboard state with inactivity TTL
   useEffect(() => {
     if (isInitializing) return;
-    localStorage.setItem("matches_map", selectedMap ? String(selectedMap.id) : "all");
-  }, [selectedMap, isInitializing]);
-
-  useEffect(() => {
-    localStorage.setItem("matches_region", selectedRegion);
-  }, [selectedRegion]);
-
-  useEffect(() => {
-    localStorage.setItem("matches_timeRange", JSON.stringify(timeRange));
-  }, [timeRange]);
-
-  useEffect(() => {
-    localStorage.setItem("matches_gameMode", gameMode);
-  }, [gameMode]);
-
-  useEffect(() => {
-    localStorage.setItem("matches_secondaryView", secondaryView);
-  }, [secondaryView]);
-
-  useEffect(() => {
-    localStorage.setItem("matches_notes", notes);
-  }, [notes]);
-
-  useEffect(() => {
-    localStorage.setItem("matches_printableWhiteTheme", String(printableWhiteTheme));
-  }, [printableWhiteTheme]);
+    saveDashboardState("matches", {
+      teamName: selectedTeam?.name ?? null,
+      mapId: selectedMap ? selectedMap.id : "all",
+      region: selectedRegion,
+      timeRange,
+      gameMode,
+      secondaryView,
+      notes,
+      printableWhiteTheme,
+      globalBans,
+      fpBans,
+      lpBans,
+    });
+  }, [
+    isInitializing,
+    selectedTeam,
+    selectedMap,
+    selectedRegion,
+    timeRange,
+    gameMode,
+    secondaryView,
+    notes,
+    printableWhiteTheme,
+    globalBans,
+    fpBans,
+    lpBans,
+  ]);
 
   // Fetch analytics data
   const fetchData = useCallback(async () => {
@@ -252,97 +254,141 @@ export default function MatchesPage() {
       };
 
       // =========================================================================
-      // 1. MAP DATA: PAGINACIÓN COMPLETA PARA TOTAL REAL DE PARTIDAS
+      // 1. MAP DATA: PAGINACIÓN COMPLETA CON CACHÉ EN MEMORIA (3 MIN)
       // =========================================================================
-      let mapQuery = supabase
-        .from("DATABS")
-        .select(
-          "team1_player1_brawler_id, team1_player1_brawler, team1_player2_brawler_id, team1_player2_brawler, team1_player3_brawler_id, team1_player3_brawler, team2_player1_brawler_id, team2_player1_brawler, team2_player2_brawler_id, team2_player2_brawler, team2_player3_brawler_id, team2_player3_brawler, result_team1, date"
-        )
-        .in("type", ["scrim", "tournament"])
-        .order("date", { ascending: false });
+      const mapCacheKey = JSON.stringify({
+        map: selectedMap ? selectedMap.name.toLowerCase() : "all",
+        region: selectedRegion || "ALL",
+        days: startDate || endDate ? null : (days ?? 0),
+        startDate: startDate || null,
+        endDate: endDate || null,
+        decisiveOnly,
+      });
 
-      if (selectedMap && selectedMap.name.toLowerCase() !== "all") {
-        mapQuery = mapQuery.eq("map", selectedMap.name);
-      }
-      if (decisiveOnly) {
-        mapQuery = mapQuery.eq("is_decisive_game", true);
-      }
-      if (selectedRegion && selectedRegion !== "ALL") {
-        mapQuery = mapQuery.or(
-          `average_region_team1.ilike.${selectedRegion},average_region_team2.ilike.${selectedRegion}`
-        );
-      }
-      if (startDate || endDate) {
-        if (startDate) mapQuery = mapQuery.gte("date", startDate);
-        if (endDate) mapQuery = mapQuery.lte("date", endDate);
-      } else if (typeof days === "number" && days > 0) {
-        const d = new Date();
-        d.setDate(d.getDate() - days);
-        mapQuery = mapQuery.gte("date", d.toISOString().split("T")[0]);
-      }
+      const cachedMapEntry = matchesMapRowsCache.get(mapCacheKey);
+      let rawMapMatches: any[];
 
-      // Paginación continua para traer todas las partidas del filtro
-      const PAGE_SIZE = 1000;
-      let matchesA: any[] = [];
-      let page = 0;
-      let hasMore = true;
-      while (hasMore && page < 10) {
-        const { data, error } = await mapQuery.range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
-        if (error || !data) break;
-        matchesA.push(...data);
-        hasMore = data.length === PAGE_SIZE;
-        page++;
-      }
+      if (cachedMapEntry && Date.now() - cachedMapEntry.timestamp < MATCHES_MAP_CACHE_TTL_MS) {
+        rawMapMatches = cachedMapEntry.data;
+      } else {
+        const buildMapQuery = () => {
+          let mapQuery = supabase
+            .from("DATABS")
+            .select(
+              "team1_player1_brawler_id, team1_player1_brawler, team1_player2_brawler_id, team1_player2_brawler, team1_player3_brawler_id, team1_player3_brawler, team2_player1_brawler_id, team2_player1_brawler, team2_player2_brawler_id, team2_player2_brawler, team2_player3_brawler_id, team2_player3_brawler, result_team1, date"
+            )
+            .in("type", ["scrim", "tournament"])
+            .order("date", { ascending: false });
 
-      let matchesB: any[] = [];
-      if (selectedRegion && selectedRegion !== "ALL") {
-        let qB = supabase
-          .from("DATABS")
-          .select(
-            "team1_player1_brawler_id, team1_player1_brawler, team1_player2_brawler_id, team1_player2_brawler, team1_player3_brawler_id, team1_player3_brawler, team2_player1_brawler_id, team2_player1_brawler, team2_player2_brawler_id, team2_player2_brawler, team2_player3_brawler_id, team2_player3_brawler, result_team1, date, team1_player1_tag, team1_player2_tag, team1_player3_tag, team2_player1_tag, team2_player2_tag, team2_player3_tag"
-          )
-          .in("type", ["scrim", "tournament"])
-          .or(
-            "average_region_team1.ilike.unknown,average_region_team2.ilike.unknown,average_region_team1.is.null,average_region_team2.is.null"
-          )
-          .order("date", { ascending: false });
-
-        if (selectedMap && selectedMap.name.toLowerCase() !== "all") {
-          qB = qB.eq("map", selectedMap.name);
-        }
-        if (decisiveOnly) {
-          qB = qB.eq("is_decisive_game", true);
-        }
-        if (startDate || endDate) {
-          if (startDate) qB = qB.gte("date", startDate);
-          if (endDate) qB = qB.lte("date", endDate);
-        } else if (typeof days === "number" && days > 0) {
-          const d = new Date();
-          d.setDate(d.getDate() - days);
-          qB = qB.gte("date", d.toISOString().split("T")[0]);
-        }
-        const resB = await qB.limit(800);
-        if (resB.data) {
-          const pMap = playerRegionMapRef.current;
-          matchesB = resB.data.filter((r: any) => {
-            const tags = [
-              r.team1_player1_tag,
-              r.team1_player2_tag,
-              r.team1_player3_tag,
-              r.team2_player1_tag,
-              r.team2_player2_tag,
-              r.team2_player3_tag,
-            ];
-            return tags.some(
-              (t) => t && pMap.get(t.toUpperCase().replace("#", "").trim()) === selectedRegion.toUpperCase()
+          if (selectedMap && selectedMap.name.toLowerCase() !== "all") {
+            mapQuery = mapQuery.eq("map", selectedMap.name);
+          }
+          if (decisiveOnly) {
+            mapQuery = mapQuery.eq("is_decisive_game", true);
+          }
+          if (selectedRegion && selectedRegion !== "ALL") {
+            mapQuery = mapQuery.or(
+              `average_region_team1.ilike.${selectedRegion},average_region_team2.ilike.${selectedRegion}`
             );
-          });
+          }
+          if (startDate || endDate) {
+            if (startDate) mapQuery = mapQuery.gte("date", startDate);
+            if (endDate) mapQuery = mapQuery.lte("date", endDate);
+          } else if (typeof days === "number" && days > 0) {
+            const d = new Date();
+            d.setDate(d.getDate() - days);
+            mapQuery = mapQuery.gte("date", d.toISOString().split("T")[0]);
+          }
+          return mapQuery;
+        };
+
+        // Paginación en lotes paralelos de 3 páginas (hasta 10,000 filas)
+        const PAGE_SIZE = 1000;
+        const MAX_PAGES = 10;
+        const BATCH_SIZE = 3;
+        let matchesA: any[] = [];
+        let page = 0;
+        let hasMore = true;
+        while (hasMore && page < MAX_PAGES) {
+          const batchPages: number[] = [];
+          for (let i = 0; i < BATCH_SIZE && page + i < MAX_PAGES; i++) {
+            batchPages.push(page + i);
+          }
+          const batchResults = await Promise.all(
+            batchPages.map((p) =>
+              buildMapQuery().range(p * PAGE_SIZE, (p + 1) * PAGE_SIZE - 1)
+            )
+          );
+          for (const { data, error } of batchResults) {
+            if (error || !data) {
+              hasMore = false;
+              break;
+            }
+            matchesA.push(...data);
+            if (data.length < PAGE_SIZE) {
+              hasMore = false;
+              break;
+            }
+          }
+          page += batchPages.length;
         }
+
+        let matchesB: any[] = [];
+        if (selectedRegion && selectedRegion !== "ALL") {
+          let qB = supabase
+            .from("DATABS")
+            .select(
+              "team1_player1_brawler_id, team1_player1_brawler, team1_player2_brawler_id, team1_player2_brawler, team1_player3_brawler_id, team1_player3_brawler, team2_player1_brawler_id, team2_player1_brawler, team2_player2_brawler_id, team2_player2_brawler, team2_player3_brawler_id, team2_player3_brawler, result_team1, date, team1_player1_tag, team1_player2_tag, team1_player3_tag, team2_player1_tag, team2_player2_tag, team2_player3_tag"
+            )
+            .in("type", ["scrim", "tournament"])
+            .or(
+              "average_region_team1.ilike.unknown,average_region_team2.ilike.unknown,average_region_team1.is.null,average_region_team2.is.null"
+            )
+            .order("date", { ascending: false });
+
+          if (selectedMap && selectedMap.name.toLowerCase() !== "all") {
+            qB = qB.eq("map", selectedMap.name);
+          }
+          if (decisiveOnly) {
+            qB = qB.eq("is_decisive_game", true);
+          }
+          if (startDate || endDate) {
+            if (startDate) qB = qB.gte("date", startDate);
+            if (endDate) qB = qB.lte("date", endDate);
+          } else if (typeof days === "number" && days > 0) {
+            const d = new Date();
+            d.setDate(d.getDate() - days);
+            qB = qB.gte("date", d.toISOString().split("T")[0]);
+          }
+          const resB = await qB.limit(800);
+          if (resB.data) {
+            const pMap = playerRegionMapRef.current;
+            matchesB = resB.data.filter((r: any) => {
+              const tags = [
+                r.team1_player1_tag,
+                r.team1_player2_tag,
+                r.team1_player3_tag,
+                r.team2_player1_tag,
+                r.team2_player2_tag,
+                r.team2_player3_tag,
+              ];
+              return tags.some(
+                (t) => t && pMap.get(t.toUpperCase().replace("#", "").trim()) === selectedRegion.toUpperCase()
+              );
+            });
+          }
+        }
+
+        rawMapMatches = [...matchesA, ...matchesB];
+        if (matchesMapRowsCache.size >= MATCHES_MAP_CACHE_MAX) {
+          const oldestKey = matchesMapRowsCache.keys().next().value;
+          if (oldestKey !== undefined) matchesMapRowsCache.delete(oldestKey);
+        }
+        matchesMapRowsCache.set(mapCacheKey, { data: rawMapMatches, timestamp: Date.now() });
       }
 
       // Combinar partidas y aplicar filtro de global bans
-      const allMapMatches = [...matchesA, ...matchesB].filter((m) => !hasAtLeastTwoGlobalBans(m));
+      const allMapMatches = rawMapMatches.filter((m) => !hasAtLeastTwoGlobalBans(m));
 
       // Agregar stats de brawlers del mapa
       const brawlerStatsMap = new Map<number, { name: string; games: number; wins: number }>();
@@ -902,8 +948,7 @@ export default function MatchesPage() {
                       <div className="w-12 h-12 rounded-xl bg-gray-900 border border-primary/30 p-1 flex items-center justify-center overflow-hidden shadow-lg">
                         <img
                           src={
-                            selectedTeam.logoUrl ||
-                            `/team/${selectedTeam.name.toLowerCase().replace(/\s+/g, "_")}.png`
+                            selectedTeam.logoUrl || getTeamLogoUrl(selectedTeam.name)
                           }
                           alt={selectedTeam.name}
                           className="w-full h-full object-contain"
@@ -927,7 +972,7 @@ export default function MatchesPage() {
                         alt={selectedMap ? selectedMap.name : "All Maps"}
                         className="w-full h-full object-cover"
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src = "/maps/default.jpg";
+                          (e.target as HTMLImageElement).src = "/maps/all.png";
                         }}
                       />
                     </div>

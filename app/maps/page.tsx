@@ -10,6 +10,8 @@ import MapSelector from "@/components/analytics/MapSelector";
 import ZoomModal from "@/components/analytics/ZoomModal";
 import BrawlerSelector, { SimpleBrawler } from "@/components/analytics/BrawlerSelector";
 import { getAllBrawlers } from "@/lib/brawlers";
+import { loadDashboardState, saveDashboardState } from "@/lib/dashboardState";
+import { useAnalyticsFilters } from "@/context/AnalyticsContext";
 import { useTranslation } from "@/lib/i18n";
 
 const REGIONS = ["ALL", "EMEA", "NA", "SA", "APAC"];
@@ -65,6 +67,7 @@ function Panel({
 
 export default function MapsPage() {
   const { t } = useTranslation();
+  const { hiddenMaps, isInitialized: isFiltersInitialized } = useAnalyticsFilters();
   const [maps, setMaps] = useState<MapType[]>([]);
   const [allBrawlers, setAllBrawlers] = useState<SimpleBrawler[]>([]);
   const [selectedMap, setSelectedMap] = useState<MapType | null>(null);
@@ -90,57 +93,88 @@ export default function MapsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPageTotal = 30; // 15 per column
 
-  // Load static data & local storage
+  // Load static data & persisted state (auto-resets after inactivity TTL)
   useEffect(() => {
+    if (!isFiltersInitialized) return;
     async function init() {
       const brawlers = await getAllBrawlers();
-      setAllBrawlers(brawlers.map(b => ({ id: b.id, name: b.name })));
-      
+      const mappedBrawlers = brawlers.map(b => ({ id: b.id, name: b.name }));
+      setAllBrawlers(mappedBrawlers);
+
       const availableMaps = await getAvailableMaps();
       setMaps(availableMaps);
-      
-      const savedMapId = localStorage.getItem("maps_selectedMapId");
-      if (savedMapId === "all") {
-        setSelectedMap(null);
-      } else if (savedMapId && availableMaps.length > 0) {
-        const found = availableMaps.find(m => m.id === Number(savedMapId));
-        if (found) setSelectedMap(found);
-        else setSelectedMap(availableMaps[0]);
-      } else if (availableMaps.length > 0) {
-        setSelectedMap(availableMaps[0]);
+      const firstVisibleMap =
+        availableMaps.find((m) => !hiddenMaps.includes(m.id.toString())) ||
+        availableMaps[0] ||
+        null;
+
+      const saved = loadDashboardState<{
+        selectedMapId: number | "all" | null;
+        regionFilter: string;
+        timePeriod: string;
+        showCustomDate: boolean;
+        startDate: string;
+        endDate: string;
+        gameMode: "game" | "set";
+        excludedBrawlerIds: number[];
+      }>("maps");
+
+      if (saved) {
+        if (saved.selectedMapId === "all" || saved.selectedMapId === null) {
+          setSelectedMap(null);
+        } else if (saved.selectedMapId && availableMaps.length > 0) {
+          const found = availableMaps.find(m => m.id === saved.selectedMapId);
+          setSelectedMap(found || firstVisibleMap);
+        } else {
+          setSelectedMap(firstVisibleMap);
+        }
+        if (saved.regionFilter) setRegionFilter(saved.regionFilter);
+        if (saved.timePeriod) setTimePeriod(saved.timePeriod);
+        if (typeof saved.showCustomDate === "boolean") setShowCustomDate(saved.showCustomDate);
+        if (saved.startDate) setStartDate(saved.startDate);
+        if (saved.endDate) setEndDate(saved.endDate);
+        if (saved.gameMode === "game" || saved.gameMode === "set") setGameMode(saved.gameMode);
+        if (Array.isArray(saved.excludedBrawlerIds)) {
+          setExcludedBrawlers(
+            saved.excludedBrawlerIds
+              .map(id => mappedBrawlers.find(b => b.id === id))
+              .filter((b): b is SimpleBrawler => !!b)
+          );
+        }
+      } else {
+        setSelectedMap(firstVisibleMap);
       }
-
-      const savedRegion = localStorage.getItem("maps_regionFilter");
-      if (savedRegion) setRegionFilter(savedRegion);
-
-      const savedTime = localStorage.getItem("maps_timePeriod");
-      if (savedTime) setTimePeriod(savedTime);
-
-      const savedMode = localStorage.getItem("maps_gameMode");
-      if (savedMode === "game" || savedMode === "set") setGameMode(savedMode);
 
       setIsInitializing(false);
     }
     init();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFiltersInitialized]);
 
-  // Save to local storage
+  // Save to centralized dashboard state (with inactivity TTL)
   useEffect(() => {
     if (isInitializing) return;
-    localStorage.setItem("maps_selectedMapId", selectedMap ? String(selectedMap.id) : "all");
-  }, [selectedMap, isInitializing]);
-
-  useEffect(() => {
-    localStorage.setItem("maps_regionFilter", regionFilter);
-  }, [regionFilter]);
-
-  useEffect(() => {
-    localStorage.setItem("maps_timePeriod", timePeriod);
-  }, [timePeriod]);
-
-  useEffect(() => {
-    localStorage.setItem("maps_gameMode", gameMode);
-  }, [gameMode]);
+    saveDashboardState("maps", {
+      selectedMapId: selectedMap ? selectedMap.id : "all",
+      regionFilter,
+      timePeriod,
+      showCustomDate,
+      startDate,
+      endDate,
+      gameMode,
+      excludedBrawlerIds: excludedBrawlers.map(b => b.id),
+    });
+  }, [
+    isInitializing,
+    selectedMap,
+    regionFilter,
+    timePeriod,
+    showCustomDate,
+    startDate,
+    endDate,
+    gameMode,
+    excludedBrawlers,
+  ]);
 
   const runAnalysis = useCallback(async () => {
     if (isInitializing) return;
@@ -266,7 +300,7 @@ export default function MapsPage() {
               alt={selectedMap ? selectedMap.name : "All Maps"}
               className="w-full h-full object-cover opacity-80 group-hover:scale-110 transition-transform duration-700"
               onError={(e) => {
-                (e.target as HTMLImageElement).src = "/maps/default.jpg";
+                (e.target as HTMLImageElement).src = "/maps/all.png";
               }}
             />
           </div>

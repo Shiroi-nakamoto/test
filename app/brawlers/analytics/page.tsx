@@ -37,6 +37,8 @@ import TimeRangeControl, {
 import ZoomModal from "@/components/analytics/ZoomModal";
 import BrawlerSelector from "@/components/analytics/BrawlerSelector";
 import { getAllBrawlers, SimpleBrawler } from "@/lib/brawlers";
+import { loadDashboardState, saveDashboardState } from "@/lib/dashboardState";
+import { useAnalyticsFilters } from "@/context/AnalyticsContext";
 import type { Map as MapType } from "@/types/brawlers";
 import { useTranslation } from "@/lib/i18n";
 
@@ -64,6 +66,7 @@ function daysFromRange(range: TimeRangeValue): number | undefined {
 
 export default function BrawlersDashboard() {
   const { t } = useTranslation();
+  const { hiddenMaps, isInitialized: isFiltersInitialized } = useAnalyticsFilters();
   const [brawlers, setBrawlers] = useState<SimpleBrawler[]>([]);
   const [regionFilter, setRegionFilter] = useState<string>("ALL");
   const [selectedBrawler, setSelectedBrawler] = useState<SimpleBrawler | null>(null);
@@ -91,81 +94,89 @@ export default function BrawlersDashboard() {
   const [againstSort, setAgainstSort] = useState<"pr" | "imp">("pr");
   const [bansSort, setBansSort] = useState<"pr" | "imp">("pr");
 
-  // Initialization with persistence
+  // Initialization with persistence (auto-resets after inactivity TTL)
   useEffect(() => {
+    if (!isFiltersInitialized) return;
     async function init() {
       setIsInitializing(true);
       const allBrawlers = getAllBrawlers();
       const availableMaps = await getAvailableMaps();
       setBrawlers(allBrawlers);
       setMaps(availableMaps);
+      const firstVisibleMap =
+        availableMaps.find((m) => !hiddenMaps.includes(m.id.toString())) ||
+        availableMaps[0] ||
+        null;
 
-      const cachedBrawlerId = localStorage.getItem("brawlers_selectedBrawlerId");
-      const cachedMapId = localStorage.getItem("brawlers_selectedMapId");
-      const cachedTimeRange = localStorage.getItem("brawlers_timeRange");
-      const cachedGameMode = localStorage.getItem("brawlers_gameMode");
-      const cachedRegion = localStorage.getItem("brawlers_regionFilter");
+      const saved = loadDashboardState<{
+        brawlerId: number | null;
+        mapId: number | "all" | null;
+        timeRange: TimeRangeValue;
+        gameMode: "game" | "set";
+        regionFilter: string;
+        withSort: "pr" | "imp";
+        againstSort: "pr" | "imp";
+        bansSort: "pr" | "imp";
+      }>("brawlers");
 
-      if (cachedRegion) setRegionFilter(cachedRegion);
-
-      if (cachedBrawlerId) {
-        const b = allBrawlers.find(t => t.id === parseInt(cachedBrawlerId, 10));
-        if (b) setSelectedBrawler(b);
-        else if (allBrawlers.length > 0) setSelectedBrawler(allBrawlers[0]);
-      } else if (allBrawlers.length > 0) {
-        setSelectedBrawler(allBrawlers[0]);
-      }
-
-      if (cachedMapId === "all") {
-        setSelectedMap(null);
-      } else if (cachedMapId) {
-        const map = availableMaps.find(m => String(m.id) === cachedMapId || m.name === cachedMapId);
-        if (map) setSelectedMap(map);
-        else if (availableMaps.length > 0) setSelectedMap(availableMaps[0]);
-      } else if (availableMaps.length > 0) {
-        setSelectedMap(availableMaps[0]);
-      }
-
-      if (cachedTimeRange) {
-        try {
-          setTimeRange(JSON.parse(cachedTimeRange));
-        } catch (e) {
-          setTimeRange(DEFAULT_TIME_RANGE);
+      if (saved) {
+        if (saved.regionFilter) setRegionFilter(saved.regionFilter);
+        if (saved.brawlerId) {
+          const b = allBrawlers.find(t => t.id === saved.brawlerId);
+          setSelectedBrawler(b || allBrawlers[0] || null);
+        } else if (allBrawlers.length > 0) {
+          setSelectedBrawler(allBrawlers[0]);
         }
-      }
 
-      if (cachedGameMode === "game" || cachedGameMode === "set") {
-        setGameMode(cachedGameMode);
+        if (saved.mapId === "all" || saved.mapId === null) {
+          setSelectedMap(null);
+        } else if (saved.mapId) {
+          const map = availableMaps.find(m => m.id === saved.mapId);
+          setSelectedMap(map || firstVisibleMap);
+        } else {
+          setSelectedMap(firstVisibleMap);
+        }
+
+        if (saved.timeRange) setTimeRange(saved.timeRange);
+        if (saved.gameMode === "game" || saved.gameMode === "set") setGameMode(saved.gameMode);
+        if (saved.withSort === "pr" || saved.withSort === "imp") setWithSort(saved.withSort);
+        if (saved.againstSort === "pr" || saved.againstSort === "imp") setAgainstSort(saved.againstSort);
+        if (saved.bansSort === "pr" || saved.bansSort === "imp") setBansSort(saved.bansSort);
+      } else {
+        if (allBrawlers.length > 0) setSelectedBrawler(allBrawlers[0]);
+        setSelectedMap(firstVisibleMap);
       }
 
       setIsInitializing(false);
     }
     init();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFiltersInitialized]);
 
-  // Save selections to localStorage
-  useEffect(() => {
-    if (selectedBrawler) {
-      localStorage.setItem("brawlers_selectedBrawlerId", selectedBrawler.id.toString());
-    }
-  }, [selectedBrawler]);
-
+  // Persist selections with inactivity TTL
   useEffect(() => {
     if (isInitializing) return;
-    localStorage.setItem("brawlers_selectedMapId", selectedMap ? String(selectedMap.id) : "all");
-  }, [selectedMap, isInitializing]);
-
-  useEffect(() => {
-    localStorage.setItem("brawlers_timeRange", JSON.stringify(timeRange));
-  }, [timeRange]);
-
-  useEffect(() => {
-    localStorage.setItem("brawlers_gameMode", gameMode);
-  }, [gameMode]);
-
-  useEffect(() => {
-    localStorage.setItem("brawlers_regionFilter", regionFilter);
-  }, [regionFilter]);
+    saveDashboardState("brawlers", {
+      brawlerId: selectedBrawler?.id ?? null,
+      mapId: selectedMap ? selectedMap.id : "all",
+      timeRange,
+      gameMode,
+      regionFilter,
+      withSort,
+      againstSort,
+      bansSort,
+    });
+  }, [
+    isInitializing,
+    selectedBrawler,
+    selectedMap,
+    timeRange,
+    gameMode,
+    regionFilter,
+    withSort,
+    againstSort,
+    bansSort,
+  ]);
 
   const runAnalysis = useCallback(async () => {
     if (!selectedBrawler) return;
@@ -353,7 +364,7 @@ export default function BrawlersDashboard() {
                           : "object-cover opacity-85"
                       }`}
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = "/maps/default.jpg";
+                        (e.target as HTMLImageElement).src = "/maps/all.png";
                       }}
                     />
                     <button

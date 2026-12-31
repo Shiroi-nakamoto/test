@@ -40,6 +40,7 @@ import ZoomModal from "@/components/analytics/ZoomModal";
 import ConsoleModal from "@/components/analytics/ConsoleModal";
 
 import { getPredictionMatchups, PredictionMatchupStats } from "@/lib/analytics/predictionDeepDive";
+import { loadDashboardState, saveDashboardState } from "@/lib/dashboardState";
 
 function getWinRateColor(rate: number) {
   if (rate >= 60) return "text-green-400";
@@ -138,13 +139,59 @@ export default function PredictionDashboardPage() {
 
   useEffect(() => {
     async function loadInitial() {
-      setTeams(getAllTeams());
-      setBrawlers(getAllBrawlers());
-      setMaps(await getAvailableMaps());
+      const loadedTeams = getAllTeams();
+      const loadedBrawlers = getAllBrawlers();
+      const loadedMaps = await getAvailableMaps();
+      setTeams(loadedTeams);
+      setBrawlers(loadedBrawlers);
+      setMaps(loadedMaps);
+
+      const saved = loadDashboardState<{
+        teamName: string | null;
+        mapId: number | "all" | null;
+        brawlerId: number | null;
+        timeRange: TimeRangeValue;
+        gameMode: "game" | "set";
+        predictionMode: "against" | "with";
+      }>("prediction");
+
+      if (saved) {
+        if (saved.teamName) {
+          setSelectedTeam(loadedTeams.find((t) => t.name === saved.teamName) || null);
+        }
+        if (saved.mapId === "all" || saved.mapId === null) {
+          setSelectedMap(null);
+        } else if (saved.mapId) {
+          setSelectedMap(loadedMaps.find((m) => m.id === saved.mapId) || null);
+        }
+        if (saved.brawlerId) {
+          setSelectedBrawler(loadedBrawlers.find((b) => b.id === saved.brawlerId) || null);
+        }
+        if (saved.timeRange) setTimeRange(saved.timeRange);
+        if (saved.gameMode === "game" || saved.gameMode === "set") {
+          setGameMode(saved.gameMode);
+        }
+        if (saved.predictionMode === "against" || saved.predictionMode === "with") {
+          setPredictionMode(saved.predictionMode);
+        }
+      }
+
       setIsInitializing(false);
     }
     loadInitial();
   }, []);
+
+  useEffect(() => {
+    if (isInitializing) return;
+    saveDashboardState("prediction", {
+      teamName: selectedTeam?.name ?? null,
+      mapId: selectedMap ? selectedMap.id : "all",
+      brawlerId: selectedBrawler?.id ?? null,
+      timeRange,
+      gameMode,
+      predictionMode,
+    });
+  }, [isInitializing, selectedTeam, selectedMap, selectedBrawler, timeRange, gameMode, predictionMode]);
 
   const [debugError, setDebugError] = useState<string | null>(null);
 
@@ -327,7 +374,7 @@ export default function PredictionDashboardPage() {
                       }`}
                       onError={(e) => {
                         (e.target as HTMLImageElement).src =
-                          "/maps/default.jpg";
+                          "/maps/all.png";
                       }}
                     />
                     <button
@@ -515,7 +562,7 @@ export default function PredictionDashboardPage() {
             alt={selectedMap ? selectedMap.name : "All Maps"}
             className="w-full h-full max-w-6xl object-contain drop-shadow-2xl"
             onError={(e) => {
-              (e.target as HTMLImageElement).src = "/maps/default.jpg";
+              (e.target as HTMLImageElement).src = "/maps/all.png";
             }}
           />
         </div>

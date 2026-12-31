@@ -40,7 +40,7 @@ function BrawlerIcon({ id, name, isBan = false }: { id: number | null; name?: st
       title={isBan ? `Ban: ${name || "Unknown"}` : name}
     >
       <img
-        src={`/brawlers/${id}.png`}
+        src={id ? `/brawlers/${id}.png` : "/brawlers/default.png"}
         alt={name || "brawler"}
         className="w-full h-full object-cover"
         onError={(e) => {

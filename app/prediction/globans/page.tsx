@@ -47,6 +47,7 @@ import {
   calculateGlobansPrediction,
   GlobansPredictionResult,
 } from "@/lib/analytics/globansPrediction";
+import { loadDashboardState, saveDashboardState } from "@/lib/dashboardState";
 
 function BrawlerImage({
   id,
@@ -234,7 +235,7 @@ function CompactSingleMapSlot({
                           alt="All Maps"
                           className="w-full h-full object-cover"
                           onError={(e) => {
-                            (e.target as HTMLImageElement).src = "/maps/default.jpg";
+                            (e.target as HTMLImageElement).src = "/maps/all.png";
                           }}
                         />
                       </div>
@@ -266,7 +267,7 @@ function CompactSingleMapSlot({
                               alt={map.name}
                               className="w-full h-full object-cover"
                               onError={(e) => {
-                                (e.target as HTMLImageElement).src = "/maps/default.jpg";
+                                (e.target as HTMLImageElement).src = "/maps/all.png";
                               }}
                             />
                           </div>
@@ -299,7 +300,7 @@ function CompactSingleMapSlot({
               alt={selectedMap.name}
               className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform"
               onError={(e) => {
-                (e.target as HTMLImageElement).src = "/maps/default.jpg";
+                (e.target as HTMLImageElement).src = "/maps/all.png";
               }}
             />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-1.5 py-0.5 flex items-center justify-between">
@@ -323,7 +324,7 @@ function CompactSingleMapSlot({
               alt="All Maps"
               className="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform"
               onError={(e) => {
-                (e.target as HTMLImageElement).src = "/maps/default.jpg";
+                (e.target as HTMLImageElement).src = "/maps/all.png";
               }}
             />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-1.5 py-0.5 flex items-center justify-center">
@@ -367,17 +368,61 @@ export default function GlobansPredictPage() {
     null,
   ]);
 
+  const [isInitializing, setIsInitializing] = useState(true);
   const [isCalculating, setIsCalculating] = useState(false);
   const [results, setResults] = useState<GlobansPredictionResult[]>([]);
 
   useEffect(() => {
     async function init() {
-      setTeams(getAllTeams());
+      const loadedTeams = getAllTeams();
       const availableMaps = await getAvailableMaps();
+      setTeams(loadedTeams);
       setAllMaps(availableMaps);
+
+      const saved = loadDashboardState<{
+        localTeamName: string | null;
+        opponentTeamName: string | null;
+        region: string;
+        timeRange: TimeRangeValue;
+        mapSlotIds: (number | null)[];
+        results: GlobansPredictionResult[];
+      }>("globans");
+
+      if (saved) {
+        if (saved.localTeamName) {
+          setLocalTeam(loadedTeams.find((t) => t.name === saved.localTeamName) || null);
+        }
+        if (saved.opponentTeamName) {
+          setOpponentTeam(loadedTeams.find((t) => t.name === saved.opponentTeamName) || null);
+        }
+        if (saved.region) setRegion(saved.region);
+        if (saved.timeRange) setTimeRange(saved.timeRange);
+        if (Array.isArray(saved.mapSlotIds)) {
+          setMapSlots(
+            saved.mapSlotIds
+              .slice(0, 5)
+              .map((id) => (id !== null ? availableMaps.find((m) => m.id === id) || null : null))
+          );
+        }
+        if (Array.isArray(saved.results)) setResults(saved.results);
+      }
+
+      setIsInitializing(false);
     }
     init();
   }, []);
+
+  useEffect(() => {
+    if (isInitializing) return;
+    saveDashboardState("globans", {
+      localTeamName: localTeam?.name ?? null,
+      opponentTeamName: opponentTeam?.name ?? null,
+      region,
+      timeRange,
+      mapSlotIds: mapSlots.map((m) => m?.id ?? null),
+      results,
+    });
+  }, [isInitializing, localTeam, opponentTeam, region, timeRange, mapSlots, results]);
 
   // Mapas visibles según la configuración de ajustes (por ejemplo Comp = mapas no ocultos)
   const availableCompMaps = useMemo(() => {

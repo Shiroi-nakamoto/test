@@ -39,6 +39,8 @@ import TimeRangeControl, {
 } from "@/components/analytics/TimeRangeControl";
 import ZoomModal from "@/components/analytics/ZoomModal";
 import { getAllTeams, getTeamsByRegion, Team, REGIONS } from "@/lib/teams";
+import { loadDashboardState, saveDashboardState } from "@/lib/dashboardState";
+import { useAnalyticsFilters } from "@/context/AnalyticsContext";
 import type { Map as MapType, MapStats, MatchupStats } from "@/types/brawlers";
 import { useTranslation } from "@/lib/i18n";
 
@@ -530,6 +532,7 @@ function GamemodesRankedList({
    ============================================================ */
 export default function TeamsPage() {
   const { t } = useTranslation();
+  const { hiddenMaps, isInitialized: isFiltersInitialized } = useAnalyticsFilters();
   const [viewMode, setViewMode] = useState<"general" | "maps">("general");
   const [secondaryView, setSecondaryView] = useState<"pairs" | "bans">("pairs");
   const [mapSortBy, setMapSortBy] = useState<MapSortBy>("games");
@@ -564,95 +567,95 @@ export default function TeamsPage() {
 
   const [zoomPanel, setZoomPanel] = useState<string | null>(null);
 
-  // Carga inicial con persistencia
+  // Carga inicial con persistencia (auto-reset tras inactividad)
   useEffect(() => {
+    if (!isFiltersInitialized) return;
     async function init() {
       setIsInitializing(true);
       const allTeams = getAllTeams();
       const availableMaps = await getAvailableMaps();
       setTeams(allTeams);
       setMaps(availableMaps);
+      const firstVisibleMap =
+        availableMaps.find((m) => !hiddenMaps.includes(m.id.toString())) ||
+        availableMaps[0] ||
+        null;
 
-      const cachedTeamId = localStorage.getItem("teams_selectedTeamId");
-      const cachedMapId = localStorage.getItem("teams_selectedMapId");
-      const cachedTimeRange = localStorage.getItem("teams_timeRange");
-      const cachedGameMode = localStorage.getItem("teams_gameMode");
-      const cachedRegion = localStorage.getItem("teams_regionFilter");
-      const cachedSecondary = localStorage.getItem("teams_secondaryView");
+      const saved = loadDashboardState<{
+        teamName: string | null;
+        mapId: number | "all" | null;
+        timeRange: TimeRangeValue;
+        gameMode: "game" | "set";
+        regionFilter: string;
+        secondaryView: "pairs" | "bans";
+        viewMode: "general" | "maps";
+        mapSortBy: MapSortBy;
+      }>("teams");
 
-      if (cachedRegion) setRegionFilter(cachedRegion);
-
-      if (cachedTeamId) {
-        const team = allTeams.find((t) => t.name === cachedTeamId);
-        if (team) setSelectedTeam(team);
-        else if (allTeams.length > 0) setSelectedTeam(allTeams[0]);
-      } else if (allTeams.length > 0) {
-        setSelectedTeam(allTeams[0]);
-      }
-
-      if (cachedMapId === "all") {
-        setSelectedMap(null);
-      } else if (cachedMapId) {
-        const map = availableMaps.find(
-          (m) => String(m.id) === cachedMapId || m.name === cachedMapId
-        );
-        if (map) setSelectedMap(map);
-        else if (availableMaps.length > 0) setSelectedMap(availableMaps[0]);
-      } else if (availableMaps.length > 0) {
-        setSelectedMap(availableMaps[0]);
-      }
-
-      if (cachedTimeRange) {
-        try {
-          setTimeRange(JSON.parse(cachedTimeRange));
-        } catch {
-          setTimeRange(DEFAULT_TIME_RANGE);
+      if (saved) {
+        if (saved.regionFilter) setRegionFilter(saved.regionFilter);
+        if (saved.teamName) {
+          const team = allTeams.find((t) => t.name === saved.teamName);
+          if (team) setSelectedTeam(team);
+          else if (allTeams.length > 0) setSelectedTeam(allTeams[0]);
+        } else if (allTeams.length > 0) {
+          setSelectedTeam(allTeams[0]);
         }
-      }
 
-      if (cachedGameMode === "game" || cachedGameMode === "set") {
-        setGameMode(cachedGameMode);
-      }
+        if (saved.mapId === "all" || saved.mapId === null) {
+          setSelectedMap(null);
+        } else if (saved.mapId) {
+          const map = availableMaps.find((m) => m.id === saved.mapId);
+          setSelectedMap(map || firstVisibleMap);
+        } else {
+          setSelectedMap(firstVisibleMap);
+        }
 
-      if (cachedSecondary === "pairs" || cachedSecondary === "bans") {
-        setSecondaryView(cachedSecondary);
+        if (saved.timeRange) setTimeRange(saved.timeRange);
+        if (saved.gameMode === "game" || saved.gameMode === "set") setGameMode(saved.gameMode);
+        if (saved.secondaryView === "pairs" || saved.secondaryView === "bans") setSecondaryView(saved.secondaryView);
+        if (saved.viewMode === "general" || saved.viewMode === "maps") setViewMode(saved.viewMode);
+        if (saved.mapSortBy === "games" || saved.mapSortBy === "mode" || saved.mapSortBy === "impact") {
+          setMapSortBy(saved.mapSortBy);
+        }
+      } else {
+        if (allTeams.length > 0) setSelectedTeam(allTeams[0]);
+        setSelectedMap(firstVisibleMap);
       }
 
       setIsInitializing(false);
     }
     init();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFiltersInitialized]);
 
-  // Persistencia en localStorage
-  useEffect(() => {
-    if (selectedTeam) {
-      localStorage.setItem("teams_selectedTeamId", selectedTeam.name);
-    }
-  }, [selectedTeam]);
-
+  // Persistencia centralizada con TTL de inactividad
   useEffect(() => {
     if (isInitializing) return;
-    localStorage.setItem(
-      "teams_selectedMapId",
-      selectedMap ? String(selectedMap.id) : "all"
-    );
-  }, [selectedMap, isInitializing]);
-
-  useEffect(() => {
-    localStorage.setItem("teams_timeRange", JSON.stringify(timeRange));
-  }, [timeRange]);
-
-  useEffect(() => {
-    localStorage.setItem("teams_gameMode", gameMode);
-  }, [gameMode]);
-
-  useEffect(() => {
-    localStorage.setItem("teams_regionFilter", regionFilter);
-  }, [regionFilter]);
+    saveDashboardState("teams", {
+      teamName: selectedTeam?.name ?? null,
+      mapId: selectedMap ? selectedMap.id : "all",
+      timeRange,
+      gameMode,
+      regionFilter,
+      secondaryView,
+      viewMode,
+      mapSortBy,
+    });
+  }, [
+    isInitializing,
+    selectedTeam,
+    selectedMap,
+    timeRange,
+    gameMode,
+    regionFilter,
+    secondaryView,
+    viewMode,
+    mapSortBy,
+  ]);
 
   const handleSecondaryViewChange = (mode: "pairs" | "bans") => {
     setSecondaryView(mode);
-    localStorage.setItem("teams_secondaryView", mode);
   };
 
   // Si cambia la región y el equipo actual no pertenece a ella, elegir otro
@@ -1117,7 +1120,7 @@ export default function TeamsPage() {
                               : "object-cover opacity-85"
                           }`}
                           onError={(e) => {
-                            (e.target as HTMLImageElement).src = "/maps/default.jpg";
+                            (e.target as HTMLImageElement).src = "/maps/all.png";
                           }}
                         />
                         <button
