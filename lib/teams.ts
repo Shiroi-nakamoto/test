@@ -109,6 +109,8 @@ const TEAM_LOGO_FILES: Record<string, string> = {
     'vic_day': 'vic day.png',
     'vl': 'vl.png',
     'vtc': 'vtc.png',
+    'wc': 'wc.png',
+    'wildcard': 'wc.png',
     'wwl': 'wwl.png',
     'zenith': 'ZENITH.png',
     'zeta': 'zeta.png',

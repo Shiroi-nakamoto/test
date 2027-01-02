@@ -207,14 +207,14 @@
     "TAG": "PJ80QPVL2",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "FA Yutapin"
+    "TEAM": "?"
   },
   {
     "NAME": "Terry",
     "TAG": "LJ0288PRG",
     "TIER": "A",
     "REGION": "APAC",
-    "TEAM": "WWL"
+    "TEAM": "RIVAL"
   },
   {
     "NAME": "BRAJESH",
@@ -396,14 +396,14 @@
     "TAG": "8G982C80L",
     "TIER": "B",
     "REGION": "APAC",
-    "TEAM": "WWL"
+    "TEAM": "RIVAL"
   },
   {
     "NAME": "JAKE",
     "TAG": "9VV8PQRU",
     "TIER": "B",
     "REGION": "APAC",
-    "TEAM": "WWL"
+    "TEAM": "RIVAL"
   },
   {
     "NAME": "GIRYUN",
@@ -1418,7 +1418,7 @@
     "TAG": "PVQ9QUY",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "?"
+    "TEAM": "MOMO"
   },
   {
     "NAME": "PANPAN",
@@ -1446,7 +1446,7 @@
     "TAG": "28LUY98",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "?"
+    "TEAM": "MOMO"
   },
   {
     "NAME": "EVEX",
@@ -1495,14 +1495,14 @@
     "TAG": "990VQVPLY",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "?"
+    "TEAM": "F/A Twilight"
   },
   {
     "NAME": "BC*|Optical",
     "TAG": "P00Q9JVU",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "?"
+    "TEAM": "F/A Twilight"
   },
   {
     "NAME": "GODNOOB",
@@ -1516,7 +1516,7 @@
     "TAG": "88PL8L2JC",
     "TIER": "B",
     "REGION": "NA",
-    "TEAM": "?"
+    "TEAM": "SILBON"
   },
   {
     "NAME": "RAZUEN",
@@ -1537,7 +1537,7 @@
     "TAG": "8CC2CL8Q",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "?"
+    "TEAM": "F/A KZD"
   },
   {
     "NAME": "SQUEEZY",
@@ -1558,7 +1558,7 @@
     "TAG": "LU8C9YJU",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "?"
+    "TEAM": "F/A KZD"
   },
   {
     "NAME": "TYRANT",
@@ -1572,7 +1572,7 @@
     "TAG": "2P9CJVGJ8",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "?"
+    "TEAM": "MOMO"
   },
   {
     "NAME": "Ducky",
@@ -1593,14 +1593,14 @@
     "TAG": "JJ09PC0P",
     "TIER": "S",
     "REGION": "NA",
-    "TEAM": "VTC"
+    "TEAM": "WC"
   },
   {
     "NAME": "CHINO",
     "TAG": "VJUQ0Y",
     "TIER": "S",
     "REGION": "NA",
-    "TEAM": "?"
+    "TEAM": "VTC"
   },
   {
     "NAME": "RAFIKI",
@@ -1614,14 +1614,14 @@
     "TAG": "2Q028GQQP",
     "TIER": "S",
     "REGION": "NA",
-    "TEAM": "?"
+    "TEAM": "F/A KZD"
   },
   {
     "NAME": "ZOULAN",
     "TAG": "LYR0Q9C",
     "TIER": "S",
     "REGION": "NA",
-    "TEAM": "VTC"
+    "TEAM": "WC"
   },
   {
     "NAME": "Lukie",
@@ -1719,14 +1719,14 @@
     "TAG": "9YYUPGJ2V",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "?"
+    "TEAM": "SILBON"
   },
   {
     "NAME": "WINQ",
     "TAG": "8UL0U08V",
     "TIER": "",
     "REGION": "NA",
-    "TEAM": "?"
+    "TEAM": "VTC"
   },
   {
     "NAME": "Doin",
@@ -1775,14 +1775,14 @@
     "TAG": "Q2VCLG9Y9",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "VTC"
+    "TEAM": "WC"
   },
   {
     "NAME": "EZLIVI",
     "TAG": "QURVLPG",
     "TIER": "A",
     "REGION": "NA",
-    "TEAM": "?"
+    "TEAM": "VTC"
   },
   {
     "NAME": "Duckie",
@@ -2217,5 +2217,82 @@
     "TIER": "B",
     "REGION": "EMEA",
     "TEAM": "FA GUIFER"
+  },
+  {
+    "NAME": "KayJayOh",
+    "TAG": "YVQCUGV9",
+    "TIER": "A",
+    "REGION": "NA",
+    "TEAM": "SILBON"
+  },
+  {
+    "NAME": "Jared",
+    "TAG": "JR0LY9RY",
+    "TIER": "A",
+    "REGION": "NA",
+    "TEAM": "F/A Monterrey"
+  },
+  {
+    "NAME": "Resic",
+    "TAG": "2JQ0Y8GQC",
+    "TIER": "A",
+    "REGION": "NA",
+    "TEAM": "F/A Monterrey"
+  },
+  {
+    "NAME": "grezze",
+    "TAG": "92VVQUGUJ",
+    "TIER": "A",
+    "REGION": "NA",
+    "TEAM": "F/A Monterrey"
+  },
+  {
+    "NAME": "草莓冰淇淋",
+    "TAG": "92YRRLGQ2",
+    "TIER": "A",
+    "REGION": "NA",
+    "TEAM": "F/A Twilight"
+  },
+  {
+    "NAME": "Yume",
+    "TAG": "PYLYV8RJP",
+    "TIER": "A",
+    "REGION": "APAC",
+    "TEAM": "FA Yutapin"
+  },
+  {
+    "NAME": "Marin",
+    "TAG": "C0GCLYUL",
+    "TIER": "A",
+    "REGION": "APAC",
+    "TEAM": "Be Humble"
+  },
+  {
+    "NAME": "Nabi",
+    "TAG": "2RQUCGQGJ",
+    "TIER": "A",
+    "REGION": "APAC",
+    "TEAM": "Be Humble"
+  },
+  {
+    "NAME": "Arahashi",
+    "TAG": "8RPCP0QPV",
+    "TIER": "A",
+    "REGION": "APAC",
+    "TEAM": "Be Humble"
+  },
+  {
+    "NAME": "Ygritte",
+    "TAG": "8LV8022RV",
+    "TIER": "A",
+    "REGION": "APAC",
+    "TEAM": "White rice"
+  },
+  {
+    "NAME": "Pam Pam Purin",
+    "TAG": "22GQ9U0R0Y",
+    "TIER": "A",
+    "REGION": "APAC",
+    "TEAM": "White rice"
   }
 ]
